@@ -46,6 +46,24 @@ export default function PrivacyPage() {
         holde redaktørenes egne besøk utenfor tallene.
       </p>
 
+      <h3>Lobble</h3>
+      <p>
+        Spiller du <a href="/lobble/">Lobble</a> uten å logge inn, lagres en informasjonskapsel (
+        <code>lobble_anon</code>) med en tilfeldig id, så vi vet hvilke runder du har spilt i dag og at du bare
+        spiller én gang. Den sier ingenting om hvem du er. Streaken din lagres da bare i nettleseren.
+      </p>
+      <p>
+        Spiller du innlogget, lagres resultatene dine sammen med kontoen, og Discord-visningsnavnet og
+        profilbildet ditt vises på Lobble-topplista sammen med poengene dine.
+      </p>
+      <p>
+        Innloggede resultater blir også lagt ut i Discord: i kanalen #lobble på servere der Lobble-boten er med og
+        du selv er medlem. For å vite om du er medlem, spør boten Discord om din Discord-bruker er med i serveren,
+        ut fra Discord-id-en vi får når du logger inn. Meldingen viser visningsnavnet og profilbildet ditt,
+        poengene, en rute per runde og streaken din, aldri svarene dine. Ved midnatt legger boten også ut
+        gårsdagens topp 5 blant medlemmene i serveren. Vil du ikke bli delt, kan du spille uten å logge inn.
+      </p>
+
       <h3>Spørsmål</h3>
       <p>Lurer du på noe, eller vil du ha slettet kontoen din? Ta kontakt med <strong>Zimma2832</strong> på Discord.</p>
     </div>

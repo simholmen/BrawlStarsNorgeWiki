@@ -166,6 +166,28 @@ def select(table: str, params: dict) -> list:
     return response.json()
 
 
+def rpc(function: str, args: dict = None):
+    """Call a Postgres function through PostgREST (POST /rest/v1/rpc/<function>).
+
+    Args:
+        function: function name, e.g. "lobble_ranked_rows".
+        args: the function's named arguments.
+
+    Returns:
+        The decoded JSON result (a scalar function's value, or a list of rows).
+    """
+
+    config = _require_config()
+
+    url = f"{config['url']}/rest/v1/rpc/{function}"
+    headers = _headers(config["secret_key"])
+
+    response = requests.post(url, headers=headers, json=args or {}, timeout=60)
+    _raise_with_body(response)
+
+    return response.json()
+
+
 def patch(table: str, filters: dict, payload: dict) -> list:
     """Run a PostgREST PATCH (update) against rows matching `filters`.
 

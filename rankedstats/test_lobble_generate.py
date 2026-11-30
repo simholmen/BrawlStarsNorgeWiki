@@ -1,0 +1,199 @@
+"""Dependency-free assert script for rankedstats/lobble_generate.py, run with plain ``python3``:
+
+    python3 rankedstats/test_lobble_generate.py
+
+Only the pure functions (no network, no database), on made-up data.
+"""
+
+import random
+import sys
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from rankedstats.lobble_generate import (  # noqa: E402
+    BEST_MIN_SETS,
+    ROUND_TYPES,
+    best_categories,
+    brawler_pairs,
+    fourth_clue,
+    build_puzzle,
+    closest_score,
+    fair_ranked_elo,
+    nice_round,
+    parse_classes,
+    pretty_brawler,
+    pretty_mode,
+    puzzle_number,
+    rank_eligible,
+    rank_score,
+    tolerance_k,
+    toplist_accounts,
+)
+
+TAGS = [f"#{'PYLQGRJCUV'[i // 10]}{'PYLQGRJCUV'[i % 10]}0289" for i in range(30)]
+
+
+def test_scores_match_plan():
+    assert rank_score(1, 5) == 100 and rank_score(2, 5) == 80 and rank_score(5, 5) == 20
+    assert rank_score(5, 15) == 73
+    assert rank_score(None, 5) == 0 and rank_score(6, 5) == 0
+    # ln(3) table from the plan: exact 100, 10 % 91, 25 % 80, 50 % 63, 2x 37, 3x 0
+    assert closest_score(5000, 5000, 3) == 100
+    assert closest_score(5500, 5000, 3) == 91
+    assert closest_score(6250, 5000, 3) == 80
+    assert closest_score(7500, 5000, 3) == 63
+    assert closest_score(10000, 5000, 3) == 37
+    assert closest_score(15000, 5000, 3) == 0
+    assert closest_score(None, 5000, 3) == 0
+
+
+def test_tolerance_k():
+    # trophies-like: tightly bunched -> small k; solo wins: spread -> clamped at 4
+    assert 1.4 <= tolerance_k([75669] * 11 + [113991] * 40 + [147361] * 49) < 2
+    assert tolerance_k([571] * 11 + [1737] * 40 + [4158] * 49) == 4.0
+    assert tolerance_k([100] * 20) == 1.4
+
+
+def test_helpers():
+    assert nice_round(4987) == 5000
+    assert nice_round(113991) == 110000
+    assert nice_round(257) == 260
+    assert nice_round(57) == 57
+    assert pretty_brawler("EL PRIMO") == "El Primo"
+    assert pretty_brawler("8-BIT") == "8-Bit"
+    assert pretty_brawler("MR. P") == "Mr. P"
+    assert pretty_brawler("LARRY & LAWRIE") == "Larry & Lawrie"
+    assert pretty_mode("gemGrab") == "Gem Grab"
+    assert pretty_mode("newModeX") == "New Mode X"
+    assert fair_ranked_elo(9816, 19) == 8250       # Masters I with Masters II elo
+    assert fair_ranked_elo(9000, 19) == 9000
+    assert fair_ranked_elo(None, 19) is None
+    assert parse_classes('const X = {\n  16000000: "Damage Dealer",\n  16000002: "Tank",\n};') == {
+        16000000: "Damage Dealer", 16000002: "Tank"}
+    assert puzzle_number(date(2026, 12, 5), date(2026, 12, 1)) == 5
+    assert puzzle_number(date(2026, 12, 1), None) == 1
+
+
+def test_toplist_accounts_rules():
+    people = [{"slug": "kari", "name": "Kari", "bsid": "PYL0289"}]
+    profiles = [
+        {"tag": "#PYL0289", "name": "Kari ranked", "active": True, "main_tag": None},
+        {"tag": "#QGR0289", "name": "Ola", "active": True, "main_tag": None},
+        {"tag": "#JCU0289", "name": "Mini", "active": True, "main_tag": "#QGR0289"},
+        {"tag": "#VVV0289", "name": "Borte", "active": False, "main_tag": None},
+    ]
+    extras = [{"tag": "#LLL0289", "name": "Ekstra", "active": True}, {"tag": "#GGG0289", "name": "X", "active": False}]
+    acc = toplist_accounts(people, profiles, extras)
+    assert acc == {"#PYL0289": "Kari", "#QGR0289": "Ola", "#LLL0289": "Ekstra"}
+
+
+def fake_data(seed=1):
+    rng = random.Random(seed)
+    players = {t: f"Spiller {i}" for i, t in enumerate(TAGS)}
+    rows = []
+    modes = ["gemGrab", "brawlBall", "heist", "bounty", "hotZone", "knockout"]
+    for i, t in enumerate(TAGS):
+        for b in range(12):
+            for m in range(6):
+                sets = rng.randint(0, 6 + (30 - i))
+                if sets:
+                    rows.append({"tag": t, "brawler_id": 16000000 + b, "brawler_name": f"BRAWLER {b}",
+                                 "mode": modes[m], "map": f"Kart {m}-{b % 3}", "sets": sets,
+                                 "wins": rng.randint(0, sets)})
+    stats = [{"tag": t, "trophies": rng.randint(50000, 150000), "wins_3v3": rng.randint(3000, 40000),
+              "wins_solo": rng.randint(300, 6000), "wins_duo": rng.randint(300, 7000),
+              "highest_ranked_elo": rng.randint(4000, 10000), "highest_ranked_rank": None,
+              "exp_level": rng.randint(150, 400)} for t in TAGS]
+    stats[0]["highest_ranked_elo"] = 0  # skipped as a subject
+    options = [{"id": 16000000 + b, "name": f"Brawler {b}", "class": "Tank" if b % 2 else "Support"} for b in range(14)]
+    return {
+        "hrefs": {TAGS[0]: "/personer/spiller-0/"},
+        "ranked_players": players,
+        "toplist_accounts": players,
+        "toplist_stats": stats,
+        "ranked_rows": rows,
+        "brawler_names": {16000000 + b: f"BRAWLER {b}" for b in range(12)},
+        "brawler_options": options,
+        "icons": {},
+    }
+
+
+def test_best_categories_and_ranking():
+    data = fake_data()
+    cats = best_categories(data["ranked_rows"], data["ranked_players"], data["hrefs"], data["brawler_names"])
+    assert cats, "no categories"
+    for c in cats:
+        assert len(c["eligible"]) >= 5
+        assert all(e["sets"] >= BEST_MIN_SETS for e in c["eligible"])
+    ranked = rank_eligible([
+        {"tag": "a", "name": "a", "sets": 10, "wins": 5, "winrate": 0.5},
+        {"tag": "b", "name": "b", "sets": 20, "wins": 10, "winrate": 0.5},
+        {"tag": "c", "name": "c", "sets": 10, "wins": 9, "winrate": 0.9},
+    ], "winrate")
+    assert [e["tag"] for e in ranked] == ["c", "b", "a"]  # tie on win rate: more sets first
+
+
+def test_build_puzzle():
+    data = fake_data()
+    day = date(2026, 12, 1)
+    rounds, answers = build_puzzle(day, data, [])
+    assert sorted(r["type"] for r in rounds) == sorted(ROUND_TYPES)
+    assert len(answers) == len(rounds)
+    # Deterministic per day.
+    assert build_puzzle(day, data, [])[0] == rounds
+    # A seed gives another puzzle for the same day (for testing), deterministically.
+    seeded = build_puzzle(day, data, [], "2")[0]
+    assert seeded != rounds and seeded == build_puzzle(day, data, [], "2")[0]
+    # No subject twice in a day; the two Nærmest rounds use different stats.
+    subjects = [a["subject"] for a in answers]
+    assert len(set(subjects)) == len(subjects), subjects
+    stats = [r["stat"] for r in rounds if r["type"] == "closest"]
+    assert len(set(stats)) == 2
+    for r, a in zip(rounds, answers):
+        if r["type"] == "closest":
+            assert a["closest"][0]["score"] >= a["closest"][-1]["score"]
+            assert all(v > 0 for v in a["values"].values())
+            assert {o["tag"] for o in r["options"]} >= set(a["values"])
+        if r["type"] == "best":
+            assert {o["tag"] for o in r["options"]} >= {e["tag"] for e in a["ranking"]}
+        if r["type"] == "brawler":
+            assert any(o["id"] == a["brawler"]["id"] for o in r["options"])
+            assert len(a["clues"]) == 5 and r["sets"] >= 15
+            assert [c["kind"] for c in a["clues"]][:3] == ["mode", "map", "class"]
+            assert a["clues"][3]["kind"] in ("rarity", "players")
+        # Answers never leak into the public round.
+        assert "ranking" not in r and "values" not in r and "brawler" not in r
+
+    # The next day avoids yesterday's subjects and categories where it can.
+    history = [{"puzzle_date": day.isoformat(), "answers": answers}]
+    rounds2, answers2 = build_puzzle(date(2026, 12, 2), data, history)
+    cats1 = {a.get("category_id") for a in answers} - {None}
+    cats2 = {a.get("category_id") for a in answers2} - {None}
+    assert not (cats1 & cats2)
+
+
+def test_fourth_clue_is_about_the_brawler():
+    assert fourth_clue(1, {1: "Mythic"}, {1: 4}) == {"kind": "rarity", "label": "Rarity", "value": "Mythic"}
+    # BrawlAPI down: how many followed players have played it.
+    assert fourth_clue(1, {}, {1: 4})["value"] == "4 spillere her"
+    assert fourth_clue(1, {}, {1: 1})["value"] == "1 spiller her"
+
+
+def test_brawler_pairs_min_sets():
+    pairs = brawler_pairs([
+        {"tag": "#A", "brawler_id": 1, "mode": "gemGrab", "map": "M", "sets": 10, "wins": 5},
+        {"tag": "#A", "brawler_id": 1, "mode": "heist", "map": "N", "sets": 6, "wins": 5},
+        {"tag": "#A", "brawler_id": 2, "mode": "heist", "map": "N", "sets": 14, "wins": 5},
+    ], {"#A": "A"})
+    assert list(pairs["#A"]["brawlers"]) == [1]
+    assert pairs["#A"]["total"] == 30
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+            print("ok", name)
+    print("all ok")

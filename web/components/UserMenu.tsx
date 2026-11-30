@@ -9,8 +9,10 @@ import { isEditor, useViewer } from "@/lib/useViewer";
 // holds login state (log in, or who you are + log out), the wiki/ranked switch, and the editor and
 // admin links for those who have them. A client component on purpose: wiki pages stay fully
 // prerendered (no cookies read on the server), and the login part fills in after load.
+// variant "avatar" (Lobble's top bar): the button is the profile picture instead of the hamburger
+// (still the hamburger while logged out), same panel minus the editor/admin links.
 
-export default function UserMenu() {
+export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburger" | "avatar" }) {
   const viewer = useViewer();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(0);
@@ -53,17 +55,28 @@ export default function UserMenu() {
     <div className="site-menu" ref={root}>
       <button
         type="button"
-        className="site-menu-button"
+        className={variant === "avatar" ? "site-menu-button site-menu-button-avatar" : "site-menu-button"}
         aria-label={open ? "Lukk meny" : "Åpne meny"}
         aria-expanded={open}
         aria-controls="site-menu-panel"
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="site-menu-bars" aria-hidden>
-          <span />
-          <span />
-          <span />
-        </span>
+        {variant === "avatar" && viewer.status === "in" ? (
+          viewer.avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element -- external avatar
+            <img src={viewer.avatar} alt="" width={34} height={34} referrerPolicy="no-referrer" />
+          ) : (
+            <span className="site-menu-avatar-fallback" aria-hidden>
+              {viewer.name.slice(0, 1).toUpperCase()}
+            </span>
+          )
+        ) : (
+          <span className="site-menu-bars" aria-hidden>
+            <span />
+            <span />
+            <span />
+          </span>
+        )}
         {isAdmin && pending > 0 && <span className="site-menu-dot" aria-hidden />}
       </button>
 
@@ -111,9 +124,14 @@ export default function UserMenu() {
             </Link>
             {/* Static page (served from docs/ by Caddy), so a plain link, not next/link. */}
             <a href="/rankedstats/stats.html">Ranked stats</a>
+            {/* Own look (app/lobble/), so a full page load like the ranked page. */}
+            <a href="/lobble/" aria-current={pathname.startsWith("/lobble/") ? "page" : undefined}>
+              Lobble
+            </a>
           </div>
 
-          {isEditor(viewer) && (
+          {/* Editor tools aren't relevant inside Lobble (variant "avatar"). */}
+          {isEditor(viewer) && variant !== "avatar" && (
             <div className="site-menu-section">
               <Link href="/spillere/?ny=wiki&vis=wiki" onClick={close}>
                 Ny side
@@ -141,6 +159,7 @@ export default function UserMenu() {
           {viewer.status === "in" && (
             <div className="site-menu-section">
               <form method="post" action="/auth/logg-ut/">
+                {pathname.startsWith("/lobble/") && <input type="hidden" name="next" value="/lobble/" />}
                 <button type="submit" className="site-menu-logout">
                   Logg ut
                 </button>

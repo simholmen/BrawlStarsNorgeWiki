@@ -1,0 +1,409 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  bestQuestion,
+  brawlerIcon,
+  formatNumber,
+  formatPercent,
+  searchByName,
+  type BestPrompt,
+  type BrawlerOption,
+  type BrawlerPrompt,
+  type ClosestPrompt,
+  type PlayerOption,
+  type RoundView,
+} from "@/lib/lobble";
+
+// The three round types while they're being played: the prompt, the drain-bar timer and the
+// autocomplete to answer with. Answers are scored by the database (lobble_guess).
+
+export type RoundProps = {
+  view: RoundView;
+  /** When this view arrived (performance.now()), to run the clock from remaining_ms. */
+  receivedAt: number;
+  busy: boolean;
+  error: string | null;
+  onGuess: (guess: string | null) => void;
+};
+
+// ---------------------------------------------------------------- timer
+
+/** The drain bar. Calls onExpire once when it reaches zero. */
+export function Timer({
+  remainingMs,
+  limitMs,
+  receivedAt,
+  onExpire,
+}: {
+  remainingMs: number;
+  limitMs: number;
+  receivedAt: number;
+  onExpire: () => void;
+}) {
+  const bar = useRef<HTMLDivElement>(null);
+  const [secondsLeft, setSecondsLeft] = useState(Math.ceil(remainingMs / 1000));
+  const expire = useRef(onExpire);
+  useEffect(() => {
+    expire.current = onExpire;
+  }, [onExpire]);
+
+  useEffect(() => {
+    const end = receivedAt + remainingMs;
+    let frame = 0;
+    let fired = false;
+    const tick = () => {
+      const left = Math.max(0, end - performance.now());
+      const frac = left / limitMs;
+      if (bar.current) {
+        bar.current.style.transform = `scaleX(${frac})`;
+        bar.current.dataset.tone = frac > 0.5 ? "good" : frac > 0.25 ? "ok" : "bad";
+      }
+      setSecondsLeft(Math.ceil(left / 1000));
+      if (left <= 0) {
+        if (!fired) {
+          fired = true;
+          expire.current();
+        }
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [receivedAt, remainingMs, limitMs]);
+
+  return (
+    <div className="lb-timer" role="timer" aria-label={`${secondsLeft} sekunder igjen`}>
+      <div className="lb-timer-track">
+        <div className="lb-timer-bar" ref={bar} />
+      </div>
+      <span className="lb-timer-num" data-urgent={secondsLeft <= 3 || undefined}>
+        {secondsLeft}
+      </span>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- picker
+
+/** Autocomplete: type, then click / Enter on a suggestion to answer right away. */
+function Picker<T extends { name: string }>({
+  items,
+  keyOf,
+  renderItem,
+  onPick,
+  placeholder,
+  disabled,
+}: {
+  items: T[];
+  keyOf: (item: T) => string;
+  renderItem: (item: T) => ReactNode;
+  onPick: (item: T) => void;
+  placeholder: string;
+  disabled: boolean;
+}) {
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const listId = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const results = searchByName(items, query, 6);
+
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
+
+  function pick(item: T | undefined) {
+    if (!item || disabled) return;
+    setQuery("");
+    setActive(0);
+    onPick(item);
+  }
+
+  return (
+    <div className="lb-picker">
+      <input
+        ref={input}
+        type="text"
+        role="combobox"
+        aria-expanded={results.length > 0}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        enterKeyHint="go"
+        placeholder={placeholder}
+        value={query}
+        disabled={disabled}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setActive(0);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActive((a) => Math.min(a + 1, results.length - 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive((a) => Math.max(a - 1, 0));
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            pick(results[active]);
+          }
+        }}
+      />
+      {results.length > 0 && (
+        <ul className="lb-picker-list" id={listId} role="listbox">
+          {results.map((item, i) => (
+            <li key={keyOf(item)} role="option" aria-selected={i === active}>
+              <button
+                type="button"
+                tabIndex={-1}
+                onMouseEnter={() => setActive(i)}
+                onMouseDown={(e) => e.preventDefault()} // keep focus (and the phone keyboard)
+                onClick={() => pick(item)}
+              >
+                {renderItem(item)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Player names, with the tag when two share a name. */
+function PlayerPicker({
+  options,
+  onPick,
+  disabled,
+  exclude,
+}: {
+  options: PlayerOption[];
+  onPick: (tag: string) => void;
+  disabled: boolean;
+  exclude?: Set<string>;
+}) {
+  const counts = new Map<string, number>();
+  for (const o of options) counts.set(o.name.toLowerCase(), (counts.get(o.name.toLowerCase()) ?? 0) + 1);
+  return (
+    <Picker
+      items={exclude ? options.filter((o) => !exclude.has(o.tag)) : options}
+      keyOf={(o) => o.tag}
+      onPick={(o) => onPick(o.tag)}
+      disabled={disabled}
+      placeholder="Skriv et spillernavn …"
+      renderItem={(o) => (
+        <>
+          <span>{o.name}</span>
+          {(counts.get(o.name.toLowerCase()) ?? 0) > 1 && <small>{o.tag}</small>}
+        </>
+      )}
+    />
+  );
+}
+
+function BrawlerPicker({
+  options,
+  exclude,
+  onPick,
+  disabled,
+}: {
+  options: BrawlerOption[];
+  exclude: Set<number>;
+  onPick: (id: number) => void;
+  disabled: boolean;
+}) {
+  return (
+    <Picker
+      items={options.filter((o) => !exclude.has(o.id))}
+      keyOf={(o) => String(o.id)}
+      onPick={(o) => onPick(o.id)}
+      disabled={disabled}
+      placeholder="Skriv en brawler …"
+      renderItem={(o) => (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN */}
+          <img src={brawlerIcon(o.id)} alt="" width={28} height={28} loading="lazy" />
+          <span>{o.name}</span>
+        </>
+      )}
+    />
+  );
+}
+
+// ---------------------------------------------------------------- shared bits
+
+function GiveUp({ onGuess, busy, label = "Gi opp" }: { onGuess: (g: null) => void; busy: boolean; label?: string }) {
+  return (
+    <button type="button" className="lb-link-button" onClick={() => onGuess(null)} disabled={busy}>
+      {label}
+    </button>
+  );
+}
+
+function RoundTimer({ view, receivedAt, onGuess }: Pick<RoundProps, "view" | "receivedAt" | "onGuess">) {
+  return (
+    <Timer
+      remainingMs={view.remaining_ms ?? 0}
+      limitMs={view.limit_ms ?? 15000}
+      receivedAt={receivedAt}
+      onExpire={() => onGuess(null)}
+    />
+  );
+}
+
+// ---------------------------------------------------------------- Hvem er best?
+
+export function BestRound({ view, receivedAt, busy, error, onGuess }: RoundProps) {
+  const p = view.prompt as BestPrompt;
+  const q = bestQuestion(p);
+  const misses = view.misses ?? [];
+  const max = view.max_points ?? 100;
+  return (
+    <>
+      <RoundTimer view={view} receivedAt={receivedAt} onGuess={onGuess} />
+      <div className="lb-question">
+        <p>{q.before}</p>
+        <div className="lb-chip-big">
+          {p.category.icon && (
+            // eslint-disable-next-line @next/next/no-img-element -- CDN / static icon
+            <img src={p.category.icon} alt="" width={56} height={56} />
+          )}
+          <span>{p.category.label}</span>
+        </div>
+        <p>{q.after}</p>
+        <p className="lb-small">
+          Bare spillere med minst {p.min_sets} sett er på lista. Jo høyere spilleren din er, jo flere poeng. Bommer du,
+          kan du prøve igjen for 20 færre poeng.
+        </p>
+      </div>
+      {misses.length > 0 && (
+        <ul className="lb-guesses">
+          {misses.map((m) => (
+            <li key={m.tag}>
+              <span className="lb-guess-name">{m.name}</span>
+              <span className="lb-tag" data-tone="bad">
+                Under {p.min_sets} sett ✗
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {misses.length > 0 && (
+        <p className="lb-small">
+          Forsøk {misses.length + 1} av 5 · maks {max} poeng nå
+        </p>
+      )}
+      <PlayerPicker
+        options={p.options}
+        onPick={onGuess}
+        disabled={busy}
+        exclude={new Set(misses.map((m) => m.tag))}
+      />
+      {error && <p className="lb-error">{error}</p>}
+      <GiveUp onGuess={onGuess} busy={busy} />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Nærmest
+
+export function ClosestRound({ view, receivedAt, busy, error, onGuess }: RoundProps) {
+  const p = view.prompt as ClosestPrompt;
+  return (
+    <>
+      <RoundTimer view={view} receivedAt={receivedAt} onGuess={onGuess} />
+      <div className="lb-question">
+        <p>Nevn en spiller med så nær</p>
+        <div className="lb-target">
+          <span className="lb-target-num">{formatNumber(p.target)}</span>
+          <span className="lb-target-label">{p.label}</span>
+        </div>
+        <p>som mulig.</p>
+        <p className="lb-small">Alle på Topplister er med.</p>
+      </div>
+      <PlayerPicker options={p.options} onPick={onGuess} disabled={busy} />
+      {error && <p className="lb-error">{error}</p>}
+      <GiveUp onGuess={onGuess} busy={busy} />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Gjett brawleren
+
+const CLUE_LABELS = ["Mest spilte mode", "Mest spilte map", "Class", "Rarity", "Første bokstav"];
+
+export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundProps) {
+  const p = view.prompt as BrawlerPrompt;
+  const guesses = view.guesses ?? [];
+  const clues = view.clues ?? [];
+  const exclude = new Set(guesses.map((g) => g.id));
+  return (
+    <>
+      <RoundTimer view={view} receivedAt={receivedAt} onGuess={onGuess} />
+      <div className="lb-question">
+        <div className="lb-player">
+          {p.player.icon && (
+            // eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN
+            <img src={p.player.icon} alt="" width={48} height={48} />
+          )}
+          <span>{p.player.name}</span>
+        </div>
+        <p>
+          har spilt <strong>{formatNumber(p.sets)} sett</strong> i ranked med denne brawleren og vunnet{" "}
+          <strong>{formatPercent(p.winrate)}</strong>.
+        </p>
+      </div>
+
+      <ol className="lb-clues">
+        {CLUE_LABELS.map((label, i) => {
+          const clue = clues[i];
+          return (
+            <li key={label} data-open={clue ? "" : undefined}>
+              <span className="lb-clue-label">{clue?.label ?? label}</span>
+              <span className="lb-clue-value">
+                {clue ? (
+                  <>
+                    {clue.icon && (
+                      // eslint-disable-next-line @next/next/no-img-element -- static mode icon
+                      <img src={clue.icon} alt="" width={20} height={20} />
+                    )}
+                    {clue.value}
+                  </>
+                ) : (
+                  "🔒"
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
+      {guesses.length > 0 && (
+        <ul className="lb-guesses">
+          {guesses.map((g) => (
+            <li key={g.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN */}
+              <img src={brawlerIcon(g.id)} alt="" width={32} height={32} />
+              <span className="lb-guess-name">{g.name}</span>
+              <span className="lb-tag" data-tone={g.class_match ? "good" : "bad"}>
+                {g.class} {g.class_match ? "✓" : "✗"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className="lb-small">
+        Gjetning {guesses.length + 1} av {p.max_guesses} · {100 - 20 * guesses.length} poeng hvis du har rett nå
+      </p>
+      <BrawlerPicker options={p.options} exclude={exclude} onPick={(id) => onGuess(String(id))} disabled={busy} />
+      {error && <p className="lb-error">{error}</p>}
+      <GiveUp onGuess={onGuess} busy={busy} />
+    </>
+  );
+}

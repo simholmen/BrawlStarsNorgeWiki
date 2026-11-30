@@ -2,7 +2,7 @@
   rankedstats/site-menu.js — the hamburger menu in the ranked page's top bar (#rmenu in stats.html).
 
   Same contents as the wiki header's menu (web/components/UserMenu.tsx): login state, the
-  Wiki / Ranked stats switch, and for editors links to /spillere/ (the shared "Legg til spiller"
+  Wiki / Ranked stats / Lobble links, and for editors links to /spillere/ (the shared "Legg til spiller"
   box, opened with "Følg på ranked-siden" ticked) and /historikk/.
 
   Login state comes from GET /api/meg/ on the Next.js app, which shares this page's origin on

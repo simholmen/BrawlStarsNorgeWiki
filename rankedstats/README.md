@@ -99,6 +99,50 @@ Then open `docs/rankedstats/stats.html` directly in a browser (double-click it, 
 docs/rankedstats/stats.html`) to view the stats. It reads straight from Supabase over the network,
 so no local server or build step is required.
 
+## Lobble (daily puzzle)
+
+`lobble_generate.py` writes the daily puzzle for brawlstarsnorge.com/lobble into `lobble_puzzles`
+(migration `026_lobble.sql`; plan `notes/claude-specs/plans/lobble.md`). It reads the ranked
+numbers (through the `lobble_ranked_rows` function), Topplister and `brawler_catalogue`, freezes
+tomorrow's 5 rounds with their answers, and does nothing if that day already exists.
+
+```bash
+python3 rankedstats/lobble_generate.py --date 2026-12-01 --days 3 --dry-run   # look first
+python3 rankedstats/lobble_generate.py                                         # tomorrow
+python3 rankedstats/test_lobble_generate.py                                    # pure tests
+```
+
+Cron on the droplet's ingest clone (times are Europe/Oslo; the script works out "tomorrow" in
+Norwegian time itself):
+
+```cron
+CRON_TZ=Europe/Oslo
+30 23 * * * cd /root/BrawlStarsNorgeWiki && python3 rankedstats/lobble_generate.py >> rankedstats/lobble.log 2>&1
+5 0 * * *   cd /root/BrawlStarsNorgeWiki && python3 rankedstats/lobble_generate.py --today >> rankedstats/lobble.log 2>&1
+```
+
+### Lobble in Discord
+
+`lobble_discord.py` posts finished Lobbles (logged-in players who are members of the server) in
+each configured server's `#lobble`, and at midnight each server's top 5 for yesterday (migration
+`029_lobble_discord.sql`; plan `notes/claude-specs/plans/lobble-discord.md`). Needs in `.env`:
+
+```bash
+DISCORD_BOT_TOKEN=...                                  # the Lobble app's bot token (secret)
+LOBBLE_DISCORD_SERVERS=<server id>:<#lobble channel id>   # comma-separated for several servers
+```
+
+```bash
+python3 rankedstats/lobble_discord.py --results --dry-run   # print only (works without a token)
+python3 rankedstats/test_lobble_discord.py                  # pure tests
+```
+
+```cron
+CRON_TZ=Europe/Oslo
+* * * * *  cd /root/BrawlStarsNorgeWiki && python3 rankedstats/lobble_discord.py --results >> rankedstats/lobble_discord.log 2>&1
+1 0 * * *  cd /root/BrawlStarsNorgeWiki && python3 rankedstats/lobble_discord.py --recap   >> rankedstats/lobble_discord.log 2>&1
+```
+
 ## Why only `soloRanked` is ingested
 
 The Brawl Stars API's `battle.type == "ranked"` is the trophy ladder, not Ranked mode — those

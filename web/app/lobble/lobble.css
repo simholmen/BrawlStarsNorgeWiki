@@ -1,0 +1,1070 @@
+/*
+  Lobble's own look (app/lobble/). Brawl Stars-flavoured: chunky display font (Lilita One),
+  saturated colours, thick dark outlines with a hard drop shadow, one big card in the middle.
+  Mobile first. Everything is scoped to .lobble-root; the body:has() rules switch off the wiki
+  chrome from the root layout (header, page bar, white #content box) while Lobble is on screen.
+  Only while it's SHOWING: after a client-side navigation away, Next keeps the Lobble page in the
+  DOM, hidden with an inline style="display: none !important" (React Activity). Without the
+  :not([style*="display"]) the wiki page would keep Lobble's dark background and lose its header.
+*/
+
+body:has(.lobble-root:not([style*="display"])) {
+  margin: 0;
+  background: #1d1a4f;
+}
+
+body:has(.lobble-root:not([style*="display"])) #content {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+body:has(.lobble-root:not([style*="display"])) #content > .header-container,
+body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
+  display: none;
+}
+
+.lobble-root {
+  --lb-ink: #16133a;
+  --lb-bg-1: #2b2a8c;
+  --lb-bg-2: #1d1a4f;
+  --lb-card: #fffaf0;
+  --lb-card-2: #f1ead9;
+  --lb-yellow: #ffcf1f;
+  --lb-yellow-dark: #e0a800;
+  --lb-good: #36d15a;
+  --lb-ok: #ffc21a;
+  --lb-bad: #ff4b55;
+  --lb-blue: #3fa9ff;
+  --lb-discord: #5865f2;
+  --lb-outline: 3px solid var(--lb-ink);
+  --lb-shadow: 0 5px 0 var(--lb-ink);
+  --lb-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --lb-display-font: var(--lobble-display), "Lilita One", "Arial Black", system-ui, sans-serif;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--lb-font);
+  color: var(--lb-ink);
+  line-height: 1.4;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(255, 207, 31, 0.18), transparent 40%),
+    radial-gradient(circle at 100% 30%, rgba(63, 169, 255, 0.22), transparent 45%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 14px, transparent 14px 28px),
+    linear-gradient(180deg, var(--lb-bg-1), var(--lb-bg-2));
+  overflow-wrap: anywhere;
+}
+
+.lobble-root a {
+  color: #2457d6;
+  font-weight: 600;
+}
+
+.lobble-root h1,
+.lobble-root h2,
+.lobble-root h3 {
+  border: 0;
+  padding: 0;
+  color: var(--lb-ink);
+}
+
+.lobble-root p {
+  margin: 0.6em 0;
+  line-height: 1.45;
+}
+
+/* ---------------------------------------------------------------- top bar */
+
+.lb-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.lobble-root .lb-logo {
+  font-family: var(--lb-display-font);
+  font-size: 30px;
+  font-weight: 400;
+  color: var(--lb-yellow);
+  text-decoration: none;
+  letter-spacing: 0.5px;
+  -webkit-text-stroke: 2px var(--lb-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--lb-ink);
+  transform: rotate(-3deg);
+}
+
+.lb-nav {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.lobble-root .lb-nav a {
+  font-family: var(--lb-display-font);
+  font-weight: 400;
+  font-size: 15px;
+  color: #fff;
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+
+.lobble-root .lb-nav a[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.lb-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--lb-ink);
+  display: inline-grid;
+  place-items: center;
+  background: var(--lb-blue);
+  color: #fff;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+/* The site menu (components/UserMenu.tsx, variant "avatar"): the wiki's panel, in Lobble's look. */
+.lobble-root .site-menu {
+  margin: 0;
+  font-family: var(--lb-font);
+  font-size: 15px;
+}
+
+.lobble-root .site-menu-button-avatar {
+  width: 38px;
+  height: 38px;
+  border: var(--lb-outline);
+  border-radius: 50%;
+  background: var(--lb-yellow);
+  box-shadow: 0 3px 0 var(--lb-ink);
+  overflow: hidden;
+}
+
+.lobble-root .site-menu-button-avatar:hover,
+.lobble-root .site-menu-button-avatar[aria-expanded="true"] {
+  background: #ffe066;
+  outline: 3px solid rgba(255, 255, 255, 0.5);
+}
+
+.lobble-root .site-menu-button-avatar img,
+.lobble-root .site-menu-button-avatar .site-menu-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.lobble-root .site-menu-button-avatar .site-menu-bars span {
+  background: var(--lb-ink);
+}
+
+.lobble-root .site-menu-panel {
+  top: calc(100% + 10px);
+  border: var(--lb-outline);
+  border-radius: 16px;
+  box-shadow: var(--lb-shadow), 0 14px 30px rgba(0, 0, 0, 0.35);
+  background: var(--lb-card);
+}
+
+.lobble-root .site-menu-section + .site-menu-section {
+  border-top: 2px solid #e5dcc5;
+}
+
+.lobble-root .site-menu-section a {
+  color: var(--lb-ink);
+  font-weight: 600;
+}
+
+.lobble-root .site-menu-section a:hover,
+.lobble-root .site-menu-logout:hover {
+  background: #ffefb0;
+}
+
+.lobble-root .site-menu-section a[aria-current="page"] {
+  font-weight: 800;
+  box-shadow: inset 4px 0 0 var(--lb-yellow-dark);
+}
+
+.lobble-root .site-menu-section a.site-menu-sub {
+  font-weight: 400;
+  color: #5b567a;
+}
+
+.lobble-root .site-menu-login {
+  color: var(--lb-discord) !important;
+}
+
+.lobble-root .site-menu-logout {
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- layout */
+
+.lb-main {
+  flex: 1;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 8px 12px 24px;
+}
+
+.lb-footer {
+  text-align: center;
+  padding: 16px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.lobble-root .lb-footer a {
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 400;
+}
+
+.lb-card {
+  position: relative;
+  background: var(--lb-card);
+  border: var(--lb-outline);
+  border-radius: 22px;
+  box-shadow: 0 8px 0 var(--lb-ink), 0 18px 40px rgba(0, 0, 0, 0.35);
+  padding: 18px 16px 20px;
+  animation: lb-pop-in 0.25s ease-out;
+}
+
+.lb-center {
+  text-align: center;
+}
+
+.lb-h1 {
+  font-family: var(--lb-display-font);
+  font-weight: 400;
+  font-size: 34px;
+  line-height: 1.1;
+  margin: 4px 0 8px;
+}
+
+.lb-kicker {
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: #6b6590;
+  margin: 0 !important;
+}
+
+.lb-small {
+  font-size: 13px;
+  color: #5b567a;
+}
+
+.lb-dim {
+  color: #6b6590;
+}
+
+.lb-error {
+  color: #c4121c;
+  font-weight: 600;
+}
+
+.lb-banner {
+  display: inline-block;
+  font-family: var(--lb-display-font);
+  background: var(--lb-bad);
+  color: #fff;
+  border: var(--lb-outline);
+  border-radius: 10px;
+  padding: 2px 12px;
+  transform: rotate(-2deg);
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.lobble-root .lb-button {
+  display: inline-block;
+  font-family: var(--lb-display-font);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--lb-ink);
+  text-decoration: none;
+  background: linear-gradient(180deg, #ffe066, var(--lb-yellow) 55%, var(--lb-yellow-dark));
+  border: var(--lb-outline);
+  border-radius: 14px;
+  box-shadow: var(--lb-shadow);
+  padding: 10px 22px;
+  margin: 10px auto 6px;
+  cursor: pointer;
+  transition: transform 0.06s, box-shadow 0.06s;
+}
+
+.lobble-root .lb-button:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--lb-ink);
+}
+
+.lobble-root .lb-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.lobble-root .lb-button-big {
+  font-size: 26px;
+  padding: 12px 40px;
+}
+
+.lobble-root .lb-button-discord {
+  background: linear-gradient(180deg, #7983f5, var(--lb-discord));
+  color: #fff;
+}
+
+.lobble-root .lb-button-ghost {
+  background: var(--lb-card-2);
+  font-size: 17px;
+}
+
+.lb-reveal + .lb-button,
+.lb-card > .lb-button {
+  display: block;
+  width: 100%;
+}
+
+.lb-link-button {
+  display: block;
+  margin: 10px auto 0;
+  background: none;
+  border: 0;
+  color: #6b6590;
+  text-decoration: underline;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- round header + pips */
+
+.lb-round-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.lb-round-no {
+  font-family: var(--lb-display-font);
+  font-size: 14px;
+  background: var(--lb-ink);
+  color: #fff;
+  border-radius: 8px;
+  padding: 2px 8px;
+}
+
+.lb-round-name {
+  font-family: var(--lb-display-font);
+  font-size: 18px;
+}
+
+.lb-pips {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.lb-pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 2px solid var(--lb-ink);
+  background: #ddd6c4;
+}
+
+.lb-pip[data-current] {
+  outline: 2px solid var(--lb-blue);
+  outline-offset: 1px;
+}
+
+[data-tone="good"].lb-pip {
+  background: var(--lb-good);
+}
+[data-tone="ok"].lb-pip {
+  background: var(--lb-ok);
+}
+[data-tone="bad"].lb-pip {
+  background: var(--lb-bad);
+}
+
+/* ---------------------------------------------------------------- timer */
+
+.lb-timer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.lb-timer-track {
+  flex: 1;
+  height: 18px;
+  border: var(--lb-outline);
+  border-radius: 10px;
+  background: #e5dcc5;
+  overflow: hidden;
+}
+
+.lb-timer-bar {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: var(--lb-good);
+  transition: background-color 0.3s;
+}
+
+.lb-timer-bar[data-tone="ok"] {
+  background: var(--lb-ok);
+}
+
+.lb-timer-bar[data-tone="bad"] {
+  background: var(--lb-bad);
+}
+
+.lb-timer-num {
+  font-family: var(--lb-display-font);
+  font-size: 26px;
+  min-width: 1.6em;
+  text-align: center;
+}
+
+.lb-timer-num[data-urgent] {
+  color: #d3101b;
+  animation: lb-pulse 0.5s ease-in-out infinite alternate;
+}
+
+/* ---------------------------------------------------------------- question */
+
+.lb-question {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.lb-question p {
+  margin: 4px 0;
+}
+
+.lb-chip-big,
+.lb-target,
+.lb-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 8px 18px;
+  background: #fff;
+  border: var(--lb-outline);
+  border-radius: 16px;
+  box-shadow: var(--lb-shadow);
+  font-family: var(--lb-display-font);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.lb-chip-big img,
+.lb-player img {
+  border-radius: 10px;
+}
+
+.lb-target {
+  flex-direction: column;
+  gap: 0;
+  background: var(--lb-yellow);
+}
+
+.lb-target-num {
+  font-size: 44px;
+}
+
+.lb-target-label {
+  font-size: 20px;
+}
+
+/* ---------------------------------------------------------------- picker */
+
+.lb-picker {
+  position: relative;
+  margin-top: 14px;
+}
+
+.lb-picker input {
+  width: 100%;
+  font-size: 18px; /* 16px+ keeps iOS from zooming */
+  padding: 12px 14px;
+  border: var(--lb-outline);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--lb-ink);
+  outline: none;
+}
+
+.lb-picker input:focus {
+  box-shadow: 0 0 0 4px rgba(63, 169, 255, 0.45);
+}
+
+.lb-picker-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 4px;
+  border: var(--lb-outline);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--lb-shadow);
+}
+
+.lb-picker-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--lb-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.lb-picker-list li[aria-selected="true"] button {
+  background: #ffefb0;
+}
+
+.lb-picker-list small {
+  margin-left: auto;
+  color: #6b6590;
+  font-weight: 400;
+}
+
+/* ---------------------------------------------------------------- Gjett brawleren */
+
+.lb-clues {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.lb-clues li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 2px dashed #b9b09a;
+  border-radius: 12px;
+  color: #8a8370;
+  font-size: 14px;
+}
+
+.lb-clues li[data-open] {
+  border: 2px solid var(--lb-ink);
+  background: #fff;
+  color: var(--lb-ink);
+  animation: lb-pop-in 0.3s ease-out;
+}
+
+.lb-clue-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.lb-guesses {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.lb-guesses li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border: 2px solid var(--lb-ink);
+  border-radius: 12px;
+  background: #fff;
+  animation: lb-shake 0.35s;
+}
+
+.lb-guesses li[data-correct] {
+  background: #d9fbe0;
+  animation: none;
+}
+
+.lb-guess-name {
+  font-weight: 700;
+}
+
+.lb-tag {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 2px solid var(--lb-ink);
+  white-space: nowrap;
+}
+
+.lb-tag[data-tone="good"] {
+  background: var(--lb-good);
+}
+.lb-tag[data-tone="ok"] {
+  background: var(--lb-ok);
+}
+.lb-tag[data-tone="bad"] {
+  background: #ffc5c8;
+}
+
+/* ---------------------------------------------------------------- reveal */
+
+.lb-reveal {
+  text-align: center;
+}
+
+.lb-score,
+.lb-total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px auto 4px;
+  padding: 6px 22px;
+  border: var(--lb-outline);
+  border-radius: 18px;
+  box-shadow: var(--lb-shadow);
+  font-family: var(--lb-display-font);
+  animation: lb-score-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.lb-score[data-tone="good"],
+.lb-total[data-tone="good"] {
+  background: var(--lb-good);
+}
+.lb-score[data-tone="ok"],
+.lb-total[data-tone="ok"] {
+  background: var(--lb-ok);
+}
+.lb-score[data-tone="bad"],
+.lb-total[data-tone="bad"] {
+  background: var(--lb-bad);
+  color: #fff;
+}
+
+.lb-score-num {
+  font-size: 48px;
+  line-height: 1;
+}
+
+.lb-score-max {
+  font-size: 18px;
+}
+
+.lb-total-num {
+  font-size: 72px;
+  line-height: 1;
+}
+
+.lb-total-max {
+  font-size: 24px;
+}
+
+.lb-recap {
+  font-size: 15px;
+}
+
+.lb-verdict {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.lb-pick {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 10px 14px;
+  background: #fff;
+  border: var(--lb-outline);
+  border-radius: 14px;
+}
+
+.lb-pick-name {
+  font-weight: 700;
+}
+
+.lb-pick-value {
+  font-family: var(--lb-display-font);
+  font-size: 28px;
+}
+
+.lb-brawler-answer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 8px 0;
+}
+
+.lb-brawler-answer img {
+  border: var(--lb-outline);
+  border-radius: 16px;
+  background: #fff;
+  animation: lb-score-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.lb-brawler-answer div {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.lb-brawler-answer strong {
+  font-family: var(--lb-display-font);
+  font-weight: 400;
+  font-size: 30px;
+}
+
+/* ---------------------------------------------------------------- tables */
+
+/* wiki.css styles every table (table-layout: fixed, striped/hover rows): undo that here. Fixed
+   layout split the columns evenly and cut names off on phones. */
+.lobble-root .lb-table {
+  table-layout: auto;
+}
+
+.lobble-root .lb-table tr,
+.lobble-root .lb-table tr:hover {
+  background: none;
+}
+
+.lobble-root .lb-table th,
+.lobble-root .lb-table td {
+  overflow-wrap: normal;
+}
+
+.lb-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  margin: 8px 0;
+  font-size: 15px;
+  text-align: left;
+}
+
+.lb-table th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6b6590;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+}
+
+.lb-table td {
+  padding: 7px 8px;
+  background: #fff;
+  border-top: 2px solid var(--lb-ink);
+  border-bottom: 2px solid var(--lb-ink);
+}
+
+.lb-table td:first-child {
+  border-left: 2px solid var(--lb-ink);
+  border-radius: 10px 0 0 10px;
+  font-weight: 700;
+}
+
+.lb-table td:last-child {
+  border-right: 2px solid var(--lb-ink);
+  border-radius: 0 10px 10px 0;
+}
+
+.lb-table tr[data-me] td {
+  background: #ffefb0;
+}
+
+/* The name takes all the room left; #, Dager and Poeng stay as narrow as their numbers. */
+.lb-board th,
+.lb-board td {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.lb-board th:nth-child(2),
+.lb-board td.lb-board-name {
+  width: auto;
+  white-space: normal;
+}
+
+/* Flex on an inner div: a td with display:flex drops out of the table layout and gets squeezed. */
+.lb-board-name > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lb-board-name span {
+  overflow-wrap: anywhere;
+}
+
+.lb-board-name img,
+.lb-board-name .lb-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--lb-ink);
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- intro + summary */
+
+.lb-round-list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+
+.lb-round-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: 2px solid var(--lb-ink);
+  border-radius: 12px;
+  background: #fff;
+  font-weight: 700;
+}
+
+.lb-round-list li[data-tone="good"] {
+  border-left: 10px solid var(--lb-good);
+}
+.lb-round-list li[data-tone="ok"] {
+  border-left: 10px solid var(--lb-ok);
+}
+.lb-round-list li[data-tone="bad"] {
+  border-left: 10px solid var(--lb-bad);
+}
+
+.lb-round-list-results li {
+  display: block;
+  padding: 0;
+}
+
+.lb-round-list-results button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.lb-round-detail {
+  padding: 0 10px 10px;
+  border-top: 2px dashed #d6ccb3;
+}
+
+.lb-round-detail .lb-score {
+  animation: none;
+}
+
+.lb-squares {
+  font-size: 30px;
+  letter-spacing: 4px;
+  margin: 4px 0 !important;
+}
+
+.lb-streak {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.lb-cta {
+  margin: 16px 0 6px;
+  padding: 12px;
+  border: 2px dashed var(--lb-discord);
+  border-radius: 14px;
+  background: #eef0ff;
+}
+
+.lb-next {
+  font-size: 15px;
+}
+
+.lb-next strong {
+  font-family: var(--lb-display-font);
+  font-weight: 400;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- leaderboard */
+
+.lb-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 10px 0;
+  background: var(--lb-card-2);
+  border: 2px solid var(--lb-ink);
+  border-radius: 14px;
+}
+
+.lb-tabs button {
+  flex: 1;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-family: var(--lb-display-font);
+  font-size: 15px;
+  color: var(--lb-ink);
+  cursor: pointer;
+}
+
+.lb-tabs button[aria-selected="true"] {
+  background: var(--lb-yellow);
+  box-shadow: inset 0 0 0 2px var(--lb-ink);
+}
+
+.lb-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.lb-stats div {
+  text-align: center;
+  padding: 6px 4px;
+  border: 2px solid var(--lb-ink);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.lb-stats dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #6b6590;
+}
+
+.lb-stats dd {
+  margin: 0;
+  font-family: var(--lb-display-font);
+  font-size: 22px;
+}
+
+/* ---------------------------------------------------------------- Om */
+
+.lb-prose h2 {
+  font-family: var(--lb-display-font);
+  font-weight: 400;
+  font-size: 22px;
+  margin: 1.2em 0 0.3em;
+}
+
+.lb-prose p {
+  font-size: 15px;
+}
+
+.lb-formula {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px !important;
+  background: #fff;
+  border: 2px solid var(--lb-ink);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+/* ---------------------------------------------------------------- motion */
+
+@keyframes lb-pop-in {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes lb-score-pop {
+  0% {
+    transform: scale(0.3) rotate(-8deg);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes lb-pulse {
+  to {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes lb-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobble-root *,
+  .lobble-root *::before,
+  .lobble-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (min-width: 600px) {
+  .lb-card {
+    padding: 24px 28px 26px;
+  }
+  .lb-main {
+    padding-top: 20px;
+  }
+}
