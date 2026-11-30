@@ -231,6 +231,7 @@ function Pips({ today, current }: { today: Today; current?: number }) {
 function Intro({ today, onStart, busy, loggedIn }: { today: Today; onStart: () => void; busy: boolean; loggedIn: boolean }) {
   const rounds = today.rounds ?? [];
   const started = rounds.some((r) => r.status !== "new");
+  const secs = Math.round((today.limit_ms ?? 45000) / 1000);
   return (
     <div className="lb-card lb-center">
       <p className="lb-kicker">{formatDate(today.date)}</p>
@@ -240,7 +241,7 @@ function Intro({ today, onStart, busy, loggedIn }: { today: Today; onStart: () =
         {rounds.map((r) => (
           <li key={r.index} data-tone={r.status === "done" ? scoreTone(r.score ?? 0) : undefined}>
             <span>{ROUND_NAMES[r.type]}</span>
-            <span className="lb-dim">{r.status === "done" ? `${r.score} p` : r.type === "brawler" ? "15 s per gjetning" : "15 s"}</span>
+            <span className="lb-dim">{r.status === "done" ? `${r.score} p` : r.type === "brawler" ? `${secs} s per gjetning` : `${secs} s`}</span>
           </li>
         ))}
       </ol>

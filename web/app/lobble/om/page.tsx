@@ -25,7 +25,7 @@ export default function LobbleAboutPage() {
         <h2>Hvem er best?</h2>
         <p>
           Du får en brawler, et map eller en mode, og skal nevne den spilleren som har best win rate (eller flest
-          sett) der i ranked. Du har 15 sekunder. Bare spillere med minst 10 sett der er med. Poengene avhenger av
+          sett) der i ranked. Du har 45 sekunder. Bare spillere med minst 10 sett der er med. Poengene avhenger av
           hvor høyt spilleren din er på lista:
         </p>
         <p className="lb-formula">poeng = 100 × (1 − (plass − 1) / antall)</p>
@@ -42,7 +42,7 @@ export default function LobbleAboutPage() {
         <h2>Nærmest</h2>
         <p>
           Du får et tall, for eksempel 5 000 solo-seiere, og skal nevne en spiller fra Topplister som har så nær det
-          tallet som mulig. Du har 15 sekunder. Poengene regnes på forholdet mellom tallene, ikke differansen, så
+          tallet som mulig. Du har 45 sekunder. Poengene regnes på forholdet mellom tallene, ikke differansen, så
           10 % feil er like mye verdt enten det gjelder trophies eller XP-nivå:
         </p>
         <p className="lb-formula">feil = |ln((spillerens tall + 1) / (målet + 1))| · poeng = 100 × (1 − feil / ln k)</p>
@@ -55,7 +55,7 @@ export default function LobbleAboutPage() {
         <h2>Gjett brawleren</h2>
         <p>
           Du får en spiller, hvor mange sett de har spilt med en brawler i ranked, og hvor mange av dem de vant.
-          Hvilken brawler er det? Du har fem forsøk og 15 sekunder på hvert. For hvert feil svar får du et nytt
+          Hvilken brawler er det? Du har fem forsøk og 45 sekunder på hvert. For hvert feil svar får du et nytt
           hint (mest spilte mode, mest spilte map, class, rarity, første bokstav), og du ser om brawleren
           du gjettet har samme class. Riktig på første forsøk gir 100 poeng, så 80, 60, 40 og 20.
         </p>

@@ -100,6 +100,8 @@ export type RoundView = {
 export type Today = {
   date: string;
   number: number;
+  /** Time per round (per guess in Gjett brawleren) for this puzzle. */
+  limit_ms?: number;
   started?: boolean;
   total?: number | null;
   finished_at?: string | null;

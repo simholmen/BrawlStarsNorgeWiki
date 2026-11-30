@@ -249,7 +249,7 @@ function RoundTimer({ view, receivedAt, onGuess }: Pick<RoundProps, "view" | "re
   return (
     <Timer
       remainingMs={view.remaining_ms ?? 0}
-      limitMs={view.limit_ms ?? 15000}
+      limitMs={view.limit_ms ?? 45000}
       receivedAt={receivedAt}
       onExpire={() => onGuess(null)}
     />
