@@ -52,7 +52,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CLASSES_JS = REPO_ROOT / "docs" / "rankedstats" / "brawler_classes.js"
 BRAWLAPI_URL = "https://api.brawlapi.com/v1/brawlers"
 
-# Ranked numbers used: None = all time; e.g. timedelta(days=90) for a rolling window.
+# Ranked numbers used: None = all time; e.g. timedelta(days=90) for a rolling window. Only sets
+# played at Legendary or higher count (filtered in lobble_ranked_rows, migration 033).
 RANKED_WINDOW = None
 
 ROUND_TYPES = ["best", "best", "closest", "closest", "brawler"]

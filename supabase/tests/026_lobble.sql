@@ -254,11 +254,11 @@ insert into public.ranked_sets (id, set_key, event_id, mode, map, started_at, wi
   ('00000000-0000-4000-8000-0000000c0001', 'lobble-test-1', 1, 'gemGrab', 'Hard Rock Mine', now(), 0, true),
   ('00000000-0000-4000-8000-0000000c0002', 'lobble-test-2', 1, 'gemGrab', 'Hard Rock Mine', now(), 1, true),
   ('00000000-0000-4000-8000-0000000c0003', 'lobble-test-3', 1, 'gemGrab', 'Hard Rock Mine', now(), 0, false);
-insert into public.set_participants (set_id, player_tag, team_index, brawler_id, brawler_name) values
-  ('00000000-0000-4000-8000-0000000c0001', '#PYLQ22', 0, 16000000, 'SHELLY'),
-  ('00000000-0000-4000-8000-0000000c0002', '#PYLQ99', 0, 16000000, 'SHELLY'),
-  ('00000000-0000-4000-8000-0000000c0003', '#PYLQ22', 0, 16000000, 'SHELLY'),
-  ('00000000-0000-4000-8000-0000000c0001', '#PYLQ88', 1, 16000000, 'SHELLY');
+insert into public.set_participants (set_id, player_tag, team_index, brawler_id, brawler_name, rank_value) values
+  ('00000000-0000-4000-8000-0000000c0001', '#PYLQ22', 0, 16000000, 'SHELLY', 18),
+  ('00000000-0000-4000-8000-0000000c0002', '#PYLQ99', 0, 16000000, 'SHELLY', 18),
+  ('00000000-0000-4000-8000-0000000c0003', '#PYLQ22', 0, 16000000, 'SHELLY', 18),
+  ('00000000-0000-4000-8000-0000000c0001', '#PYLQ88', 1, 16000000, 'SHELLY', 18);
 do $$
 declare rows jsonb := public.lobble_ranked_rows(null);
 begin
