@@ -1,9 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { getBrowserClient } from "@/lib/supabase/browser";
-import { safeNext } from "@/lib/safeNext";
-import { track } from "@/lib/analytics";
+import { startDiscordLogin } from "@/lib/discordLogin";
 
 const ERRORS: Record<string, string> = {
   avbrutt: "Innloggingen ble avbrutt. Prøv igjen.",
@@ -27,14 +25,8 @@ export default function LoginButton() {
   async function login() {
     setBusy(true);
     setError(null);
-    track("login_started");
-    const next = safeNext(new URLSearchParams(window.location.search).get("next"));
-    const redirectTo = `${window.location.origin}/auth/callback/?next=${encodeURIComponent(next)}`;
-    const { error } = await getBrowserClient().auth.signInWithOAuth({
-      provider: "discord",
-      options: { redirectTo, scopes: "identify" },
-    });
-    if (error) {
+    const ok = await startDiscordLogin(new URLSearchParams(window.location.search).get("next"));
+    if (!ok) {
       setError(ERRORS.feil);
       setBusy(false);
     }

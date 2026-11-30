@@ -22,6 +22,7 @@ import {
 } from "@/lib/lobble";
 import { BestRound, BrawlerRound, ClosestRound } from "./Rounds";
 import { Reveal } from "./Reveals";
+import LobbleLogin from "./LobbleLogin";
 
 // Today's Lobble, start to finish. Everything goes through the database functions in migration
 // 026 (lobble_today / lobble_open_round / lobble_guess / lobble_claim): the browser never sees an
@@ -163,9 +164,9 @@ export default function LobbleGame() {
         <div className="lb-card lb-center">
           <h1 className="lb-h1">Lobble #{today?.number}</h1>
           <p>Dagens Lobble er allerede spilt i denne nettleseren, med en innlogget konto.</p>
-          <a className="lb-button" href="/logg-inn/?next=%2Flobble%2F">
+          <LobbleLogin className="lb-button" from="allerede-spilt">
             Logg inn for å se resultatet
-          </a>
+          </LobbleLogin>
         </div>
       )}
       {phase.kind === "intro" && today && <Intro today={today} onStart={nextRound} busy={busy} loggedIn={status === "in"} />}
@@ -347,9 +348,7 @@ function Summary({ today, loggedIn }: { today: Today; loggedIn: boolean }) {
             Logg inn med Discord for å komme på topplista og ta vare på streaken. Da blir resultatet ditt også delt
             i #lobble på Discord-servere du er med i.
           </p>
-          <a className="lb-button lb-button-discord" href="/logg-inn/?next=%2Flobble%2F" onClick={() => track("lobble_login_clicked")}>
-            Logg inn med Discord
-          </a>
+          <LobbleLogin from="resultat" />
         </div>
       )}
 

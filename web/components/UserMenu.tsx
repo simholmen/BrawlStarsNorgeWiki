@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { isEditor, useViewer } from "@/lib/useViewer";
+import { startDiscordLogin } from "@/lib/discordLogin";
 
 // The site menu: one hamburger button in the header for everyone, on phone and desktop. The panel
 // holds login state (log in, or who you are + log out), the wiki/ranked switch, and the editor and
@@ -14,6 +16,7 @@ import { isEditor, useViewer } from "@/lib/useViewer";
 
 export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburger" | "avatar" }) {
   const viewer = useViewer();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -84,11 +87,26 @@ export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburg
         <nav id="site-menu-panel" className="site-menu-panel" aria-label="Meny">
           <div className="site-menu-section site-menu-account">
             {viewer.status === "loading" && <span className="site-menu-muted">Laster …</span>}
-            {viewer.status === "out" && (
-              <a href={loginHref} className="site-menu-login">
-                Logg inn med Discord
-              </a>
-            )}
+            {viewer.status === "out" &&
+              (variant === "avatar" ? (
+                // Lobble: straight to Discord and back here, not via the wiki's /logg-inn/ page.
+                <a
+                  href={loginHref}
+                  className="site-menu-login"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    startDiscordLogin(window.location.pathname).then((ok) => {
+                      if (!ok) router.push(loginHref); // fall back to the login page
+                    });
+                  }}
+                >
+                  Logg inn med Discord
+                </a>
+              ) : (
+                <a href={loginHref} className="site-menu-login">
+                  Logg inn med Discord
+                </a>
+              ))}
             {viewer.status === "in" && (
               <Link href="/konto/" className="site-menu-user" onClick={close}>
                 {viewer.avatar ? (

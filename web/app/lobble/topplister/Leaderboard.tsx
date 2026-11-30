@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { useViewer } from "@/lib/useViewer";
-import { track } from "@/lib/analytics";
 import type { LeaderboardRow, MyStats } from "@/lib/lobble";
+import LobbleLogin from "../LobbleLogin";
 
 const PERIODS = [
   { key: "dag", label: "I dag" },
@@ -130,13 +130,7 @@ export default function Leaderboard() {
         {status === "out" && (
           <div className="lb-cta lb-center">
             <p>Bare innloggede spillere kommer på topplista.</p>
-            <a
-              className="lb-button lb-button-discord"
-              href="/logg-inn/?next=%2Flobble%2Ftopplister%2F"
-              onClick={() => track("lobble_login_clicked", { from: "topplista" })}
-            >
-              Logg inn med Discord
-            </a>
+            <LobbleLogin from="topplista" />
           </div>
         )}
       </div>
