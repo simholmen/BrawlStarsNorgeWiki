@@ -117,9 +117,14 @@
   // replaces every container's contents and re-derives visibility itself (per STATE.browseView,
   // "leaderboard" by default), so this is only ever the pre-first-render state — global-map-section
   // stays hidden here to match that default.
-  document.getElementById("leaderboard-section").style.display = "";
-  document.getElementById("combined-recent-section").style.display = "";
-  renderBrowsingSkeletons();
+  // Not for a ?player= link: that page goes straight to the player's sections, and flashing the
+  // leaderboard skeleton first only made everything jump (a big layout shift, CLS, in PostHog).
+  // The per-player sections start hidden in stats.html for the same reason.
+  if (!playerTagFromUrl()) {
+    document.getElementById("leaderboard-section").style.display = "";
+    document.getElementById("combined-recent-section").style.display = "";
+    renderBrowsingSkeletons();
+  }
   // The header (logo, title, view switcher) and the filters don't depend on the data, so draw them
   // now too. A ?player= link replaces the header once that player has loaded.
   renderHeroEmptyState();

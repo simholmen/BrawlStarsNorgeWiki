@@ -22,12 +22,16 @@ export default function Leaderboard() {
   const [error, setError] = useState(false);
   const [stats, setStats] = useState<MyStats | null>(null);
   const status = viewer.status;
+  const signedIn = status === "in";
 
+  // Fetched straight away, not after the login check (that waterfall made this the slowest page,
+  // LCP ~2.4 s in PostHog). The anon id is always sent: the database only uses it for guests
+  // (auth.uid() is null), and a logged-in player's session marks "deg" on its own. Fetched again
+  // once someone turns out to be logged in, so "deg" is marked.
   useEffect(() => {
-    if (status === "loading") return;
     let cancelled = false;
     getBrowserClient()
-      .rpc("lobble_leaderboard", { p_period: period, p_anon: status === "out" ? anonId() : null })
+      .rpc("lobble_leaderboard", { p_period: period, p_anon: anonId() })
       .then(({ data, error }) => {
         if (cancelled) return;
         setError(!!error);
@@ -36,7 +40,7 @@ export default function Leaderboard() {
     return () => {
       cancelled = true;
     };
-  }, [period, status]);
+  }, [period, signedIn]);
 
   useEffect(() => {
     if (status !== "in") return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { formatNumber, type Toplist, type ToplistEntry } from "@/lib/toplistsBuild";
 import { unpackLists, type ToplistsWire } from "@/lib/toplistsWire";
 import MinisSwitch from "./MinisSwitch";
@@ -185,6 +185,13 @@ function ListTable({ list, extra }: { list: Toplist; extra: ToplistsExtra }) {
   // Rows past the top 10 are only drawn once "Vis alle" is opened: drawing all of them for all
   // six lists (twice, with and without minis) made the page several MB.
   const [showAll, setShowAll] = useState(false);
+  // "Vis alle" opened before the page finished loading (hydration) fires no onToggle, so the
+  // details stood open with no rows under it, and the next click closed it again (rage clicks in
+  // PostHog). Pick that state up once the page is live.
+  const more = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (more.current?.open) setShowAll(true);
+  }, []);
   const head = (
     <thead>
       <tr>
@@ -213,7 +220,7 @@ function ListTable({ list, extra }: { list: Toplist; extra: ToplistsExtra }) {
           <tbody className="toplist-more-row">
             <tr>
               <td colSpan={3}>
-                <details className="toplist-more" onToggle={(e) => setShowAll(e.currentTarget.open)}>
+                <details ref={more} className="toplist-more" onToggle={(e) => setShowAll(e.currentTarget.open)}>
                   <summary>Vis alle ({list.entries.length})</summary>
                 </details>
               </td>

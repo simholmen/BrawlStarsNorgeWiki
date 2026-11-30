@@ -63,7 +63,11 @@ export default function LobbleGame() {
     setBusy(false);
     if (error) return setPhase({ kind: "error", message: errorText(error) });
     const view = data as RoundView;
-    if (i === 0 && view.status === "open") track("lobble_started", { number: t.number });
+    if (i === 0 && view.status === "open") {
+      // Days played before today in this browser: a count, not an id, so it stays cookieless.
+      const days = Object.keys(localHistory()).filter((d) => d !== t.date).length;
+      track("lobble_started", { number: t.number, days_played_before: days });
+    }
     setToday((prev) => (prev ? { ...prev, rounds: prev.rounds?.map((r, j) => (j === i ? view : r)) } : prev));
     setPhase(view.status === "done" ? { kind: "reveal", view } : { kind: "round", view, receivedAt: performance.now() });
   }, [db]);
@@ -133,7 +137,14 @@ export default function LobbleGame() {
       if (view.status === "done") {
         if (total != null) {
           rememberFinished(today.date, total);
-          track("lobble_finished", { number: today.number, total, logged_in: status === "in" });
+          const days = Object.keys(localHistory());
+          track("lobble_finished", {
+            number: today.number,
+            total,
+            logged_in: status === "in",
+            days_played: days.length,
+            streak: streakFrom(days, today.date),
+          });
         }
         setPhase({ kind: "reveal", view });
       } else {

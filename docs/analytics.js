@@ -8,7 +8,8 @@
   - EU cloud, reached through our own domain: Caddy proxies /ingest/* to PostHog (deploy/Caddyfile),
     which also strips our cookies (the Supabase login) before forwarding.
   - Records pageviews (also Next.js client-side navigation), time on page ($pageleave) and clicks
-    (autocapture). No session recording, no surveys, no person profiles.
+    (autocapture) and uncaught JS errors ($exception, for Error tracking). No session recording,
+    no surveys, no person profiles.
   - Only runs on brawlstarsnorge.com, so beta, localhost and the old GitHub Pages copy send nothing.
 
   Named events come from the pages themselves via window.posthog.capture(...) (web/lib/analytics.ts).
@@ -30,6 +31,7 @@
     capture_pageleave: true,
     autocapture: true,
     disable_session_recording: true,
+    capture_exceptions: true,
     disable_surveys: true,
   };
 
