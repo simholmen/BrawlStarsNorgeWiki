@@ -40,7 +40,9 @@ export async function getToplists(): Promise<Toplists> {
     db.from("rank_tiers").select("value,label,tier_name"),
     db
       .from("brawler_catalogue")
-      .select("released,star_powers,gadgets,gears,hypercharges,buffie_gadget,buffie_star_power,buffie_hypercharge"),
+      .select(
+          "released,star_powers,gadgets,gears,hypercharges,buffie_gadget,buffie_star_power,buffie_hypercharge,updated_at",
+        ),
   ]);
   for (const [label, r] of Object.entries({ stats, people, profiles, minis, extras, tiers, catalogue })) {
     if (r.error) throw new Error(`toplists ${label}: ${r.error.message}`);

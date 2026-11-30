@@ -43,6 +43,8 @@ export type CatalogueRow = {
   buffie_gadget: boolean;
   buffie_star_power: boolean;
   buffie_hypercharge: boolean;
+  /** When the daily run (rankedstats/toplists.py) last wrote this row. */
+  updated_at?: string | null;
 };
 
 /** Highest power level a brawler can reach. */
@@ -209,7 +211,12 @@ export type Toplists = {
   listsWithMinis: Toplist[];
   /** Minis with numbers (0: the page hides the checkbox). */
   miniCount: number;
-  /** Newest fetch time, ISO; null before the first daily run. */
+  /**
+   * When the daily run last finished, ISO: the newest brawler_catalogue.updated_at, which only
+   * that run writes. Not the newest toplist_stats.fetched_at: ingest.py (every 30 min) and
+   * toplists.py --new also write stats rows, for a few accounts. Falls back to the newest fetch
+   * when there's no catalogue yet; null before the first run.
+   */
   updatedAt: string | null;
   /** How many accounts the lists are drawn from (with fetched stats). */
   accounts: number;
@@ -334,7 +341,10 @@ export function buildToplists(input: {
     minisOf,
   );
 
-  const updatedAt = rows.reduce<string | null>((max, s) => (!max || s.fetched_at > max ? s.fetched_at : max), null);
+  const newest = (times: Array<string | null | undefined>) =>
+    times.reduce<string | null>((max, t) => (t && (!max || t > max) ? t : max), null);
+  const updatedAt =
+    newest((input.catalogue ?? []).map((b) => b.updated_at)) ?? newest(rows.map((s) => s.fetched_at));
   const releasedCatalogue = releasedOnly(input.catalogue ?? []);
   const buffieBrawlers = releasedCatalogue.filter(
     (b) => b.buffie_gadget || b.buffie_star_power || b.buffie_hypercharge,

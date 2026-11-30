@@ -82,8 +82,29 @@ describe("buildToplists", () => {
     expect([r.value, r.detail, r.rankIcon]).toEqual([8250, "Masters I · justert fra 9 816", "masters"]);
   });
 
-  it("knows the latest fetch", () => {
+  it("without a catalogue, falls back to the latest fetch", () => {
     expect(result.updatedAt).toBe("2026-11-26T04:11:00+00:00");
+  });
+
+  it("dates the lists by the daily run (catalogue), not by later per-account fetches", () => {
+    const cat = {
+      released: true,
+      star_powers: 2,
+      gadgets: 2,
+      gears: 6,
+      hypercharges: 1,
+      buffie_gadget: false,
+      buffie_star_power: false,
+      buffie_hypercharge: false,
+      updated_at: "2026-11-30T04:13:33+00:00",
+    };
+    const daily = buildToplists({
+      ...base,
+      // Fetched by ingest.py at 19:37, after the daily run.
+      stats: [stats("#2GY22JUR", { wins_3v3: 1, fetched_at: "2026-11-30T19:37:37+00:00" })],
+      catalogue: [cat, { ...cat, updated_at: "2026-11-30T04:13:30+00:00" }],
+    });
+    expect(daily.updatedAt).toBe("2026-11-30T04:13:33+00:00");
   });
 });
 
