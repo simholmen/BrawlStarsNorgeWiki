@@ -118,7 +118,29 @@ export type LeaderboardRow = {
   total: number;
   plays: number;
   is_me: boolean;
+  /** Discord id: the player's profile is /lobble/spiller/?id=<profile_id>. */
+  profile_id: string | null;
 };
+
+/** lobble_profile (migration 031): a logged-in player's stats and their last 30 results. */
+export type Profile = {
+  id: string | null;
+  name: string;
+  avatar_url: string | null;
+  is_me: boolean;
+  played: number;
+  average: number | null;
+  best: number | null;
+  total_points: number;
+  streak: number;
+  best_streak: number;
+  round_averages: Partial<Record<RoundType, number>>;
+  history: { date: string; number: number; total: number; rounds: { type: RoundType; score: number }[] }[];
+};
+
+export function profileHref(id: string | null | undefined): string {
+  return id ? `/lobble/spiller/?id=${encodeURIComponent(id)}` : "/lobble/spiller/";
+}
 
 export type MyStats = { streak: number; best_streak: number; played: number; average: number | null };
 

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { useViewer } from "@/lib/useViewer";
-import type { LeaderboardRow, MyStats } from "@/lib/lobble";
+import { profileHref, type LeaderboardRow, type MyStats } from "@/lib/lobble";
 import LobbleLogin from "../LobbleLogin";
 
 const PERIODS = [
@@ -69,6 +70,11 @@ export default function Leaderboard() {
             </div>
           </dl>
         )}
+        {status === "in" && (
+          <p className="lb-profile-link">
+            <Link href={profileHref(null)}>Se profilen og resultatene dine →</Link>
+          </p>
+        )}
 
         <div className="lb-tabs" role="tablist">
           {PERIODS.map((p) => (
@@ -107,7 +113,7 @@ export default function Leaderboard() {
                 <tr key={`${r.place}-${r.name}-${i}`} data-me={r.is_me || undefined}>
                   <td>{r.place}</td>
                   <td className="lb-board-name">
-                    <div>
+                    <NameCell row={r}>
                       {r.avatar_url ? (
                         // eslint-disable-next-line @next/next/no-img-element -- external Discord avatar
                         <img src={r.avatar_url} alt="" width={28} height={28} referrerPolicy="no-referrer" loading="lazy" />
@@ -115,7 +121,7 @@ export default function Leaderboard() {
                         <span className="lb-avatar">{r.name.slice(0, 1).toUpperCase()}</span>
                       )}
                       <span>{r.name}</span>
-                    </div>
+                    </NameCell>
                   </td>
                   {period !== "dag" && <td>{r.plays}</td>}
                   <td>
@@ -136,4 +142,9 @@ export default function Leaderboard() {
       </div>
     </div>
   );
+}
+
+// The player's name and picture, as a link to their profile when they have one (a Discord id).
+function NameCell({ row, children }: { row: LeaderboardRow; children: ReactNode }) {
+  return row.profile_id ? <Link href={profileHref(row.profile_id)}>{children}</Link> : <div>{children}</div>;
 }

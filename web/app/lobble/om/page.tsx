@@ -64,7 +64,8 @@ export default function LobbleAboutPage() {
         <p>
           Alle kan spille uten å logge inn. Logger du inn med Discord (samme innlogging som wikien), kommer
           resultatet ditt på <Link href="/lobble/topplister/">topplista</Link> med Discord-navnet og profilbildet
-          ditt, og streaken din blir lagret. Spiller du først uten å logge inn og logger inn etterpå samme dag,
+          ditt, og streaken din blir lagret. Du får også en profil med statistikken og de siste resultatene dine,
+          og kan trykke på andre på topplista for å se deres. Spiller du først uten å logge inn og logger inn etterpå samme dag,
           teller den runden for kontoen din, så lenge du ikke allerede har spilt på kontoen.
         </p>
         <p>

@@ -146,6 +146,16 @@ export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburg
             <a href="/lobble/" aria-current={pathname.startsWith("/lobble/") ? "page" : undefined}>
               Lobble
             </a>
+            {variant === "avatar" && viewer.status === "in" && (
+              <Link
+                href="/lobble/spiller/"
+                onClick={close}
+                className="site-menu-sub"
+                aria-current={pathname === "/lobble/spiller/" ? "page" : undefined}
+              >
+                Min Lobble-profil
+              </Link>
+            )}
           </div>
 
           {/* Editor tools aren't relevant inside Lobble (variant "avatar"). */}

@@ -54,7 +54,9 @@ export default function PrivacyPage() {
       </p>
       <p>
         Spiller du innlogget, lagres resultatene dine sammen med kontoen, og Discord-visningsnavnet og
-        profilbildet ditt vises på Lobble-topplista sammen med poengene dine.
+        profilbildet ditt vises på Lobble-topplista sammen med poengene dine. Du får også en Lobble-profil som alle
+        kan åpne fra topplista, med statistikken din og poengene fra de siste 30 dagene du har spilt (bare poeng,
+        ikke hva du svarte). Adressen til profilen inneholder Discord-id-en din.
       </p>
       <p>
         Innloggede resultater blir også lagt ut i Discord: i kanalen #lobble på servere der Lobble-boten er med og
