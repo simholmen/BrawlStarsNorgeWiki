@@ -118,6 +118,35 @@ def test_run_results_members_only(monkeypatch=None):
     assert discord.posts == [] and marked == []
 
 
+def test_one_broken_server_does_not_stop_the_others():
+    g1, g2 = "900000000000000001", "900000000000000002"
+    marked = []
+
+    def rpc(fn, args):
+        if fn == "lobble_unannounced":
+            return [{**PLAY, "play_id": "p1", "pending_guilds": [g1, g2]},
+                    {**PLAY, "play_id": "p2", "pending_guilds": [g1, g2]}]
+        marked.extend(args["p_rows"])
+        return 1
+
+    class Broken(FakeDiscord):
+        def is_member(self, guild, user):
+            if guild == g1:
+                raise ld.BotAccessError("kicked")
+            return True
+
+    real_rpc, real_sleep = ld.supa.rpc, ld.time.sleep
+    ld.supa.rpc, ld.time.sleep = rpc, (lambda s: None)
+    try:
+        broken = set()
+        discord = Broken(set())
+        posted = ld.run_results([(g1, "c1"), (g2, "c2")], discord, False, broken)
+    finally:
+        ld.supa.rpc, ld.time.sleep = real_rpc, real_sleep
+    assert broken == {g1} and posted == 2
+    assert {(m["play_id"], m["guild_id"]) for m in marked} == {("p1", g2), ("p2", g2)}  # g1 retried next run
+
+
 def test_recap_skips_day_without_lobble():
     posts = []
 

@@ -166,39 +166,57 @@ class Discord:
 
 # ---------------------------------------------------------------- runs
 
-def run_results(servers: list, discord, dry_run: bool) -> int:
+def run_results(servers: list, discord, dry_run: bool, broken: set | None = None) -> int:
+    """Posts new results; returns how many. A server the bot can't reach is added to `broken` and
+    skipped for the rest of the run (nothing marked, so it's retried next run); the others go on."""
     channels = dict(servers)
+    broken = set() if broken is None else broken
     plays = supa.rpc("lobble_unannounced", {"p_guilds": [g for g, _ in servers]})
     posted = 0
     for play in plays:
         for guild in play.get("pending_guilds") or []:
-            who = f"{play['name']} (Lobble #{play['number']}, {play['total']})"
-            if not play.get("discord_id"):
-                status, message_id = "not_member", None
-                print(f"  {who}: ingen Discord-id, hopper over")
-            elif discord is None:
-                status, message_id = "posted", None
-                print(f"  [dry-run, uten token] ville postet i {guild}: {result_message(play)['embeds'][0]['title']}")
-            elif not discord.is_member(guild, play["discord_id"]):
-                status, message_id = "not_member", None
-                print(f"  {who}: ikke med i server {guild}")
-            elif dry_run:
-                status, message_id = "posted", None
-                print(f"  [dry-run] ville postet i {guild}: {result_message(play)['embeds'][0]['title']}")
-            else:
-                message_id = discord.post(channels[guild], result_message(play))
-                status = "posted"
-                posted += 1
-                print(f"  {who}: postet i {guild}")
-                time.sleep(POST_GAP_SECONDS)
-            if not dry_run:
-                supa.rpc("lobble_mark_announced", {"p_rows": [
-                    {"play_id": play["play_id"], "guild_id": guild, "status": status, "message_id": message_id}
-                ]})
+            if guild in broken:
+                continue
+            try:
+                posted += _handle(play, guild, channels, discord, dry_run)
+            except BotAccessError as e:
+                print(f"  Discord: {e}")
+                broken.add(guild)
     return posted
 
 
-def run_recap(servers: list, discord, dry_run: bool) -> None:
+def _handle(play: dict, guild: str, channels: dict, discord, dry_run: bool) -> int:
+    """One play in one server: post or skip, then record it. Returns 1 if posted."""
+    posted = 0
+    who = f"{play['name']} (Lobble #{play['number']}, {play['total']})"
+    if not play.get("discord_id"):
+        status, message_id = "not_member", None
+        print(f"  {who}: ingen Discord-id, hopper over")
+    elif discord is None:
+        status, message_id = "posted", None
+        print(f"  [dry-run, uten token] ville postet i {guild}: {result_message(play)['embeds'][0]['title']}")
+    elif not discord.is_member(guild, play["discord_id"]):
+        status, message_id = "not_member", None
+        print(f"  {who}: ikke med i server {guild}")
+    elif dry_run:
+        status, message_id = "posted", None
+        print(f"  [dry-run] ville postet i {guild}: {result_message(play)['embeds'][0]['title']}")
+    else:
+        message_id = discord.post(channels[guild], result_message(play))
+        status = "posted"
+        posted += 1
+        print(f"  {who}: postet i {guild}")
+        time.sleep(POST_GAP_SECONDS)
+    if not dry_run:
+        supa.rpc("lobble_mark_announced", {"p_rows": [
+            {"play_id": play["play_id"], "guild_id": guild, "status": status, "message_id": message_id}
+        ]})
+    return posted
+
+
+def run_recap(servers: list, discord, dry_run: bool, broken: set | None = None) -> None:
+    """Posts each server's recap. A server the bot can't reach goes into `broken`; the others go on."""
+    broken = set() if broken is None else broken
     today = oslo_now().date()
     yesterday = today - timedelta(days=1)
     todays = supa.select("lobble_puzzles", {"select": "number", "puzzle_date": f"eq.{today.isoformat()}"})
@@ -216,7 +234,12 @@ def run_recap(servers: list, discord, dry_run: bool) -> None:
         if dry_run or discord is None:
             print(f"  [dry-run] {guild}: {message}")
             continue
-        message_id = discord.post(channel, message)
+        try:
+            message_id = discord.post(channel, message)
+        except BotAccessError as e:
+            print(f"  Discord: {e}")
+            broken.add(guild)
+            continue
         supa.rpc("lobble_mark_recap", {"p_guild": guild, "p_date": yesterday.isoformat(), "p_message_id": message_id})
         print(f"  {guild}: oppsummering postet")
 
@@ -239,15 +262,13 @@ def main(argv: list) -> int:
         return 1
     discord = Discord(token) if token else None
 
-    try:
-        if args.results:
-            run_results(servers, discord, args.dry_run)
-        else:
-            run_recap(servers, discord, args.dry_run)
-    except BotAccessError as e:
-        print(f"Discord: {e}")
-        return 2
-    return 0
+    broken: set = set()
+    if args.results:
+        run_results(servers, discord, args.dry_run, broken)
+    else:
+        run_recap(servers, discord, args.dry_run, broken)
+    # Exit 2 when a server couldn't be reached (kicked, permission removed), so it shows in the log.
+    return 2 if broken else 0
 
 
 if __name__ == "__main__":
