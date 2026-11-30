@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { useViewer } from "@/lib/useViewer";
-import { profileHref, type LeaderboardRow, type MyStats } from "@/lib/lobble";
+import { anonId, profileHref, type LeaderboardRow, type MyStats } from "@/lib/lobble";
 import LobbleLogin from "../LobbleLogin";
 
 const PERIODS = [
@@ -27,7 +27,7 @@ export default function Leaderboard() {
     if (status === "loading") return;
     let cancelled = false;
     getBrowserClient()
-      .rpc("lobble_leaderboard", { p_period: period })
+      .rpc("lobble_leaderboard", { p_period: period, p_anon: status === "out" ? anonId() : null })
       .then(({ data, error }) => {
         if (cancelled) return;
         setError(!!error);
@@ -121,6 +121,7 @@ export default function Leaderboard() {
                         <span className="lb-avatar">{r.name.slice(0, 1).toUpperCase()}</span>
                       )}
                       <span>{r.name}</span>
+                      {r.is_guest && <span className="lb-guest-tag">gjest</span>}
                     </NameCell>
                   </td>
                   {period !== "dag" && <td>{r.plays}</td>}
@@ -135,7 +136,11 @@ export default function Leaderboard() {
 
         {status === "out" && (
           <div className="lb-cta lb-center">
-            <p>Bare innloggede spillere kommer på topplista.</p>
+            <p>
+              {period === "dag"
+                ? "Gjester kan skrive inn et navn etter at de har spilt, men bare innloggede får streak og kommer på ukes- og månedslista."
+                : "Bare innloggede spillere kommer på ukes- og månedslista."}
+            </p>
             <LobbleLogin from="topplista" />
           </div>
         )}

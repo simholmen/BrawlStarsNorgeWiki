@@ -108,7 +108,8 @@ export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburg
                 </a>
               ))}
             {viewer.status === "in" && (
-              <Link href="/konto/" className="site-menu-user" onClick={close}>
+              // In Lobble the top section is your Lobble profile; on the wiki it's your account.
+              <Link href={variant === "avatar" ? "/lobble/spiller/" : "/konto/"} className="site-menu-user" onClick={close}>
                 {viewer.avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element -- external avatar
                   <img src={viewer.avatar} alt="" width={32} height={32} referrerPolicy="no-referrer" />
@@ -120,8 +121,9 @@ export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburg
                 <span>
                   <strong>{viewer.name}</strong>
                   <span className="site-menu-muted">
-                    {viewer.role === "admin" ? "Admin" : viewer.role === "editor" ? "Redaktør" : "Innlogget"}
-                    {" · Min konto"}
+                    {variant === "avatar"
+                      ? "Min Lobble-profil"
+                      : `${viewer.role === "admin" ? "Admin" : viewer.role === "editor" ? "Redaktør" : "Innlogget"} · Min konto`}
                   </span>
                 </span>
               </Link>
@@ -146,16 +148,6 @@ export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburg
             <a href="/lobble/" aria-current={pathname.startsWith("/lobble/") ? "page" : undefined}>
               Lobble
             </a>
-            {variant === "avatar" && viewer.status === "in" && (
-              <Link
-                href="/lobble/spiller/"
-                onClick={close}
-                className="site-menu-sub"
-                aria-current={pathname === "/lobble/spiller/" ? "page" : undefined}
-              >
-                Min Lobble-profil
-              </Link>
-            )}
           </div>
 
           {/* Editor tools aren't relevant inside Lobble (variant "avatar"). */}
@@ -182,6 +174,12 @@ export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburg
             <Link href="/personvern/" onClick={close} aria-current={pathname === "/personvern/" ? "page" : undefined}>
               Personvern
             </Link>
+            {/* In Lobble the editor tools are hidden, so Admin goes here, apart from the Lobble links. */}
+            {isAdmin && variant === "avatar" && (
+              <a href="/admin/tilgang/">
+                Admin{pending > 0 && <span className="user-menu-badge">{pending}</span>}
+              </a>
+            )}
           </div>
 
           {viewer.status === "in" && (

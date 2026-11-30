@@ -50,16 +50,6 @@ export function ScoreBadge({ score }: { score: number }) {
   );
 }
 
-function Name({ name, href }: { name: string; href?: string | null }) {
-  return href ? (
-    <a href={href} target="_blank" rel="noopener">
-      {name}
-    </a>
-  ) : (
-    <>{name}</>
-  );
-}
-
 function CountUp({ value }: { value: number }) {
   return <>{formatNumber(useCountUp(value))}</>;
 }
@@ -115,7 +105,7 @@ function BestReveal({ prompt, r }: { prompt: BestPrompt; r: BestResult }) {
             <tr key={e.tag} data-me={r.your?.tag === e.tag || undefined}>
               <td>{i + 1}</td>
               <td>
-                <Name name={e.name} href={e.href} />
+                {e.name}
               </td>
               <td>{winrate ? formatPercent(e.winrate) : formatNumber(e.sets)}</td>
               <td>{winrate ? formatNumber(e.sets) : formatPercent(e.winrate)}</td>
@@ -125,7 +115,7 @@ function BestReveal({ prompt, r }: { prompt: BestPrompt; r: BestResult }) {
             <tr data-me>
               <td>{r.your.rank}</td>
               <td>
-                <Name name={r.your.name} href={r.your.href} />
+                {r.your.name}
               </td>
               <td>{winrate ? formatPercent(r.your.winrate) : formatNumber(r.your.sets)}</td>
               <td>{winrate ? formatNumber(r.your.sets) : formatPercent(r.your.winrate)}</td>
@@ -147,7 +137,7 @@ function ClosestReveal({ prompt, r }: { prompt: ClosestPrompt; r: ClosestResult 
       {r.your ? (
         <div className="lb-pick">
           <span className="lb-pick-name">
-            <Name name={r.your.name} href={r.your.href} />
+            {r.your.name}
           </span>
           <span className="lb-pick-value">
             {r.your.value == null ? "har ikke noe tall her" : <CountUp value={r.your.value} />}
@@ -164,7 +154,7 @@ function ClosestReveal({ prompt, r }: { prompt: ClosestPrompt; r: ClosestResult 
               {r.top.map((e) => (
                 <tr key={e.tag} data-me={r.your?.tag === e.tag || undefined}>
                   <td>
-                    <Name name={e.name} href={e.href} />
+                    {e.name}
                   </td>
                   <td>{formatNumber(e.value)}</td>
                   <td className="lb-dim">{e.score} p</td>
@@ -190,7 +180,7 @@ function BrawlerReveal({ prompt, r }: { prompt: BrawlerPrompt; r: BrawlerResult 
         </div>
       </div>
       <p className="lb-recap">
-        <Name name={prompt.player.name} href={r.href} /> har spilt {formatNumber(prompt.sets)} sett med{" "}
+        {prompt.player.name} har spilt {formatNumber(prompt.sets)} sett med{" "}
         {r.brawler.name} og vunnet {formatPercent(prompt.winrate)}.
       </p>
       {r.guesses.length > 0 && (

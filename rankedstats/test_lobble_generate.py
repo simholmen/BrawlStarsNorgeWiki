@@ -20,7 +20,6 @@ from rankedstats.lobble_generate import (  # noqa: E402
     fourth_clue,
     build_puzzle,
     closest_score,
-    fair_ranked_elo,
     nice_round,
     parse_classes,
     pretty_brawler,
@@ -67,9 +66,6 @@ def test_helpers():
     assert pretty_brawler("LARRY & LAWRIE") == "Larry & Lawrie"
     assert pretty_mode("gemGrab") == "Gem Grab"
     assert pretty_mode("newModeX") == "New Mode X"
-    assert fair_ranked_elo(9816, 19) == 8250       # Masters I with Masters II elo
-    assert fair_ranked_elo(9000, 19) == 9000
-    assert fair_ranked_elo(None, 19) is None
     assert parse_classes('const X = {\n  16000000: "Damage Dealer",\n  16000002: "Tank",\n};') == {
         16000000: "Damage Dealer", 16000002: "Tank"}
     assert puzzle_number(date(2026, 12, 5), date(2026, 12, 1)) == 5
@@ -104,9 +100,8 @@ def fake_data(seed=1):
                                  "wins": rng.randint(0, sets)})
     stats = [{"tag": t, "trophies": rng.randint(50000, 150000), "wins_3v3": rng.randint(3000, 40000),
               "wins_solo": rng.randint(300, 6000), "wins_duo": rng.randint(300, 7000),
-              "highest_ranked_elo": rng.randint(4000, 10000), "highest_ranked_rank": None,
               "exp_level": rng.randint(150, 400)} for t in TAGS]
-    stats[0]["highest_ranked_elo"] = 0  # skipped as a subject
+    stats[0]["wins_duo"] = 0  # skipped as a subject
     options = [{"id": 16000000 + b, "name": f"Brawler {b}", "class": "Tank" if b % 2 else "Support"} for b in range(14)]
     return {
         "hrefs": {TAGS[0]: "/personer/spiller-0/"},
@@ -156,6 +151,12 @@ def test_build_puzzle():
             assert a["closest"][0]["score"] >= a["closest"][-1]["score"]
             assert all(v > 0 for v in a["values"].values())
             assert {o["tag"] for o in r["options"]} >= set(a["values"])
+            assert r["stat"] != "highest_ranked_elo"
+            if r["stat"] == "exp_level":
+                vals = a["values"].values()
+                assert r["hint"] == f"Laveste XP-nivå i Norge er {min(vals)}, høyeste er {max(vals)}."
+            else:
+                assert "hint" not in r
         if r["type"] == "best":
             assert {o["tag"] for o in r["options"]} >= {e["tag"] for e in a["ranking"]}
         if r["type"] == "brawler":
@@ -197,3 +198,13 @@ if __name__ == "__main__":
             fn()
             print("ok", name)
     print("all ok")
+
+
+def test_xp_hint():
+    from lobble_generate import build_closest_round
+    import random
+    accounts = {f"#T{i}": f"P{i}" for i in range(20)}
+    values = {t: 135 + i * 18 for i, t in enumerate(accounts)}
+    rnd, _ = build_closest_round(random.Random(1), "exp_level", values, accounts, {}, set(), set())
+    assert rnd["hint"] == "Laveste XP-nivå i Norge er 135, høyeste er 477."
+    assert "highest_ranked_elo" not in __import__("lobble_generate").CLOSEST_STATS

@@ -324,6 +324,7 @@ export function ClosestRound({ view, receivedAt, busy, error, onGuess }: RoundPr
           <span className="lb-target-label">{p.label}</span>
         </div>
         <p>som mulig.</p>
+        {p.hint && <p className="lb-hint">{p.hint}</p>}
         <p className="lb-small">Alle på Topplister er med.</p>
       </div>
       <PlayerPicker options={p.options} onPick={onGuess} disabled={busy} />

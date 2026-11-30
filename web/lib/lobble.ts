@@ -18,6 +18,8 @@ export type ClosestPrompt = {
   stat: string;
   label: string;
   target: number;
+  /** A line about the scale, for stats where it isn't obvious (XP level: lowest and highest in Norway). */
+  hint?: string;
   options: PlayerOption[];
 };
 
@@ -105,6 +107,8 @@ export type Today = {
   started?: boolean;
   total?: number | null;
   finished_at?: string | null;
+  /** The name a guest (not logged in) put on today's leaderboard, if any. */
+  guest_name?: string | null;
   logged_in: boolean;
   /** This browser's play was claimed by a user who has logged out since. */
   claimed?: boolean;
@@ -120,6 +124,8 @@ export type LeaderboardRow = {
   is_me: boolean;
   /** Discord id: the player's profile is /lobble/spiller/?id=<profile_id>. */
   profile_id: string | null;
+  /** Played without logging in and typed a name: on today's list only. */
+  is_guest: boolean;
 };
 
 /** lobble_profile (migration 031): a logged-in player's stats and their last 30 results. */

@@ -48,7 +48,7 @@ export default function LobbleAboutPage() {
         <p className="lb-formula">feil = |ln((spillerens tall + 1) / (målet + 1))| · poeng = 100 × (1 − feil / ln k)</p>
         <p>
           <em>k</em> er hvor romslig runden er, og regnes ut for hvert tall ut fra hvor spredt spillerne er: tall der
-          nesten alle ligger nær hverandre (trophies, elo, XP-nivå) er strengere enn tall som sprer seg mye
+          nesten alle ligger nær hverandre (trophies, XP-nivå) er strengere enn tall som sprer seg mye
           (seire). Er du <em>k</em> ganger unna eller mer, blir det 0.
         </p>
 
@@ -70,7 +70,8 @@ export default function LobbleAboutPage() {
         </p>
         <p>
           Uten innlogging husker nettleseren deg med en informasjonskapsel (<code>lobble_anon</code>, en tilfeldig
-          id), og streaken lagres bare i nettleseren. Se <a href="/personvern/">personvern</a>.
+          id), og streaken lagres bare i nettleseren. Etter at du har spilt kan du skrive inn et navn og komme på
+          dagens toppliste som gjest, men ukes- og månedslista, streak og profil krever at du logger inn. Se <a href="/personvern/">personvern</a>.
         </p>
 
         <h2 id="discord">Lobble i Discord</h2>

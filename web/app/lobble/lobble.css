@@ -855,7 +855,7 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
   text-align: left;
 }
 
-.lb-round-list li {
+.lb-round-list > li {
   display: flex;
   justify-content: space-between;
   padding: 8px 12px;
@@ -865,22 +865,22 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
   font-weight: 700;
 }
 
-.lb-round-list li[data-tone="good"] {
+.lb-round-list > li[data-tone="good"] {
   border-left: 10px solid var(--lb-good);
 }
-.lb-round-list li[data-tone="ok"] {
+.lb-round-list > li[data-tone="ok"] {
   border-left: 10px solid var(--lb-ok);
 }
-.lb-round-list li[data-tone="bad"] {
+.lb-round-list > li[data-tone="bad"] {
   border-left: 10px solid var(--lb-bad);
 }
 
-.lb-round-list-results li {
+.lb-round-list-results > li {
   display: block;
   padding: 0;
 }
 
-.lb-round-list-results button {
+.lb-round-list-results > li > button {
   display: flex;
   justify-content: space-between;
   width: 100%;
@@ -1196,4 +1196,77 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
 .lb-profile-link {
   text-align: center;
   margin: 0 0 8px;
+}
+
+/* ---------------------------------------------------------------- Guest name (not logged in) */
+
+.lb-guest-form {
+  margin: 0 0 14px;
+  padding-bottom: 12px;
+  border-bottom: 2px dashed #d6ccb3;
+}
+
+.lb-guest-form label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.lb-guest-form > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.lobble-root .lb-guest-form input {
+  flex: 1;
+  min-width: 0;
+  max-width: 240px;
+  font: inherit;
+  font-size: 17px;
+  padding: 9px 12px;
+  border: var(--lb-outline);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--lb-ink);
+}
+
+.lobble-root .lb-guest-form .lb-button {
+  margin: 0;
+  font-size: 17px;
+  padding: 8px 16px;
+}
+
+.lobble-root .lb-linkish {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--lb-blue);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lb-guest-tag {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border: 1.5px solid #8a8370;
+  border-radius: 6px;
+  color: #6b6590;
+}
+
+/* Nærmest: the scale of a stat that isn't obvious (XP level). */
+.lb-hint {
+  display: inline-block;
+  margin: 2px 0 6px;
+  padding: 4px 10px;
+  border: 2px solid var(--lb-ink);
+  border-radius: 10px;
+  background: #fff6cf;
+  font-size: 14px;
+  font-weight: 700;
 }

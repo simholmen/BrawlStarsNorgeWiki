@@ -345,9 +345,10 @@ function Summary({ today, loggedIn }: { today: Today; loggedIn: boolean }) {
 
       {!loggedIn && (
         <div className="lb-cta">
+          <GuestName initial={today.guest_name ?? null} />
           <p>
-            Logg inn med Discord for å komme på topplista og ta vare på streaken. Da blir resultatet ditt også delt
-            i #lobble på Discord-servere du er med i.
+            Logg inn med Discord for å ta vare på streaken og poengene dine, og komme på ukes- og månedslista. Da
+            blir resultatet ditt også delt i #lobble på Discord-servere du er med i.
           </p>
           <LobbleLogin from="resultat" />
         </div>
@@ -380,5 +381,60 @@ function Summary({ today, loggedIn }: { today: Today; loggedIn: boolean }) {
         </Link>
       </p>
     </div>
+  );
+}
+
+// Not logged in: type a name to be on today's leaderboard as a guest (lobble_set_guest_name, migration
+// 032). Only today's list; nothing is kept for later without logging in.
+function GuestName({ initial }: { initial: string | null }) {
+  const [saved, setSaved] = useState<string | null>(initial);
+  const [editing, setEditing] = useState(initial == null);
+  const [name, setName] = useState(initial ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const { data, error } = await getBrowserClient().rpc("lobble_set_guest_name", { p_anon: anonId(), p_name: name });
+    setBusy(false);
+    if (error) return setError(error.message || "Fikk ikke lagret navnet.");
+    track("lobble_guest_named");
+    setSaved(data as string);
+    setName(data as string);
+    setEditing(false);
+  }
+
+  if (saved && !editing) {
+    return (
+      <p>
+        Du står på <Link href="/lobble/topplister/">dagens toppliste</Link> som <strong>{saved}</strong> (gjest).{" "}
+        <button type="button" className="lb-linkish" onClick={() => setEditing(true)}>
+          Endre
+        </button>
+      </p>
+    );
+  }
+  return (
+    <form className="lb-guest-form" onSubmit={save}>
+      <label htmlFor="lb-guest-name">Skriv et navn for å komme på dagens toppliste:</label>
+      <div>
+        <input
+          id="lb-guest-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={20}
+          minLength={2}
+          required
+          autoComplete="nickname"
+          placeholder="Navn"
+        />
+        <button type="submit" className="lb-button" disabled={busy || name.trim().length < 2}>
+          {busy ? "Lagrer …" : "Lagre"}
+        </button>
+      </div>
+      {error && <p className="lb-error">{error}</p>}
+    </form>
   );
 }

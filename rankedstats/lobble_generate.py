@@ -73,8 +73,15 @@ CLOSEST_STATS = {
     "wins_3v3": "3v3-seiere",
     "wins_solo": "solo-seiere",
     "wins_duo": "duo-seiere",
-    "highest_ranked_elo": "i høyeste ranked-elo",
     "exp_level": "i XP-nivå",
+}
+# Highest ranked elo was taken out: Topplister adjusts it (old-system elo capped by rank), so the
+# number to guess wasn't the one players know.
+
+# A line under the number for stats whose scale isn't obvious, filled with the lowest and highest
+# value among the Topplister accounts.
+CLOSEST_HINTS = {
+    "exp_level": "Laveste XP-nivå i Norge er {lo}, høyeste er {hi}.",
 }
 
 MODE_NAMES = {
@@ -94,15 +101,6 @@ MODE_ICONS = {
     "hotZone": "hot_zone_icon.png",
     "knockout": "knock_out_icon.png",
 }
-
-# Same as web/lib/toplistsBuild.ts (fairRankedElo): elo where each rank from Diamond I up starts,
-# so an old-system elo above what the all-time rank allows is capped like on Topplister.
-RANK_FLOOR = {
-    10: 3000, 11: 3500, 12: 4000, 13: 4500, 14: 5000, 15: 5500, 16: 6000, 17: 6750, 18: 7500,
-    19: 8250, 20: 9250, 21: 10250, 22: 11250,
-}
-ELO_OVERRIDES = {"#92GC0C9Q": 10083}
-
 
 # ---------------------------------------------------------------- small helpers (pure)
 
@@ -159,16 +157,6 @@ def ranked_href(tag: str) -> str:
     return "/rankedstats/stats.html?player=" + tag.replace("#", "%23")
 
 
-def fair_ranked_elo(elo, rank, tag=None):
-    if elo is None:
-        return None
-    if tag in ELO_OVERRIDES:
-        return ELO_OVERRIDES[tag]
-    if rank is None or rank < 10 or rank > 21:
-        return elo
-    return RANK_FLOOR[rank] if elo >= RANK_FLOOR[rank + 1] else elo
-
-
 def percentile(values: list, p: float) -> float:
     """Linear-interpolated percentile, p in 0..1."""
     s = sorted(values)
@@ -203,6 +191,11 @@ def rank_score(rank, n) -> int:
     if rank is None or not n or rank < 1 or rank > n:
         return 0
     return round(100 * (1 - (rank - 1) / n))
+
+
+def fmt_int(n) -> str:
+    """12345 -> "12 345", like the site's numbers."""
+    return f"{int(round(n)):,}".replace(",", " ")
 
 
 def nice_round(x: float) -> int:
@@ -387,8 +380,6 @@ def stat_values(stats: list, accounts: dict, stat: str) -> dict:
         if tag not in accounts:
             continue
         v = s.get(stat)
-        if stat == "highest_ranked_elo":
-            v = fair_ranked_elo(v, s.get("highest_ranked_rank"), tag)
         if v is not None and v > 0:
             out[tag] = v
     return out
@@ -423,6 +414,8 @@ def build_closest_round(rng, stat, values, accounts, hrefs, taken_subjects, avoi
         "target": target,
         "options": options_of(accounts),
     }
+    if stat in CLOSEST_HINTS:
+        rnd["hint"] = CLOSEST_HINTS[stat].format(lo=fmt_int(min(pool)), hi=fmt_int(max(pool)))
     ans = {
         "k": k,
         "values": values,
@@ -642,7 +635,7 @@ def load_data() -> dict:
     profiles = supa.select("ranked_profiles", {"select": "tag,name,active,main_tag"})
     extras = supa.select("toplist_players", {"select": "tag,name,active"})
     stats = supa.select("toplist_stats", {"select": "tag,icon_id,trophies,wins_3v3,wins_solo,wins_duo,"
-                                                     "highest_ranked_elo,highest_ranked_rank,exp_level"})
+                                                     "exp_level"})
     catalogue = supa.select("brawler_catalogue", {"select": "brawler_id,name,released"})
     since = (oslo_now() - RANKED_WINDOW).isoformat() if RANKED_WINDOW else None
     rows = supa.rpc("lobble_ranked_rows", {"p_since": since})

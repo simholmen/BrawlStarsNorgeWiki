@@ -50,7 +50,8 @@ export default function PrivacyPage() {
       <p>
         Spiller du <a href="/lobble/">Lobble</a> uten å logge inn, lagres en informasjonskapsel (
         <code>lobble_anon</code>) med en tilfeldig id, så vi vet hvilke runder du har spilt i dag og at du bare
-        spiller én gang. Den sier ingenting om hvem du er. Streaken din lagres da bare i nettleseren.
+        spiller én gang. Den sier ingenting om hvem du er. Streaken din lagres da bare i nettleseren. Skriver du
+        inn et navn etter at du har spilt, lagres det sammen med dagens resultat og vises på dagens toppliste.
       </p>
       <p>
         Spiller du innlogget, lagres resultatene dine sammen med kontoen, og Discord-visningsnavnet og
