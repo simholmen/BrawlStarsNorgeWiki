@@ -112,13 +112,12 @@ python3 rankedstats/lobble_generate.py                                         #
 python3 rankedstats/test_lobble_generate.py                                    # pure tests
 ```
 
-Cron on the droplet's ingest clone (times are Europe/Oslo; the script works out "tomorrow" in
-Norwegian time itself):
+Cron on the droplet's ingest clone.
+The droplet's clock is UTC and Ubuntu's cron has no `CRON_TZ`, so it simply runs every hour
+(today's and tomorrow's puzzle, each only if missing; the script works out Norwegian dates itself):
 
 ```cron
-CRON_TZ=Europe/Oslo
-30 23 * * * cd /root/BrawlStarsNorgeWiki && python3 rankedstats/lobble_generate.py >> rankedstats/lobble.log 2>&1
-5 0 * * *   cd /root/BrawlStarsNorgeWiki && python3 rankedstats/lobble_generate.py --today >> rankedstats/lobble.log 2>&1
+7 * * * * cd /root/BrawlStarsNorgeWiki && [ -f rankedstats/lobble_generate.py ] && { /usr/bin/python3 rankedstats/lobble_generate.py --today; /usr/bin/python3 rankedstats/lobble_generate.py; } >> rankedstats/logs/lobble.log 2>&1
 ```
 
 ### Lobble in Discord
@@ -137,10 +136,12 @@ python3 rankedstats/lobble_discord.py --results --dry-run   # print only (works 
 python3 rankedstats/test_lobble_discord.py                  # pure tests
 ```
 
+Cron (UTC): results every minute; the recap at 22:01 and 23:01 UTC = 00:01 in Norway in summer /
+winter (the other run finds it already posted):
+
 ```cron
-CRON_TZ=Europe/Oslo
-* * * * *  cd /root/BrawlStarsNorgeWiki && python3 rankedstats/lobble_discord.py --results >> rankedstats/lobble_discord.log 2>&1
-1 0 * * *  cd /root/BrawlStarsNorgeWiki && python3 rankedstats/lobble_discord.py --recap   >> rankedstats/lobble_discord.log 2>&1
+* * * * *   cd /root/BrawlStarsNorgeWiki && [ -f rankedstats/lobble_discord.py ] && flock -n /tmp/lobble-discord.lock /usr/bin/python3 rankedstats/lobble_discord.py --results >> rankedstats/logs/lobble_discord.log 2>&1
+1 22,23 * * * cd /root/BrawlStarsNorgeWiki && [ -f rankedstats/lobble_discord.py ] && /usr/bin/python3 rankedstats/lobble_discord.py --recap >> rankedstats/logs/lobble_discord.log 2>&1
 ```
 
 ## Why only `soloRanked` is ingested

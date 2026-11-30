@@ -118,6 +118,27 @@ def test_run_results_members_only(monkeypatch=None):
     assert discord.posts == [] and marked == []
 
 
+def test_recap_skips_day_without_lobble():
+    posts = []
+
+    def rpc(fn, args):
+        assert fn == "lobble_recap"
+        return {"number": None, "players": 0, "top": [], "already_posted": False}
+
+    class D:
+        def post(self, channel, message):
+            posts.append(message)
+            return "1"
+
+    real = (ld.supa.rpc, ld.supa.select)
+    ld.supa.rpc, ld.supa.select = rpc, (lambda t, p: [{"number": 1}])
+    try:
+        ld.run_recap([("900000000000000001", "c1")], D(), dry_run=False)
+    finally:
+        ld.supa.rpc, ld.supa.select = real
+    assert posts == []
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

@@ -19,7 +19,9 @@ lobble_announcements (migration 029), so it's never checked or posted twice. Ano
 are never posted, and nobody is posted in a server they aren't in.
 
 --recap: for each server, yesterday's top 5 among the results posted there, then a link to the
-new Lobble. Recorded in lobble_recaps, so a rerun doesn't post it twice.
+new Lobble. Recorded in lobble_recaps, so a rerun doesn't post it twice; a day without a Lobble
+gets no recap. The droplet runs in UTC without CRON_TZ, so cron calls it at both 22:01 and 23:01
+UTC (00:01 in Norway in summer / winter); the other run finds it already posted.
 
 Without DISCORD_BOT_TOKEN, --dry-run still works: it prints what would be posted, assuming
 everyone is a member.
@@ -205,6 +207,10 @@ def run_recap(servers: list, discord, dry_run: bool) -> None:
         recap = supa.rpc("lobble_recap", {"p_guild": guild, "p_date": yesterday.isoformat()})
         if recap.get("already_posted"):
             print(f"  {guild}: oppsummering for {yesterday} er allerede postet")
+            continue
+        if recap.get("number") is None:
+            # No Lobble that day (e.g. the night before launch): nothing to sum up, post nothing.
+            print(f"  {guild}: ingen Lobble {yesterday}, ingen oppsummering")
             continue
         message = recap_message(recap, today_number)
         if dry_run or discord is None:
