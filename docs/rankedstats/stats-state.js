@@ -63,6 +63,9 @@
     // (stats-leaderboard.js) for how/when the two arrays above get upgraded to every row ever
     // recorded (needed by any period other than "This season").
     currentSeasonId: null,
+    // started_at of the newest set stamped with an earlier season (fetchCurrentSeasonId); the
+    // current season can't have started before it.
+    previousSeasonLastStart: null,
     // false until ensureFullHistoryLoaded's fetch has completed and allSetRows/allParticipantRows
     // hold every row (not just the current season's) — read by renderPeriodChips' click handler
     // (stats-sidebar-filters.js) to decide whether selecting a non-"This season" period needs to
@@ -154,16 +157,26 @@
       return null;
     }
 
-    const startTimes = STATE.allSetRows
-      .filter(function (row) {
-        return row.ranked_season_id === currentSeasonId;
-      })
-      .map(function (row) {
-        return new Date(row.started_at);
-      })
-      .sort(function (a, b) {
-        return a - b;
-      });
+    // One entry per SET, not per row: allSetRows has a row per tracked player in the set, so
+    // counting rows let a single set with 3+ tracked players pass the cluster check on its own
+    // (that's how one mis-stamped 3 Nov set dragged season 51's start back by two weeks).
+    // Sets that started before the previous season's last set are mis-stamped and skipped.
+    const floor = STATE.previousSeasonLastStart;
+    const startBySet = new Map();
+    STATE.allSetRows.forEach(function (row) {
+      if (row.ranked_season_id !== currentSeasonId) return;
+      const start = new Date(row.started_at);
+      if (floor && start <= floor) return;
+      startBySet.set(row.set_id, start);
+    });
+    const startTimes = Array.from(startBySet.values()).sort(function (a, b) {
+      return a - b;
+    });
+
+    if (startTimes.length === 0) {
+      // Only mis-stamped sets so far: the season began after the previous season's last set.
+      return floor;
+    }
 
     for (let i = 0; i < startTimes.length; i++) {
       const windowEnd = startTimes[i].getTime() + SEASON_CLUSTER_WINDOW_MS;

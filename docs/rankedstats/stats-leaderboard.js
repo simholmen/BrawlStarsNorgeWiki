@@ -143,7 +143,23 @@
     if (error || !data || data.length === 0) {
       return null;
     }
-    return data[0].ranked_season_id;
+    const seasonId = data[0].ranked_season_id;
+
+    // Latest set stamped with any EARLIER season. A set's season is stamped when it's ingested, so
+    // a late-ingested old-season set can carry the new id, but never the other way round: every
+    // set stamped with an earlier season really was played before the current one began. That
+    // makes this a hard floor for the current season's start (see currentSeasonStartDate). Fetched
+    // here because the first load only pulls current-season rows, so the client can't see it.
+    const prev = await sb
+      .from("ranked_sets")
+      .select("started_at")
+      .lt("ranked_season_id", seasonId)
+      .order("started_at", { ascending: false })
+      .limit(1);
+    STATE.previousSeasonLastStart =
+      !prev.error && prev.data && prev.data.length > 0 ? new Date(prev.data[0].started_at) : null;
+
+    return seasonId;
   }
 
   // === Builds the same pair of bulk queries loadLeaderboardData/loadFullHistory both need,
