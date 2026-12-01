@@ -207,6 +207,7 @@ def stats_row(tag: str, profile: dict, now_iso: str) -> dict:
         "wins_duo": profile.get("wins_duo"),
         "fame": profile.get("fame"),
         "fame_tier_name": profile.get("fame_tier_name"),
+        "ranked_elo": profile.get("ranked_elo"),
         "highest_ranked_elo": profile.get("highest_ranked_elo"),
         "highest_ranked_rank": profile.get("highest_ranked_rank"),
         "highest_ranked_rank_name": profile.get("highest_ranked_rank_name"),

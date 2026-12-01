@@ -43,12 +43,12 @@ export default function LobbleAboutPage() {
         <p>
           Du får et tall, for eksempel 5 000 solo-seiere, og skal nevne en spiller fra Topplister som har så nær det
           tallet som mulig. Du har 45 sekunder. Poengene regnes på forholdet mellom tallene, ikke differansen, så
-          10 % feil er like mye verdt enten det gjelder trophies eller XP-nivå:
+          10 % feil er like mye verdt enten det gjelder trofeer eller XP-nivå:
         </p>
         <p className="lb-formula">feil = |ln((spillerens tall + 1) / (målet + 1))| · poeng = 100 × (1 − feil / ln k)</p>
         <p>
           <em>k</em> er hvor romslig runden er, og regnes ut for hvert tall ut fra hvor spredt spillerne er: tall der
-          nesten alle ligger nær hverandre (trophies, XP-nivå) er strengere enn tall som sprer seg mye
+          nesten alle ligger nær hverandre (trofeer, XP-nivå) er strengere enn tall som sprer seg mye
           (seire). Er du <em>k</em> ganger unna eller mer, blir det 0.
         </p>
 

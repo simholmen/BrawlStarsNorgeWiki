@@ -100,7 +100,7 @@ def fake_data(seed=1):
                                  "wins": rng.randint(0, sets)})
     stats = [{"tag": t, "trophies": rng.randint(50000, 150000), "wins_3v3": rng.randint(3000, 40000),
               "wins_solo": rng.randint(300, 6000), "wins_duo": rng.randint(300, 7000),
-              "exp_level": rng.randint(150, 400)} for t in TAGS]
+              "exp_level": rng.randint(150, 400), "ranked_elo": rng.randint(1500, 9000)} for t in TAGS]
     stats[0]["wins_duo"] = 0  # skipped as a subject
     options = [{"id": 16000000 + b, "name": f"Brawler {b}", "class": "Tank" if b % 2 else "Support"} for b in range(14)]
     return {
@@ -155,6 +155,8 @@ def test_build_puzzle():
             if r["stat"] == "exp_level":
                 vals = a["values"].values()
                 assert r["hint"] == f"Laveste XP-nivå i Norge er {min(vals)}, høyeste er {max(vals)}."
+            elif r["stat"] == "ranked_elo":
+                assert r["hint"].startswith("Elo i ranked nå, ikke høyeste.")
             else:
                 assert "hint" not in r
         if r["type"] == "best":
@@ -192,14 +194,6 @@ def test_brawler_pairs_min_sets():
     assert pairs["#A"]["total"] == 30
 
 
-if __name__ == "__main__":
-    for name, fn in list(globals().items()):
-        if name.startswith("test_") and callable(fn):
-            fn()
-            print("ok", name)
-    print("all ok")
-
-
 def test_xp_hint():
     from lobble_generate import build_closest_round
     import random
@@ -208,3 +202,26 @@ def test_xp_hint():
     rnd, _ = build_closest_round(random.Random(1), "exp_level", values, accounts, {}, set(), set())
     assert rnd["hint"] == "Laveste XP-nivå i Norge er 135, høyeste er 477."
     assert "highest_ranked_elo" not in __import__("lobble_generate").CLOSEST_STATS
+
+
+def test_ranked_elo_closest():
+    from lobble_generate import CLOSEST_STATS, build_closest_round
+    import random
+    assert CLOSEST_STATS["ranked_elo"] == "ranked-elo"
+    assert CLOSEST_STATS["trophies"] == "trofeer"
+    accounts = {f"#T{i}": f"P{i}" for i in range(20)}
+    values = {t: 2000 + i * 400 for i, t in enumerate(accounts)}
+    rnd, ans = build_closest_round(random.Random(1), "ranked_elo", values, accounts, {}, set(), set())
+    assert rnd["label"] == "ranked-elo"
+    assert rnd["hint"] == "Elo i ranked nå, ikke høyeste. Laveste er 2 000, høyeste er 9 600."
+    import math
+    nearest = min(values.values(), key=lambda v: abs(math.log((v + 1) / (rnd["target"] + 1))))
+    assert ans["closest"][0]["value"] == nearest
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+            print("ok", name)
+    print("all ok")

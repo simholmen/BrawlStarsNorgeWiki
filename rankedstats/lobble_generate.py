@@ -70,19 +70,22 @@ TAG_RE = re.compile(r"^#[0289PYLQGRJCUV]{3,14}$")
 
 # Nærmest: the stats, and how the prompt reads: "så nær {target} {label} som mulig".
 CLOSEST_STATS = {
-    "trophies": "trophies",
+    "trophies": "trofeer",
+    "ranked_elo": "ranked-elo",
     "wins_3v3": "3v3-seiere",
     "wins_solo": "solo-seiere",
     "wins_duo": "duo-seiere",
     "exp_level": "i XP-nivå",
 }
 # Highest ranked elo was taken out: Topplister adjusts it (old-system elo capped by rank), so the
-# number to guess wasn't the one players know.
+# number to guess wasn't the one players know. Current elo (ranked_elo, migration 035) is the raw
+# profile number, as fetched when the puzzle is made.
 
 # A line under the number for stats whose scale isn't obvious, filled with the lowest and highest
 # value among the Topplister accounts.
 CLOSEST_HINTS = {
     "exp_level": "Laveste XP-nivå i Norge er {lo}, høyeste er {hi}.",
+    "ranked_elo": "Elo i ranked nå, ikke høyeste. Laveste er {lo}, høyeste er {hi}.",
 }
 
 MODE_NAMES = {
@@ -635,7 +638,7 @@ def load_data() -> dict:
     profiles = supa.select("ranked_profiles", {"select": "tag,name,active,main_tag"})
     extras = supa.select("toplist_players", {"select": "tag,name,active"})
     stats = supa.select("toplist_stats", {"select": "tag,icon_id,trophies,wins_3v3,wins_solo,wins_duo,"
-                                                     "exp_level"})
+                                                     "exp_level,ranked_elo"})
     catalogue = supa.select("brawler_catalogue", {"select": "brawler_id,name,released"})
     since = (oslo_now() - RANKED_WINDOW).isoformat() if RANKED_WINDOW else None
     rows = supa.rpc("lobble_ranked_rows", {"p_since": since})

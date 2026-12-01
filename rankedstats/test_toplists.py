@@ -45,7 +45,8 @@ def test_collect_tags():
 def test_stats_row():
     row = stats_row(
         "#2GY22JUR",
-        {"name": "Zimma", "wins_3v3": 45115, "fame": 192530, "exp_level": 349, "exp_points": 618581},
+        {"name": "Zimma", "wins_3v3": 45115, "fame": 192530, "exp_level": 349, "exp_points": 618581,
+         "ranked_elo": 7420},
         "2026-11-26T00:00:00+00:00",
     )
     assert row["tag"] == "#2GY22JUR"
@@ -53,6 +54,7 @@ def test_stats_row():
     assert row["wins_3v3"] == 45115
     assert row["fame"] == 192530
     assert (row["exp_level"], row["exp_points"]) == (349, 618581)
+    assert row["ranked_elo"] == 7420
     assert row["wins_solo"] is None
     assert row["fetched_at"] == "2026-11-26T00:00:00+00:00"
 
