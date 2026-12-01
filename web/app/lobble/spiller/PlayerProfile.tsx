@@ -59,13 +59,15 @@ export default function PlayerProfile() {
             </Link>
           </div>
         )}
-        {!error && profile && <ProfileView p={profile} />}
+        {!error && profile && <ProfileView key={profile.id ?? "me"} p={profile} />}
       </div>
     </div>
   );
 }
 
 function ProfileView({ p }: { p: Profile }) {
+  // Shown name, updated in place after you change your own.
+  const [name, setName] = useState(p.name);
   return (
     <>
       <div className="lb-profile-head">
@@ -73,13 +75,14 @@ function ProfileView({ p }: { p: Profile }) {
           // eslint-disable-next-line @next/next/no-img-element -- external Discord avatar
           <img src={p.avatar_url} alt="" width={64} height={64} referrerPolicy="no-referrer" />
         ) : (
-          <span className="lb-avatar">{p.name.slice(0, 1).toUpperCase()}</span>
+          <span className="lb-avatar">{name.slice(0, 1).toUpperCase()}</span>
         )}
         <div>
-          <h1 className="lb-h1">{p.name}</h1>
+          <h1 className="lb-h1">{name}</h1>
           {p.is_me && <p className="lb-dim lb-small">Din profil. Andre ser den samme siden.</p>}
         </div>
       </div>
+      {p.is_me && <NameEditor onSaved={setName} />}
 
       {p.played === 0 ? (
         <p className="lb-center lb-dim">
@@ -137,6 +140,86 @@ function ProfileView({ p }: { p: Profile }) {
         </>
       )}
     </>
+  );
+}
+
+// Your own profile: change the name others see (lobble_set_name, migration 041). Empty = back to
+// the Discord name.
+function NameEditor({ onSaved }: { onSaved: (name: string) => void }) {
+  const [info, setInfo] = useState<{ name: string; discord_name: string; custom: boolean } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getBrowserClient()
+      .rpc("lobble_my_name")
+      .then(({ data }) => setInfo((data as typeof info) ?? null));
+  }, []);
+
+  async function save(next: string) {
+    setBusy(true);
+    setError(null);
+    const { data, error } = await getBrowserClient().rpc("lobble_set_name", { p_name: next });
+    setBusy(false);
+    if (error) return setError(error.message || "Fikk ikke lagret navnet.");
+    const saved = data as string;
+    setInfo((i) => (i ? { ...i, name: saved, custom: next.trim() !== "" } : i));
+    onSaved(saved);
+    setEditing(false);
+  }
+
+  if (!info) return null;
+  if (!editing) {
+    return (
+      <p className="lb-small lb-name-line">
+        {info.custom ? <>Discord-navn: {info.discord_name}. </> : null}
+        <button
+          type="button"
+          className="lb-linkish"
+          onClick={() => {
+            setValue(info.custom ? info.name : "");
+            setError(null);
+            setEditing(true);
+          }}
+        >
+          Endre navnet andre ser
+        </button>
+      </p>
+    );
+  }
+  return (
+    <form
+      className="lb-guest-form lb-name-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save(value);
+      }}
+    >
+      <label htmlFor="lb-profile-name">Navnet på profilen, topplista og i Discord:</label>
+      <div>
+        <input
+          id="lb-profile-name"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={20}
+          autoComplete="nickname"
+          placeholder={info.discord_name}
+          autoFocus
+        />
+        <button type="submit" className="lb-button" disabled={busy || (value.trim().length > 0 && value.trim().length < 2)}>
+          {busy ? "Lagrer …" : "Lagre"}
+        </button>
+      </div>
+      <p className="lb-small lb-dim">
+        2–20 tegn. La feltet stå tomt for å bruke Discord-navnet ({info.discord_name}).{" "}
+        <button type="button" className="lb-linkish" onClick={() => setEditing(false)} disabled={busy}>
+          Avbryt
+        </button>
+      </p>
+      {error && <p className="lb-error">{error}</p>}
+    </form>
   );
 }
 

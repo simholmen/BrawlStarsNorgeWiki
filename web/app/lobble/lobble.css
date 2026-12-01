@@ -1425,6 +1425,20 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
   padding: 8px 16px;
 }
 
+/* The same form on your own Lobble profile, for the name others see. */
+.lb-name-form {
+  margin-top: 10px;
+}
+
+.lb-name-form p {
+  margin: 6px 0 0;
+  text-align: center;
+}
+
+.lb-name-line {
+  margin: 6px 0 0;
+}
+
 .lobble-root .lb-linkish {
   border: 0;
   background: none;
