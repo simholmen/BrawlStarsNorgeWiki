@@ -7,6 +7,7 @@ import type { Toplist } from "@/lib/toplistsBuild";
 export const ANCHOR: Record<Toplist["key"], string> = {
   wins3v3: "3v3-seire",
   showdown: "showdown-seire",
+  trophies: "trofeer",
   fame: "fame",
   ranked: "ranked-elo",
   experience: "xp-niva",

@@ -75,6 +75,17 @@ describe("buildToplists", () => {
     expect(sd[0].detail).toBe("solo 2 303 · duo 2 177");
   });
 
+  it("puts Showdown, ranked elo and trophies in that order, leaving out accounts without trophies", () => {
+    const keys = result.lists.map((l) => l.key);
+    expect(keys.slice(keys.indexOf("showdown"), keys.indexOf("showdown") + 3)).toEqual(["showdown", "ranked", "trophies"]);
+    const withTrophies = buildToplists({
+      ...base,
+      stats: [stats("#2GY22JUR", { trophies: 90000 }), stats("#9YRVPPGCC", { trophies: 120000 }), stats("#RRCLPJVP")],
+    });
+    const t = withTrophies.lists.find((l) => l.key === "trophies")!.entries;
+    expect(t.map((e) => [e.tag, e.value])).toEqual([["#9YRVPPGCC", 120000], ["#2GY22JUR", 90000]]);
+  });
+
   it("shows fame tier, and ranked rank with an old-system elo lowered", () => {
     expect(list("fame").entries[0].detail).toBe("Alien Fame I");
     // 9816 elo but only Masters I: counts as 8250.

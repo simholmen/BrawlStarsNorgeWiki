@@ -12,6 +12,8 @@ export type StatsRow = {
   wins_3v3: number | null;
   wins_solo: number | null;
   wins_duo: number | null;
+  /** Current trophies (migration 021); missing on rows read before the page selected it. */
+  trophies?: number | null;
   fame: number | null;
   fame_tier_name: string | null;
   highest_ranked_elo: number | null;
@@ -195,7 +197,7 @@ export type BreakdownPart = {
   coins?: { spent: number; max: number };
 };
 
-export type CategoryKey = "wins3v3" | "showdown" | "fame" | "ranked" | "experience" | "maxed";
+export type CategoryKey = "wins3v3" | "showdown" | "trophies" | "fame" | "ranked" | "experience" | "maxed";
 
 export type Toplist = { key: CategoryKey; title: string; unit: string; entries: ToplistEntry[] };
 
@@ -205,8 +207,8 @@ export type MiniProfile = { tag: string; name: string; main_tag: string };
 export type Toplists = {
   lists: Toplist[];
   /**
-   * The same lists with minis: 3v3, Showdown and XP add each mini onto its main account; fame,
-   * elo and maxed list minis as accounts of their own.
+   * The same lists with minis: 3v3, Showdown and XP add each mini onto its main account; trophies,
+   * fame, elo and maxed list minis as accounts of their own.
    */
   listsWithMinis: Toplist[];
   /** Minis with numbers (0: the page hides the checkbox). */
@@ -360,7 +362,7 @@ export function buildToplists(input: {
   };
 
   /**
-   * One set of lists. `standalone`: the accounts for fame, elo and maxed. `summed`: the accounts
+   * One set of lists. `standalone`: the accounts for trophies, fame, elo and maxed. `summed`: the accounts
    * for 3v3, Showdown and XP, where each also gets the numbers of its minis in `minisOf`.
    */
   function makeLists(
@@ -424,12 +426,6 @@ export function buildToplists(input: {
       ),
     },
     {
-      key: "fame",
-      title: "Fame",
-      unit: "fame",
-      entries: ranked(standalone.map((s) => entry(s, s.fame ?? 0, prettyName(s.fame_tier_name)))),
-    },
-    {
       key: "ranked",
       title: "Høyeste ranked-elo",
       unit: "elo",
@@ -443,6 +439,18 @@ export function buildToplists(input: {
           return entry(s, elo, detail, tier?.tier_name.toLowerCase() ?? null);
         }),
       ),
+    },
+    {
+      key: "trophies",
+      title: "Trofeer",
+      unit: "trofeer",
+      entries: ranked(standalone.map((s) => entry(s, s.trophies ?? 0, null))),
+    },
+    {
+      key: "fame",
+      title: "Fame",
+      unit: "fame",
+      entries: ranked(standalone.map((s) => entry(s, s.fame ?? 0, prettyName(s.fame_tier_name)))),
     },
   ];
 

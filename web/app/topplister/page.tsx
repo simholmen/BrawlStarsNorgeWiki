@@ -7,7 +7,7 @@ import AddPlayersBox from "./AddPlayersBox";
 import ToplistsView from "./ToplistsView";
 import { ANCHOR } from "./anchors";
 
-// Topplister: the top players in 3v3 wins, Showdown wins, fame and highest ranked elo, among
+// Topplister: the top players in 3v3 wins, Showdown wins, trophies, fame and highest ranked elo, among
 // everyone on the wiki, the ranked roster and the extra players editors add here. Numbers are
 // refreshed once a day by rankedstats/toplists.py (lib/toplists.ts).
 
