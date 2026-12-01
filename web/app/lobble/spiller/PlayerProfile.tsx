@@ -5,8 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { useViewer } from "@/lib/useViewer";
-import { MAX_PER_ROUND, ROUND_NAMES, scoreTone, type Profile, type RoundType } from "@/lib/lobble";
+import { MAX_PER_ROUND, ROUND_NAMES, anonId, scoreTone, type Profile, type RoundType, type Today } from "@/lib/lobble";
 import LobbleLogin from "../LobbleLogin";
+import { RoundResults } from "../Reveals";
 
 const ROUND_ORDER: RoundType[] = ["best", "closest", "brawler"];
 
@@ -95,6 +96,21 @@ function ProfileView({ p }: { p: Profile }) {
             <Stat label="Totalt" value={p.total_points} />
           </dl>
 
+          {p.wins && (
+            <>
+              <h2 className="lb-h2">Plasseringer</h2>
+              <dl className="lb-stats">
+                <Stat label="#1 dag" value={`🥇 ${p.wins.day}`} />
+                <Stat label="#1 uke" value={p.wins.week} />
+                <Stat label="#1 måned" value={p.wins.month} />
+                <Stat label="Beste dag" value={p.best_place ? `${p.best_place}.` : "–"} />
+              </dl>
+              <p className="lb-dim lb-small">
+                Ferdige dager, uker og måneder der {p.is_me ? "du" : p.name} var nummer 1 blant innloggede spillere.
+              </p>
+            </>
+          )}
+
           <h2 className="lb-h2">Snitt per runde</h2>
           <ul className="lb-round-avgs">
             {ROUND_ORDER.filter((t) => p.round_averages[t] != null).map((t) => {
@@ -112,25 +128,77 @@ function ProfileView({ p }: { p: Profile }) {
           </ul>
 
           <h2 className="lb-h2">Siste resultater</h2>
+          <p className="lb-dim lb-small">Trykk på en dag for å se hva {p.is_me ? "du" : p.name} svarte.</p>
           <ol className="lb-history">
             {p.history.map((h) => (
-              <li key={h.date}>
-                <span className="lb-history-day">
-                  <strong>#{h.number}</strong>
-                  <span className="lb-dim">{shortDate(h.date)}</span>
-                </span>
-                <span className="lb-pips" aria-label={h.rounds.map((r) => `${ROUND_NAMES[r.type]}: ${r.score}`).join(", ")}>
-                  {h.rounds.map((r, i) => (
-                    <span key={i} className="lb-pip" data-tone={scoreTone(r.score)} title={`${ROUND_NAMES[r.type]}: ${r.score} p`} />
-                  ))}
-                </span>
-                <strong className="lb-history-total">{h.total}</strong>
-              </li>
+              <HistoryDay key={h.date} day={h} profileId={p.is_me ? null : p.id} player={p.is_me ? undefined : p.name} />
             ))}
           </ol>
         </>
       )}
     </>
+  );
+}
+
+type Day = Profile["history"][number];
+
+// One day in "Siste resultater": the summary row, and when opened the rounds with what the player
+// guessed (lobble_profile_play, migration 040), fetched the first time it's opened.
+function HistoryDay({ day: h, profileId, player }: { day: Day; profileId: string | null; player?: string }) {
+  const [open, setOpen] = useState(false);
+  // undefined: not fetched yet; null: not found; "locked": today, and the viewer hasn't played it.
+  const [play, setPlay] = useState<Today | null | "locked" | undefined>(undefined);
+  const [error, setError] = useState(false);
+
+  function toggle() {
+    setOpen(!open);
+    if (open || play !== undefined) return;
+    setError(false);
+    getBrowserClient()
+      .rpc("lobble_profile_play", { p_id: profileId, p_date: h.date, p_anon: anonId() })
+      .then(({ data, error }) => {
+        if (error) {
+          setError(true);
+          return;
+        }
+        const d = data as (Today & { locked?: boolean }) | null;
+        setPlay(d?.locked ? "locked" : (d ?? null));
+      });
+  }
+
+  return (
+    <li>
+      <button type="button" className="lb-history-row" onClick={toggle} aria-expanded={open}>
+        <span className="lb-history-day">
+          <strong>#{h.number}</strong>
+          <span className="lb-dim">{shortDate(h.date)}</span>
+        </span>
+        <span className="lb-pips" aria-label={h.rounds.map((r) => `${ROUND_NAMES[r.type]}: ${r.score}`).join(", ")}>
+          {h.rounds.map((r, i) => (
+            <span key={i} className="lb-pip" data-tone={scoreTone(r.score)} title={`${ROUND_NAMES[r.type]}: ${r.score} p`} />
+          ))}
+        </span>
+        {h.place != null && (
+          <span className="lb-history-place" title={h.players ? `${h.place}. plass av ${h.players}` : undefined}>
+            {h.place === 1 ? "🥇" : `${h.place}.`}
+          </span>
+        )}
+        <strong className="lb-history-total">{h.total}</strong>
+      </button>
+      {open && (
+        <div className="lb-history-detail">
+          {error && <p className="lb-error">Fikk ikke hentet svarene.</p>}
+          {!error && play === undefined && <p className="lb-center lb-dim">Laster …</p>}
+          {!error && play === null && <p className="lb-center lb-dim">Fant ikke svarene for denne dagen.</p>}
+          {!error && play === "locked" && (
+            <p className="lb-center">
+              Spill dagens Lobble først, så ser du svarene. <Link href="/lobble/">Spill nå</Link>
+            </p>
+          )}
+          {!error && play && play !== "locked" && <RoundResults rounds={play.rounds ?? []} player={player} />}
+        </div>
+      )}
+    </li>
   );
 }
 

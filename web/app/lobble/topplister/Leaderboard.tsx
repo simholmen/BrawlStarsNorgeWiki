@@ -11,6 +11,7 @@ const PERIODS = [
   { key: "dag", label: "I dag" },
   { key: "uke", label: "Denne uka" },
   { key: "maaned", label: "Denne måneden" },
+  { key: "seire", label: "Flest #1" },
 ] as const;
 
 type Period = (typeof PERIODS)[number]["key"];
@@ -30,9 +31,13 @@ export default function Leaderboard() {
   // once someone turns out to be logged in, so "deg" is marked.
   useEffect(() => {
     let cancelled = false;
-    getBrowserClient()
-      .rpc("lobble_leaderboard", { p_period: period, p_anon: anonId() })
-      .then(({ data, error }) => {
+    // "Flest #1": finished days won, all time (migration 039), in the same row shape.
+    const client = getBrowserClient();
+    const request =
+      period === "seire"
+        ? client.rpc("lobble_win_leaderboard")
+        : client.rpc("lobble_leaderboard", { p_period: period, p_anon: anonId() });
+    request.then(({ data, error }) => {
         if (cancelled) return;
         setError(!!error);
         setRows((data as LeaderboardRow[]) ?? []);
@@ -100,7 +105,16 @@ export default function Leaderboard() {
         {error && <p className="lb-error">Fikk ikke hentet topplista.</p>}
         {!error && rows === null && <p className="lb-center lb-dim">Laster …</p>}
         {!error && rows?.length === 0 && (
-          <p className="lb-center lb-dim">Ingen på lista ennå{period === "dag" ? " i dag" : ""}. Bli den første!</p>
+          <p className="lb-center lb-dim">
+            {period === "seire"
+              ? "Ingen har vunnet en hel dag ennå."
+              : `Ingen på lista ennå${period === "dag" ? " i dag" : ""}. Bli den første!`}
+          </p>
+        )}
+        {!error && period === "seire" && (
+          <p className="lb-center lb-dim lb-small">
+            Antall ferdige dager som nummer 1 på dagslista, blant innloggede spillere.
+          </p>
         )}
         {!error && rows && rows.length > 0 && (
           <table className="lb-table lb-board">
@@ -108,8 +122,8 @@ export default function Leaderboard() {
               <tr>
                 <th>#</th>
                 <th>Spiller</th>
-                {period !== "dag" && <th>Dager</th>}
-                <th>Poeng</th>
+                {period !== "dag" && <th>{period === "seire" ? "Spilt" : "Dager"}</th>}
+                <th>{period === "seire" ? "#1" : "Poeng"}</th>
               </tr>
             </thead>
             <tbody>
@@ -143,7 +157,9 @@ export default function Leaderboard() {
             <p>
               {period === "dag"
                 ? "Gjester kan skrive inn et navn etter at de har spilt, men bare innloggede får streak og kommer på ukes- og månedslista."
-                : "Bare innloggede spillere kommer på ukes- og månedslista."}
+                : period === "seire"
+                  ? "Bare innloggede spillere kan vinne dager."
+                  : "Bare innloggede spillere kommer på ukes- og månedslista."}
             </p>
             <LobbleLogin from="topplista" />
           </div>

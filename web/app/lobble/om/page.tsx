@@ -75,7 +75,7 @@ export default function LobbleAboutPage() {
 
         <h2 id="discord">Lobble i Discord</h2>
         <p>
-          Spiller du innlogget, blir resultatet ditt lagt ut i kanalen #lobble på Discord-servere der Lobble-boten
+          Spiller du innlogget, blir resultatet ditt lagt ut på Discord-servere der Lobble-boten
           er med, men bare servere du selv er medlem av. Meldingen viser Discord-navnet og profilbildet ditt,
           poengsummen, en rute per runde og streaken din, med en lenke så andre kan spille. Svarene og hva du
           gjettet blir aldri delt, og ingen blir pinget.

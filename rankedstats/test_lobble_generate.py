@@ -219,6 +219,17 @@ def test_ranked_elo_closest():
     assert ans["closest"][0]["value"] == nearest
 
 
+def test_brawler_options_rarity():
+    from lobble_generate import brawler_options
+    catalogue = [{"brawler_id": 2, "name": "COLT", "released": True},
+                 {"brawler_id": 1, "name": "SHELLY"},
+                 {"brawler_id": 3, "name": "NEW ONE", "released": False}]
+    opts = brawler_options(catalogue, {1: "Damage Dealer"}, {1: "Common"})
+    assert [o["name"] for o in opts] == ["Colt", "Shelly"]
+    assert opts[1] == {"id": 1, "name": "Shelly", "class": "Damage Dealer", "rarity": "Common"}
+    assert "rarity" not in opts[0] and opts[0]["class"] == "Unclassified"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

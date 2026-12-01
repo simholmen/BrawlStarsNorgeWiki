@@ -3,7 +3,8 @@
 // game itself is app/lobble/LobbleGame.tsx. Scoring happens only in the database.
 
 export type PlayerOption = { tag: string; name: string };
-export type BrawlerOption = { id: number; name: string; class: string };
+/** `rarity`: from BrawlAPI, on puzzles generated since it was added (lobble_generate.py). */
+export type BrawlerOption = { id: number; name: string; class: string; rarity?: string };
 
 export type BestPrompt = {
   type: "best";
@@ -141,7 +142,22 @@ export type Profile = {
   streak: number;
   best_streak: number;
   round_averages: Partial<Record<RoundType, number>>;
-  history: { date: string; number: number; total: number; rounds: { type: RoundType; score: number }[] }[];
+  /**
+   * Finished days, weeks (Mon-Sun) and months won, among logged-in players (migration 037). Missing
+   * before that migration is applied.
+   */
+  wins?: { day: number; week: number; month: number };
+  /** Best placing on a finished day; null before the first one. */
+  best_place?: number | null;
+  history: {
+    date: string;
+    number: number;
+    total: number;
+    /** Placing that day among logged-in players (today: so far), and how many there were. */
+    place?: number | null;
+    players?: number | null;
+    rounds: { type: RoundType; score: number }[];
+  }[];
 };
 
 export function profileHref(id: string | null | undefined): string {
@@ -296,6 +312,36 @@ export function anonId(): string {
   const id = uuid();
   const secure = location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `${ANON_COOKIE}=${id}; Path=/; Max-Age=${400 * 86400}; SameSite=Lax${secure}`;
+  return id;
+}
+
+// Test mode: on localhost, or on the live site after opening a Lobble page with ?test (remembered
+// for the tab). Test games use a separate player id starting with 7e570000, which the database
+// saves as a flagged, anonymous play that never counts anywhere (migration 036). Each tab gets its
+// own test id, so a new tab (or private window) is a fresh game.
+const TEST_KEY = "lobble_test";
+const TEST_PREFIX = "7e570000";
+
+export function isTestMode(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const h = location.hostname;
+    if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
+    if (new URLSearchParams(location.search).has("test")) sessionStorage.setItem(TEST_KEY, "1");
+    return sessionStorage.getItem(TEST_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** The id the Lobble functions get as p_anon: this tab's test id in test mode, else anonId(). */
+export function playerId(): string {
+  if (!isTestMode()) return anonId();
+  const key = `${TEST_KEY}_id`;
+  const found = sessionStorage.getItem(key);
+  if (found && UUID_RE.test(found) && found.startsWith(TEST_PREFIX)) return found;
+  const id = TEST_PREFIX + uuid().slice(8);
+  sessionStorage.setItem(key, id);
   return id;
 }
 

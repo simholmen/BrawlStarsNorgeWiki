@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   bestQuestion,
   brawlerIcon,
@@ -235,6 +235,44 @@ function BrawlerPicker({
   );
 }
 
+// Brawler grid sorting. Rarity in game order (BrawlAPI's ids 1-7); classes in the order the game's
+// brawler menu groups them. Anything unknown goes last, in name order.
+const RARITY_ORDER = ["Common", "Rare", "Super Rare", "Epic", "Mythic", "Legendary", "Ultra Legendary"];
+const CLASS_ORDER = ["Damage Dealer", "Tank", "Assassin", "Marksman", "Artillery", "Controller", "Support"];
+type GridSort = "name" | "rarity" | "class";
+const GRID_SORTS: { key: GridSort; label: string }[] = [
+  { key: "name", label: "A–Å" },
+  { key: "rarity", label: "Rarity" },
+  { key: "class", label: "Class" },
+];
+const GRID_SORT_KEY = "lobble_brawler_sort";
+
+function savedGridSort(): GridSort {
+  try {
+    const v = window.localStorage.getItem(GRID_SORT_KEY);
+    return v === "rarity" || v === "class" ? v : "name";
+  } catch {
+    return "name";
+  }
+}
+
+/** The options in groups for `sort`: one unnamed group for name order. */
+function groupBrawlers(options: BrawlerOption[], sort: GridSort): { label: string | null; items: BrawlerOption[] }[] {
+  const byName = [...options].sort((a, b) => a.name.localeCompare(b.name, "nb"));
+  if (sort === "name") return [{ label: null, items: byName }];
+  const order = sort === "rarity" ? RARITY_ORDER : CLASS_ORDER;
+  const keyOf = (o: BrawlerOption) => (sort === "rarity" ? o.rarity : o.class) || "Ukjent";
+  const groups = new Map<string, BrawlerOption[]>();
+  for (const o of byName) {
+    const k = keyOf(o);
+    groups.set(k, [...(groups.get(k) ?? []), o]);
+  }
+  const rank = (k: string) => (order.includes(k) ? order.indexOf(k) : order.length);
+  return [...groups.entries()]
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, "nb"))
+    .map(([label, items]) => ({ label, items }));
+}
+
 /** Every brawler as a grid of icons, for when you can't remember the name: click one to guess it. */
 function BrawlerGrid({
   options,
@@ -248,8 +286,23 @@ function BrawlerGrid({
   disabled: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // Remembered between rounds and days, so it's already the way you like it when the clock is running.
+  const [sort, setSort] = useState<GridSort>(() => (typeof window === "undefined" ? "name" : savedGridSort()));
   const gridId = useId();
-  const sorted = [...options].sort((a, b) => a.name.localeCompare(b.name, "nb"));
+  // Puzzles made before rarity was added have none: then the Rarity button is left out.
+  const hasRarity = options.some((o) => o.rarity);
+  const shownSort: GridSort = sort === "rarity" && !hasRarity ? "name" : sort;
+  const groups = useMemo(() => groupBrawlers(options, shownSort), [options, shownSort]);
+
+  function pickSort(next: GridSort) {
+    setSort(next);
+    try {
+      window.localStorage.setItem(GRID_SORT_KEY, next);
+    } catch {
+      // Private mode etc.: just not remembered.
+    }
+  }
+
   return (
     <div className="lb-brawler-grid-wrap">
       <button
@@ -262,29 +315,45 @@ function BrawlerGrid({
         {open ? "Skjul brawlere ▲" : "Vis alle brawlere ▼"}
       </button>
       {open && (
-        <ul className="lb-brawler-grid" id={gridId}>
-          {sorted.map((o) => {
-            const guessed = exclude.has(o.id);
-            return (
-              <li key={o.id}>
-                <button
-                  type="button"
-                  disabled={disabled || guessed}
-                  data-guessed={guessed ? "" : undefined}
-                  title={guessed ? `${o.name} (allerede gjettet)` : o.name}
-                  onClick={() => {
-                    setOpen(false);
-                    onPick(o.id);
-                  }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN */}
-                  <img src={brawlerIcon(o.id)} alt="" width={44} height={44} loading="lazy" />
-                  <span>{o.name}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <div className="lb-grid-sort" role="group" aria-label="Sorter brawlere">
+            {GRID_SORTS.filter((s) => s.key !== "rarity" || hasRarity).map((s) => (
+              <button key={s.key} type="button" aria-pressed={shownSort === s.key} onClick={() => pickSort(s.key)}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <ul className="lb-brawler-grid" id={gridId} key={shownSort}>
+            {groups.map((g) => [
+              g.label && (
+                <li key={`h-${g.label}`} className="lb-grid-group">
+                  {g.label}
+                </li>
+              ),
+              ...g.items.map((o) => {
+                const guessed = exclude.has(o.id);
+                return (
+                  <li key={o.id}>
+                    <button
+                      type="button"
+                      disabled={disabled || guessed}
+                      data-guessed={guessed ? "" : undefined}
+                      title={guessed ? `${o.name} (allerede gjettet)` : o.name}
+                      onClick={() => {
+                        setOpen(false);
+                        onPick(o.id);
+                      }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN */}
+                      <img src={brawlerIcon(o.id)} alt="" width={44} height={44} loading="lazy" />
+                      <span>{o.name}</span>
+                    </button>
+                  </li>
+                );
+              }),
+            ])}
+          </ul>
+        </>
       )}
     </div>
   );

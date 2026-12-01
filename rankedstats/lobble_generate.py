@@ -633,6 +633,21 @@ def fetch_rarities() -> dict:
         return {}
 
 
+def brawler_options(catalogue: list, classes: dict, rarities: dict) -> list:
+    """The Gjett brawleren picker: every released brawler with its class, and its rarity when
+    BrawlAPI knew it (the picker can sort by both). Sorted by name."""
+    out = []
+    for b in catalogue:
+        if b.get("released") is False:
+            continue
+        o = {"id": b["brawler_id"], "name": pretty_brawler(b["name"]),
+             "class": classes.get(b["brawler_id"], "Unclassified")}
+        if rarities.get(b["brawler_id"]):
+            o["rarity"] = rarities[b["brawler_id"]]
+        out.append(o)
+    return sorted(out, key=lambda o: o["name"].lower())
+
+
 def load_data() -> dict:
     people = supa.select("people", {"select": "slug,name,bsid", "bsid": "not.is.null"})
     profiles = supa.select("ranked_profiles", {"select": "tag,name,active,main_tag"})
@@ -648,12 +663,8 @@ def load_data() -> dict:
     brawler_names = {b["brawler_id"]: b["name"] for b in catalogue}
     for r in rows:
         brawler_names.setdefault(r["brawler_id"], r.get("brawler_name") or str(r["brawler_id"]))
-    options = sorted(
-        ({"id": b["brawler_id"], "name": pretty_brawler(b["name"]),
-          "class": classes.get(b["brawler_id"], "Unclassified")}
-         for b in catalogue if b.get("released") is not False),
-        key=lambda o: o["name"].lower(),
-    )
+    rarities = fetch_rarities()
+    options = brawler_options(catalogue, classes, rarities)
     icons = {r["tag"]: r["icon_id"] for r in icons_ranked if r.get("icon_id")}
     icons.update({s["tag"]: s["icon_id"] for s in stats if s.get("icon_id")})
     return {
@@ -665,7 +676,7 @@ def load_data() -> dict:
         "brawler_names": brawler_names,
         "brawler_options": options,
         "icons": icons,
-        "rarities": fetch_rarities(),
+        "rarities": rarities,
     }
 
 
@@ -708,7 +719,7 @@ def main(argv: list) -> int:
             if not args.replace:
                 print(f"{day}: finnes allerede, hopper over")
                 continue
-            if supa.select("lobble_plays", {"select": "id", "puzzle_date": f"eq.{day.isoformat()}", "limit": "1"}):
+            if supa.select("lobble_plays", {"select": "id", "puzzle_date": f"eq.{day.isoformat()}", "is_test": "eq.false", "limit": "1"}):
                 print(f"{day}: noen har allerede spilt den, lar den være")
                 continue
         if data is None:

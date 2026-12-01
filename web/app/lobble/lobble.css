@@ -8,6 +8,13 @@
   :not([style*="display"]) the wiki page would keep Lobble's dark background and lose its header.
 */
 
+/* Always keep room for the scrollbar, so opening something that makes the page taller (a round's
+   reveal, a profile day) doesn't narrow the page and shift everything sideways. No effect where
+   scrollbars overlay the page (phones, macOS default). */
+html:has(.lobble-root:not([style*="display"])) {
+  scrollbar-gutter: stable;
+}
+
 body:has(.lobble-root:not([style*="display"])) {
   margin: 0;
   background: #1d1a4f;
@@ -592,6 +599,45 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
   border: var(--lb-outline);
   border-radius: 14px;
   background: #fff;
+}
+
+.lb-grid-sort {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.lobble-root .lb-grid-sort button {
+  flex: 1;
+  padding: 6px 4px;
+  border: 2px solid var(--lb-ink);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--lb-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lobble-root .lb-grid-sort button[aria-pressed="true"] {
+  background: var(--lb-yellow);
+}
+
+/* A rarity / class heading across the whole grid row. */
+.lb-brawler-grid .lb-grid-group {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  padding: 2px 4px;
+  border-bottom: 2px solid var(--lb-ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #6b6590;
+}
+
+.lb-brawler-grid .lb-grid-group:first-child {
+  margin-top: 0;
 }
 
 .lb-brawler-grid button {
@@ -1268,13 +1314,34 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
 }
 
 .lb-history li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
   border: 2px solid var(--lb-ink);
   border-radius: 12px;
   background: #fff;
+}
+
+.lobble-root .lb-history-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lobble-root .lb-history-row:hover,
+.lobble-root .lb-history-row[aria-expanded="true"] {
+  background: var(--lb-card-2);
+}
+
+.lb-history-detail {
+  padding: 8px 10px 10px;
+  border-top: 2px solid var(--lb-ink);
 }
 
 .lb-history-day {
@@ -1286,6 +1353,14 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
 
 .lb-history-day .lb-dim {
   font-size: 12px;
+}
+
+.lb-history-place {
+  min-width: 1.6em;
+  text-align: right;
+  font-size: 14px;
+  color: #6b6590;
+  white-space: nowrap;
 }
 
 .lb-history-total {

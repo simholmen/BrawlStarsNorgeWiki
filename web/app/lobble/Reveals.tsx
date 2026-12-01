@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  ROUND_NAMES,
   bestQuestion,
   brawlerIcon,
   formatNumber,
@@ -54,21 +55,25 @@ function CountUp({ value }: { value: number }) {
   return <>{formatNumber(useCountUp(value))}</>;
 }
 
-export function Reveal({ view }: { view: RoundView }) {
+/**
+ * `player`: whose answers these are, when it isn't the viewer's own (a profile), so the text says
+ * "Lobb svarte ikke." instead of "Du svarte ikke.".
+ */
+export function Reveal({ view, player }: { view: RoundView; player?: string }) {
   const r = view.result;
   if (!r || !view.prompt) return null;
   return (
     <div className="lb-reveal">
       {view.timed_out && <p className="lb-banner">Tiden er ute!</p>}
       <ScoreBadge score={r.score} />
-      {r.type === "best" && <BestReveal prompt={view.prompt as BestPrompt} r={r} />}
-      {r.type === "closest" && <ClosestReveal prompt={view.prompt as ClosestPrompt} r={r} />}
+      {r.type === "best" && <BestReveal prompt={view.prompt as BestPrompt} r={r} player={player} />}
+      {r.type === "closest" && <ClosestReveal prompt={view.prompt as ClosestPrompt} r={r} player={player} />}
       {r.type === "brawler" && <BrawlerReveal prompt={view.prompt as BrawlerPrompt} r={r} />}
     </div>
   );
 }
 
-function BestReveal({ prompt, r }: { prompt: BestPrompt; r: BestResult }) {
+function BestReveal({ prompt, r, player }: { prompt: BestPrompt; r: BestResult; player?: string }) {
   const q = bestQuestion(prompt);
   return (
     <>
@@ -79,8 +84,8 @@ function BestReveal({ prompt, r }: { prompt: BestPrompt; r: BestResult }) {
         {r.your
           ? `${r.your.name} er nr. ${r.your.rank} av ${r.eligible}.`
           : (r.misses ?? []).length > 0
-            ? `Ingen av dem du gjettet har minst ${prompt.min_sets} sett.`
-            : "Du svarte ikke."}
+            ? `Ingen av dem ${player ?? "du"} gjettet har minst ${prompt.min_sets} sett.`
+            : `${player ?? "Du"} svarte ikke.`}
       </p>
       {r.your && (r.misses ?? []).length > 0 && (
         <p className="lb-small">
@@ -126,7 +131,7 @@ function BestReveal({ prompt, r }: { prompt: BestPrompt; r: BestResult }) {
   );
 }
 
-function ClosestReveal({ prompt, r }: { prompt: ClosestPrompt; r: ClosestResult }) {
+function ClosestReveal({ prompt, r, player }: { prompt: ClosestPrompt; r: ClosestResult; player?: string }) {
   const best = r.top[0];
   return (
     <>
@@ -143,7 +148,7 @@ function ClosestReveal({ prompt, r }: { prompt: ClosestPrompt; r: ClosestResult 
           </span>
         </div>
       ) : (
-        <p className="lb-verdict">Du svarte ikke.</p>
+        <p className="lb-verdict">{player ?? "Du"} svarte ikke.</p>
       )}
       {best && (
         <>
@@ -205,5 +210,29 @@ function BrawlerReveal({ prompt, r }: { prompt: BrawlerPrompt; r: BrawlerResult 
         ))}
       </ol>
     </>
+  );
+}
+
+/** A finished play's rounds, each opening to its reveal (a Lobble profile's past days). */
+export function RoundResults({ rounds, player }: { rounds: RoundView[]; player?: string }) {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <ol className="lb-round-list lb-round-list-results">
+      {rounds.map((r) => (
+        <li key={r.index} data-tone={scoreTone(r.score ?? 0)}>
+          <button type="button" onClick={() => setOpen(open === r.index ? null : r.index)} aria-expanded={open === r.index}>
+            <span>
+              {r.index + 1}. {ROUND_NAMES[r.type]}
+            </span>
+            <span>{r.score ?? 0} p</span>
+          </button>
+          {open === r.index && r.result && (
+            <div className="lb-round-detail">
+              <Reveal view={r} player={player} />
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }

@@ -10,6 +10,8 @@ import {
   ROUND_NAMES,
   anonId,
   formatCountdown,
+  isTestMode,
+  playerId,
   localHistory,
   rememberFinished,
   scoreTone,
@@ -51,6 +53,8 @@ export default function LobbleGame() {
   const [busy, setBusy] = useState(false);
   const [roundError, setRoundError] = useState<string | null>(null);
   const anon = useRef<string>("");
+  // Test mode (localhost or ?test): a separate, flagged play that counts nowhere (migration 036).
+  const [test, setTest] = useState(false);
   const inFlight = useRef(false);
 
   const db = getBrowserClient;
@@ -66,7 +70,7 @@ export default function LobbleGame() {
     if (i === 0 && view.status === "open") {
       // Days played before today in this browser: a count, not an id, so it stays cookieless.
       const days = Object.keys(localHistory()).filter((d) => d !== t.date).length;
-      track("lobble_started", { number: t.number, days_played_before: days });
+      if (!isTestMode()) track("lobble_started", { number: t.number, days_played_before: days });
     }
     setToday((prev) => (prev ? { ...prev, rounds: prev.rounds?.map((r, j) => (j === i ? view : r)) } : prev));
     setPhase(view.status === "done" ? { kind: "reveal", view } : { kind: "round", view, receivedAt: performance.now() });
@@ -78,8 +82,10 @@ export default function LobbleGame() {
     if (status === "loading") return;
     let cancelled = false;
     (async () => {
-      anon.current = anonId();
-      if (status === "in") {
+      const testing = isTestMode();
+      setTest(testing);
+      anon.current = playerId();
+      if (status === "in" && !testing) {
         // Today's anonymous play from this browser becomes theirs, unless they already have one.
         await db().rpc("lobble_claim", { p_anon: anon.current });
       }
@@ -92,7 +98,7 @@ export default function LobbleGame() {
       if (t.claimed) return setPhase({ kind: "claimed" });
       const rounds = t.rounds ?? [];
       if (t.total != null) {
-        rememberFinished(t.date, t.total);
+        if (!testing) rememberFinished(t.date, t.total);
         return setPhase({ kind: "summary" });
       }
       const open = rounds.findIndex((r) => r.status === "open");
@@ -135,7 +141,7 @@ export default function LobbleGame() {
         prev ? { ...prev, total, rounds: prev.rounds?.map((r) => (r.index === view.index ? view : r)) } : prev,
       );
       if (view.status === "done") {
-        if (total != null) {
+        if (total != null && !test) {
           rememberFinished(today.date, total);
           const days = Object.keys(localHistory());
           track("lobble_finished", {
@@ -151,11 +157,16 @@ export default function LobbleGame() {
         setPhase({ kind: "round", view, receivedAt: performance.now() });
       }
     },
-    [phase, today, db, status],
+    [phase, today, db, status, test],
   );
 
   return (
     <div className="lb-stage">
+      {test && (
+        <p className="lb-card lb-center lb-small">
+          Testmodus: dette spillet teller ikke (ingen toppliste, statistikk eller Discord). Ny fane = nytt spill.
+        </p>
+      )}
       {phase.kind === "loading" && <div className="lb-card lb-center">Laster dagens Lobble …</div>}
       {phase.kind === "error" && (
         <div className="lb-card lb-center">
@@ -180,7 +191,7 @@ export default function LobbleGame() {
           </LobbleLogin>
         </div>
       )}
-      {phase.kind === "intro" && today && <Intro today={today} onStart={nextRound} busy={busy} loggedIn={status === "in"} />}
+      {phase.kind === "intro" && today && <Intro today={today} onStart={nextRound} busy={busy} loggedIn={status === "in" && !test} />}
       {phase.kind === "round" && today && (
         <div className="lb-card" key={`${phase.view.index}-${phase.receivedAt}`}>
           <RoundHeader today={today} index={phase.view.index} />
@@ -204,7 +215,7 @@ export default function LobbleGame() {
           </button>
         </div>
       )}
-      {phase.kind === "summary" && today && <Summary today={today} loggedIn={status === "in"} />}
+      {phase.kind === "summary" && today && <Summary today={today} loggedIn={status === "in" && !test} test={test} />}
     </div>
   );
 }
@@ -290,7 +301,7 @@ function useCountdown(): number | null {
   return s;
 }
 
-function Summary({ today, loggedIn }: { today: Today; loggedIn: boolean }) {
+function Summary({ today, loggedIn, test }: { today: Today; loggedIn: boolean; test: boolean }) {
   const rounds = today.rounds ?? [];
   const scores = rounds.map((r) => r.score ?? 0);
   const total = today.total ?? scores.reduce((a, b) => a + b, 0);
@@ -316,7 +327,7 @@ function Summary({ today, loggedIn }: { today: Today; loggedIn: boolean }) {
   const text = shareText({ number: today.number, total, max, scores, streak });
 
   async function share() {
-    track("lobble_shared", { number: today.number, total });
+    if (!test) track("lobble_shared", { number: today.number, total });
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -354,7 +365,7 @@ function Summary({ today, loggedIn }: { today: Today; loggedIn: boolean }) {
         </p>
       )}
 
-      {!loggedIn && (
+      {!loggedIn && !test && (
         <div className="lb-cta">
           <GuestName initial={today.guest_name ?? null} />
           <p>
