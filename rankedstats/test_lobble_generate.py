@@ -161,7 +161,7 @@ def test_build_puzzle():
             assert {o["tag"] for o in r["options"]} >= {e["tag"] for e in a["ranking"]}
         if r["type"] == "brawler":
             assert any(o["id"] == a["brawler"]["id"] for o in r["options"])
-            assert len(a["clues"]) == 5 and r["sets"] >= 15
+            assert len(a["clues"]) == 4 and r["sets"] >= 15
             assert [c["kind"] for c in a["clues"]][:3] == ["mode", "map", "class"]
             assert a["clues"][3]["kind"] in ("rarity", "players")
         # Answers never leak into the public round.

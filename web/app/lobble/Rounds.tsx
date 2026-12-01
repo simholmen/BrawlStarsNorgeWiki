@@ -235,6 +235,61 @@ function BrawlerPicker({
   );
 }
 
+/** Every brawler as a grid of icons, for when you can't remember the name: click one to guess it. */
+function BrawlerGrid({
+  options,
+  exclude,
+  onPick,
+  disabled,
+}: {
+  options: BrawlerOption[];
+  exclude: Set<number>;
+  onPick: (id: number) => void;
+  disabled: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const gridId = useId();
+  const sorted = [...options].sort((a, b) => a.name.localeCompare(b.name, "nb"));
+  return (
+    <div className="lb-brawler-grid-wrap">
+      <button
+        type="button"
+        className="lb-grid-toggle"
+        aria-expanded={open}
+        aria-controls={gridId}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {open ? "Skjul brawlere ▲" : "Vis alle brawlere ▼"}
+      </button>
+      {open && (
+        <ul className="lb-brawler-grid" id={gridId}>
+          {sorted.map((o) => {
+            const guessed = exclude.has(o.id);
+            return (
+              <li key={o.id}>
+                <button
+                  type="button"
+                  disabled={disabled || guessed}
+                  data-guessed={guessed ? "" : undefined}
+                  title={guessed ? `${o.name} (allerede gjettet)` : o.name}
+                  onClick={() => {
+                    setOpen(false);
+                    onPick(o.id);
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN */}
+                  <img src={brawlerIcon(o.id)} alt="" width={44} height={44} loading="lazy" />
+                  <span>{o.name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- shared bits
 
 function GiveUp({ onGuess, busy, label = "Gi opp" }: { onGuess: (g: null) => void; busy: boolean; label?: string }) {
@@ -284,7 +339,7 @@ export function BestRound({ view, receivedAt, busy, error, onGuess }: RoundProps
       {misses.length > 0 && (
         <ul className="lb-guesses">
           {misses.map((m) => (
-            <li key={m.tag}>
+            <li key={m.tag} data-wrong="">
               <span className="lb-guess-name">{m.name}</span>
               <span className="lb-tag" data-tone="bad">
                 Under {p.min_sets} sett ✗
@@ -336,7 +391,7 @@ export function ClosestRound({ view, receivedAt, busy, error, onGuess }: RoundPr
 
 // ---------------------------------------------------------------- Gjett brawleren
 
-const CLUE_LABELS = ["Mest spilte mode", "Mest spilte map", "Class", "Rarity", "Første bokstav"];
+const CLUE_LABELS = ["Mest spilte mode", "Mest spilte map", "Class", "Rarity"];
 
 export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundProps) {
   const p = view.prompt as BrawlerPrompt;
@@ -360,6 +415,7 @@ export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundPr
         </p>
       </div>
 
+      <p className="lb-clues-title">Hint:</p>
       <ol className="lb-clues">
         {CLUE_LABELS.map((label, i) => {
           const clue = clues[i];
@@ -387,12 +443,12 @@ export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundPr
       {guesses.length > 0 && (
         <ul className="lb-guesses">
           {guesses.map((g) => (
-            <li key={g.id}>
+            <li key={g.id} data-wrong="">
               {/* eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN */}
               <img src={brawlerIcon(g.id)} alt="" width={32} height={32} />
               <span className="lb-guess-name">{g.name}</span>
-              <span className="lb-tag" data-tone={g.class_match ? "good" : "bad"}>
-                {g.class} {g.class_match ? "✓" : "✗"}
+              <span className="lb-tag" data-tone="bad">
+                ✗ Feil
               </span>
             </li>
           ))}
@@ -403,6 +459,7 @@ export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundPr
         Gjetning {guesses.length + 1} av {p.max_guesses} · {100 - 20 * guesses.length} poeng hvis du har rett nå
       </p>
       <BrawlerPicker options={p.options} exclude={exclude} onPick={(id) => onGuess(String(id))} disabled={busy} />
+      <BrawlerGrid options={p.options} exclude={exclude} onPick={(id) => onGuess(String(id))} disabled={busy} />
       {error && <p className="lb-error">{error}</p>}
       <GiveUp onGuess={onGuess} busy={busy} />
     </>

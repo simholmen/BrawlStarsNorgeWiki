@@ -558,12 +558,97 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
 
 /* ---------------------------------------------------------------- Gjett brawleren */
 
+.lb-brawler-grid-wrap {
+  margin-top: 10px;
+}
+
+.lb-grid-toggle {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 2px solid var(--lb-ink);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--lb-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lb-grid-toggle[aria-expanded="true"] {
+  background: #ffefb0;
+}
+
+.lb-brawler-grid {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
+  max-height: 340px;
+  overflow-y: auto;
+  border: var(--lb-outline);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.lb-brawler-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  padding: 6px 2px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--lb-ink);
+  text-align: center;
+  cursor: pointer;
+}
+
+.lb-brawler-grid button:hover:not(:disabled),
+.lb-brawler-grid button:focus-visible {
+  background: #ffefb0;
+  border-color: var(--lb-ink);
+  outline: none;
+}
+
+.lb-brawler-grid button span {
+  overflow-wrap: anywhere;
+}
+
+.lb-brawler-grid button[data-guessed] {
+  opacity: 0.35;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
+
+.lb-brawler-grid button:disabled:not([data-guessed]) {
+  cursor: wait;
+}
+
 .lb-clues {
   list-style: none;
   margin: 12px 0 0;
   padding: 0;
   display: grid;
   gap: 6px;
+}
+
+.lb-clues-title {
+  margin: 12px 0 0;
+  font-weight: 800;
+}
+
+.lb-clues-title + .lb-clues {
+  margin-top: 4px;
 }
 
 .lb-clues li {
@@ -617,6 +702,22 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
   animation: none;
 }
 
+.lb-guesses li[data-wrong] {
+  background: #ffe1e3;
+  border-color: var(--lb-bad);
+}
+
+.lb-guesses li[data-wrong] .lb-guess-name {
+  color: #9b1c24;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.lb-guesses li[data-wrong] img {
+  filter: grayscale(0.6);
+  opacity: 0.75;
+}
+
 .lb-guess-name {
   font-weight: 700;
 }
@@ -638,7 +739,8 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
   background: var(--lb-ok);
 }
 .lb-tag[data-tone="bad"] {
-  background: #ffc5c8;
+  background: var(--lb-bad);
+  color: #fff;
 }
 
 /* ---------------------------------------------------------------- reveal */
@@ -803,6 +905,16 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
 .lb-table td:last-child {
   border-right: 2px solid var(--lb-ink);
   border-radius: 0 10px 10px 0;
+}
+
+/* Hvem er best?: the win rate is the last column, bold and flush right. */
+.lb-best-table th:last-child,
+.lb-best-table td:last-child {
+  text-align: right;
+}
+
+.lb-best-table td:last-child {
+  font-weight: 800;
 }
 
 .lb-table tr[data-me] td {

@@ -24,8 +24,8 @@ database once round i is over):
                       href}] (top 3), subject}
     brawler  round:  {type, player: {tag, name, icon}, sets, winrate, max_guesses,
                       options: [{id, name, class}]}
-             answer: {brawler: {id, name, class}, clues: [{kind, label, value}] x5 (mode, map,
-                      class, rarity, first letter), href, subject}
+             answer: {brawler: {id, name, class}, clues: [{kind, label, value}] x4 (mode, map,
+                      class, rarity), href, subject}
 
 Scoring lives in the database (lobble_guess); closest_score / rank_score below mirror it for the
 generator's own choices and the tests.
@@ -513,7 +513,6 @@ def build_brawler_round(rng, pairs, players, hrefs, icons, options, taken_subjec
             {"kind": "map", "label": "Mest spilte map", "value": top_map},
             {"kind": "class", "label": "Class", "value": opt["class"]},
             fourth_clue(bid, rarities or {}, player_counts or {}),
-            {"kind": "letter", "label": "Første bokstav", "value": opt["name"][:1].upper()},
         ],
         "href": hrefs.get(tag) or ranked_href(tag),
         "subject": tag,

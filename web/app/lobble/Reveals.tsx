@@ -70,7 +70,6 @@ export function Reveal({ view }: { view: RoundView }) {
 
 function BestReveal({ prompt, r }: { prompt: BestPrompt; r: BestResult }) {
   const q = bestQuestion(prompt);
-  const winrate = prompt.metric === "winrate";
   return (
     <>
       <p className="lb-recap">
@@ -91,13 +90,13 @@ function BestReveal({ prompt, r }: { prompt: BestPrompt; r: BestResult }) {
       {!r.your && (r.misses ?? []).length > 0 && (
         <p className="lb-small">Under {prompt.min_sets} sett: {r.misses.map((m) => m.name).join(", ")}.</p>
       )}
-      <table className="lb-table">
+      <table className="lb-table lb-best-table">
         <thead>
           <tr>
             <th>#</th>
             <th>Spiller</th>
-            <th>{winrate ? "Win rate" : "Sett"}</th>
-            <th>{winrate ? "Sett" : "Win rate"}</th>
+            <th>Sett</th>
+            <th>Win rate</th>
           </tr>
         </thead>
         <tbody>
@@ -107,8 +106,8 @@ function BestReveal({ prompt, r }: { prompt: BestPrompt; r: BestResult }) {
               <td>
                 {e.name}
               </td>
-              <td>{winrate ? formatPercent(e.winrate) : formatNumber(e.sets)}</td>
-              <td>{winrate ? formatNumber(e.sets) : formatPercent(e.winrate)}</td>
+              <td>{formatNumber(e.sets)}</td>
+              <td>{formatPercent(e.winrate)}</td>
             </tr>
           ))}
           {r.your && r.your.rank > r.top.length && (
@@ -117,8 +116,8 @@ function BestReveal({ prompt, r }: { prompt: BestPrompt; r: BestResult }) {
               <td>
                 {r.your.name}
               </td>
-              <td>{winrate ? formatPercent(r.your.winrate) : formatNumber(r.your.sets)}</td>
-              <td>{winrate ? formatNumber(r.your.sets) : formatPercent(r.your.winrate)}</td>
+              <td>{formatNumber(r.your.sets)}</td>
+              <td>{formatPercent(r.your.winrate)}</td>
             </tr>
           )}
         </tbody>
@@ -186,19 +185,19 @@ function BrawlerReveal({ prompt, r }: { prompt: BrawlerPrompt; r: BrawlerResult 
       {r.guesses.length > 0 && (
         <ul className="lb-guesses">
           {r.guesses.map((g) => (
-            <li key={g.id} data-correct={g.correct || undefined}>
+            <li key={g.id} data-correct={g.correct || undefined} data-wrong={g.correct ? undefined : ""}>
               {/* eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN */}
               <img src={brawlerIcon(g.id)} alt="" width={32} height={32} />
               <span className="lb-guess-name">{g.name}</span>
-              <span className="lb-tag" data-tone={g.correct ? "good" : g.class_match ? "ok" : "bad"}>
-                {g.correct ? "Riktig!" : g.class}
+              <span className="lb-tag" data-tone={g.correct ? "good" : "bad"}>
+                {g.correct ? "✓ Riktig!" : "✗ Feil"}
               </span>
             </li>
           ))}
         </ul>
       )}
       <ol className="lb-clues">
-        {r.clues.map((c) => (
+        {r.clues.filter((c) => c.kind !== "letter").map((c) => (
           <li key={c.kind} data-open="">
             <span className="lb-clue-label">{c.label}</span>
             <span className="lb-clue-value">{c.value}</span>
