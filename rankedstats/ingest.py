@@ -30,6 +30,8 @@ a no-op.
     6. Upsert all 6 `set_participants` rows for the set (`on_conflict=set_id,player_tag`).
     7. Insert the set's `battles` rows (`on_conflict=dedupe_key`, ignore-duplicates) -- the
        real idempotency guard against double-counting a match two roster players shared.
+       7b. Insert each player's per-game stats into `battle_player_stats` (ignore-duplicates
+       on battle_id,player_tag). Failures are logged and never stop the set's ingest.
     8. Re-query ALL battles currently stored for that `set_id` (not just the ones just
        inserted) and recompute/PATCH `games_played`, `team0_wins`, `team1_wins`,
        `winning_team_index`, `is_complete`, and `ended_at` (= max stored `battle_time`)
@@ -356,6 +358,12 @@ def ingest_set(set_summary: dict, ranked_season_id: int | None) -> dict:
     games_inserted = len(inserted_battle_rows)
     games_skipped = len(set_summary["games"]) - games_inserted
 
+    # Step 7b: per-player stats. Its own try: a failure here never stops set ingest.
+    try:
+        insert_battle_player_stats(set_summary, game_dedupe_keys)
+    except Exception as exc:
+        print(f"WARN: could not store battle stats for set {existing_set_id}: {exc}")
+
     recompute_and_patch_set(existing_set_id, set_summary["participants"])
 
     return {
@@ -505,6 +513,43 @@ def insert_battles(set_id: str, set_summary: dict, game_dedupe_keys: list) -> li
     return supa.upsert(
         "battles", new_battle_rows, on_conflict="dedupe_key", ignore_duplicates=True
     )
+
+
+def battle_player_stats_rows(set_summary: dict, game_dedupe_keys: list, battle_id_by_key: dict) -> list:
+    """Build `battle_player_stats` rows for every game in the set that has stats and a stored battle."""
+
+    rows = []
+    for game, key in zip(set_summary["games"], game_dedupe_keys):
+        battle_id = battle_id_by_key.get(key)
+        if battle_id is None:
+            continue
+        for player_tag, stats in sorted(game.player_stats.items()):
+            rows.append({"battle_id": battle_id, "player_tag": player_tag, **stats})
+    return rows
+
+
+def insert_battle_player_stats(set_summary: dict, game_dedupe_keys: list) -> int:
+    """Step 7b: store each player's per-game stats (kills, deaths, damage, ...).
+
+    Looks up battle ids by `dedupe_key` for ALL of the set's games, not just the ones
+    inserted this run, so games stored before stats were recorded still get filled in while
+    they are in someone's battlelog. Ignore-duplicates on (battle_id, player_tag): a game
+    shared by two roster players is stored once, and re-runs are a no-op.
+
+    Returns the number of new rows stored.
+    """
+
+    if not any(game.player_stats for game in set_summary["games"]):
+        return 0
+
+    keys_csv = ",".join(game_dedupe_keys)
+    stored = supa.select("battles", {"select": "id,dedupe_key", "dedupe_key": f"in.({keys_csv})"})
+    battle_id_by_key = {row["dedupe_key"]: row["id"] for row in stored}
+
+    rows = battle_player_stats_rows(set_summary, game_dedupe_keys, battle_id_by_key)
+    if not rows:
+        return 0
+    return len(supa.upsert("battle_player_stats", rows, on_conflict="battle_id,player_tag", ignore_duplicates=True))
 
 
 def recompute_and_patch_set(set_id: str, participants: dict) -> None:

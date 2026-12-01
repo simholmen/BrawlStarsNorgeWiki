@@ -84,6 +84,8 @@ class RawGame(NamedTuple):
         winner_index: canonical team index (0 or 1) that won this game, or ``None`` for a
             draw or an item with no ``result``.
         star_player_tag: tag of the battle's star player, or ``None`` if absent.
+        player_stats: per-player stats for this game, ``{tag: {...}}`` as built by
+            ``player_stats``. Empty for games from before the API sent stats.
     """
 
     battle_time: datetime
@@ -92,6 +94,7 @@ class RawGame(NamedTuple):
     result: Optional[str]
     winner_index: Optional[int]
     star_player_tag: Optional[str]
+    player_stats: dict = {}
 
 
 def is_ranked(item: dict) -> bool:
@@ -236,6 +239,53 @@ def winner_index(item: dict, owner_tag: str, canonical: CanonicalTeams) -> Optio
     return None
 
 
+def _int_or_none(value) -> Optional[int]:
+    """``value`` if it is a real int (not a bool), else ``None``."""
+
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def player_stats(teams: list[list[dict]], canonical: CanonicalTeams) -> dict[str, dict]:
+    """Per-player stats for one battle, keyed by tag (the API's ``player.stats`` object).
+
+    ``team_index`` is the CANONICAL index (from ``canonical``), so the same game read from
+    two different roster players' logs yields identical rows. Players without a ``stats``
+    object (games from before the API sent it) are left out, so an old game gives ``{}``.
+    Each value is shaped as::
+
+        {"team_index": 0|1, "brawler_id": int, "brawler_name": str, "kills": int,
+         "deaths": int, "damage_dealt": int, "healing": int, "damage_taken": int,
+         "mode_stat_type": str | None, "mode_stat_value": int | None}
+
+    Every key is always present (missing values are ``None``) because PostgREST bulk inserts
+    need the same keys on every row.
+    """
+
+    result: dict[str, dict] = {}
+    for team in teams:
+        for player in team:
+            stats = player.get("stats")
+            if not isinstance(stats, dict):
+                continue
+            tag = player["tag"]
+            brawler = player.get("brawler") or {}
+            mode_stat = stats.get("modeStat") if isinstance(stats.get("modeStat"), dict) else {}
+            mode_stat_type = mode_stat.get("type")
+            result[tag] = {
+                "team_index": 0 if tag in canonical.team0_tags else 1,
+                "brawler_id": brawler.get("id"),
+                "brawler_name": brawler.get("name"),
+                "kills": _int_or_none(stats.get("kills")),
+                "deaths": _int_or_none(stats.get("deaths")),
+                "damage_dealt": _int_or_none(stats.get("damageDealt")),
+                "healing": _int_or_none(stats.get("healing")),
+                "damage_taken": _int_or_none(stats.get("damageTaken")),
+                "mode_stat_type": mode_stat_type if isinstance(mode_stat_type, str) else None,
+                "mode_stat_value": _int_or_none(mode_stat.get("value")),
+            }
+    return result
+
+
 def _all_six_tags(canonical: CanonicalTeams) -> frozenset[str]:
     """All 6 participant tags for a battle, as a frozenset for order-independent comparison."""
 
@@ -343,6 +393,7 @@ def group_into_sets(items: list[dict], owner_tag: str) -> list[dict]:
             result=item["battle"].get("result"),
             winner_index=winner_index(item, owner_tag, canonical),
             star_player_tag=(item["battle"].get("starPlayer") or {}).get("tag"),
+            player_stats=player_stats(item["battle"]["teams"], canonical),
         )
         current_group["games"].append(raw_game)
         previous_battle_time = battle_time
