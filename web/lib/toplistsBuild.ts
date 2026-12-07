@@ -192,7 +192,11 @@ export type ToplistEntry = {
   rankIcon: string | null;
   /** With minis: this is a mini, standing alone; the main account's name. */
   miniOf?: string | null;
+  /** Totalt: the place in each list, which add up to the value. */
+  places?: TotalPlace[];
 };
+
+export type TotalPlace = { key: CategoryKey; title: string; place: number };
 
 export type BreakdownPart = {
   label: string;
@@ -202,7 +206,8 @@ export type BreakdownPart = {
   coins?: { spent: number; max: number };
 };
 
-export type CategoryKey = "wins3v3" | "showdown" | "trophies" | "prestige3" | "winStreak" | "fame" | "ranked" | "experience" | "maxed";
+/** "total" is made from the other lists in the browser (lib/toplistTotal.ts). */
+export type CategoryKey = "total" | "wins3v3" | "showdown" | "trophies" | "prestige3" | "winStreak" | "fame" | "ranked" | "experience" | "maxed";
 
 export type Toplist = { key: CategoryKey; title: string; unit: string; entries: ToplistEntry[] };
 

@@ -1,16 +1,19 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { formatNumber, type Toplist, type ToplistEntry } from "@/lib/toplistsBuild";
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { formatNumber, type Toplist, type ToplistEntry, type TotalPlace } from "@/lib/toplistsBuild";
+import { placesOf, totalList } from "@/lib/toplistTotal";
 import { unpackLists, type ToplistsWire } from "@/lib/toplistsWire";
-import MinisSwitch from "./MinisSwitch";
-import { ANCHOR } from "./anchors";
+import { ANCHOR, listIcon } from "./anchors";
+import MinisSwitch, { useMinis } from "./MinisSwitch";
+import PlayerResults from "./PlayerResults";
+import ToplistMenu from "./ToplistMenu";
 
-// The lists on /topplister/ (app/topplister/page.tsx). A client component so the page sends the
-// lists once as data and draws only the top 10 of each; the rest is drawn when "Vis alle" is
-// opened.
+// The lists on /topplister/ and in the archive: a tile menu, "Finn spiller" and one list at a
+// time, picked by the address (#trofeer). A client component so the page sends the lists once as
+// data and draws only the top of the open one; the rest is drawn by "Vis alle".
 
-const SHOWN = 10;
+const SHOWN = 25;
 
 const pctFormat = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 0 });
 
@@ -20,17 +23,41 @@ function partPercent(owned: number, max: number): number {
 }
 
 /**
- * Maxet konto: the % is a toggle. Its breakdown is the next table row (BreakdownRow), shown by CSS
+ * Maxet konto and Totalt: the number is a toggle. Its breakdown is the next table row, shown by CSS
  * while this is open (tr:has(details[open]) + tr), so it gets the full width of the table, also
  * on phones.
  */
 function BreakdownToggle({ entry }: { entry: ToplistEntry }) {
   return (
     <details className="toplist-breakdown">
-      <summary aria-label={`${entry.display}, vis hva kontoen har av hver del`}>
-        <span className="toplist-number">{entry.display}</span>
+      <summary
+        aria-label={
+          entry.places
+            ? `${entry.value} poeng, vis plassen i hver liste`
+            : `${entry.display}, vis hva kontoen har av hver del`
+        }
+      >
+        <span className="toplist-number">{entry.display ?? formatNumber(entry.value)}</span>
       </summary>
     </details>
+  );
+}
+
+/** Totalt: the player's place in each list. */
+function PlacesRow({ places }: { places: TotalPlace[] }) {
+  return (
+    <tr className="toplist-breakdown-row">
+      <td colSpan={3}>
+        <ul className="toplist-parts">
+          {places.map((p) => (
+            <li key={p.key}>
+              <span className="toplist-part-label">{p.title}</span>
+              <span className="toplist-part-pct">{p.place}.</span>
+            </li>
+          ))}
+        </ul>
+      </td>
+    </tr>
   );
 }
 
@@ -75,15 +102,19 @@ function BreakdownRow({ entry }: { entry: ToplistEntry }) {
   );
 }
 
-function Rows({ entries, offset }: { entries: ToplistEntry[]; offset: number }) {
+/** The row picked from a search result. */
+const MARKED_ID = "valgt-spiller";
+
+function Rows({ entries, marked }: { entries: ToplistEntry[]; marked: string | null }) {
+  const places = placesOf(entries);
   return (
     <>
       {entries.map((e, i) => {
-        const pos = offset + i + 1;
+        const pos = places[i];
         return (
           <Fragment key={e.tag}>
-            <tr className={pos <= 3 ? "toplist-top3" : undefined}>
-              <td className="toplist-pos">{pos}</td>
+            <tr id={e.tag === marked ? MARKED_ID : undefined} className={e.tag === marked ? "toplist-marked" : undefined}>
+              <td className="toplist-pos">{pos <= 3 ? <span className={`toplist-medal-${pos}`}>{pos}</span> : pos}</td>
               <td>
                 {e.href ? <a href={e.href}>{e.name}</a> : <span>{e.name}</span>}
                 {e.inGameName && <span className="toplist-ingame"> ({e.inGameName})</span>}
@@ -96,7 +127,7 @@ function Rows({ entries, offset }: { entries: ToplistEntry[]; offset: number }) 
                 </div>
               </td>
               <td className="toplist-value">
-                {e.breakdown ? (
+                {e.breakdown || e.places ? (
                   <BreakdownToggle entry={e} />
                 ) : (
                   <span className="toplist-number">
@@ -116,6 +147,7 @@ function Rows({ entries, offset }: { entries: ToplistEntry[]; offset: number }) 
               </td>
             </tr>
             {e.breakdown && <BreakdownRow entry={e} />}
+            {e.places && <PlacesRow places={e.places} />}
           </Fragment>
         );
       })}
@@ -167,6 +199,19 @@ function MaxedHelp({ brawlers, buffieBrawlers }: { brawlers: number; buffieBrawl
   );
 }
 
+/** The "?" on the Totalt header: how the points are counted (lib/toplistTotal.ts). */
+function TotalHelp() {
+  return (
+    <span className="toplist-help" tabIndex={0} role="button" aria-label="Om totalt">
+      ?
+      <span className="toplist-help-text" role="tooltip">
+        Plassen i hver av de andre listene lagt sammen: 1. plass gir 1 poeng, 2. plass gir 2, og så videre. Lavest sum
+        er best. Den som ikke er på en liste, får plassen etter den siste der. Trykk på poengene for å se plassene.
+      </span>
+    </span>
+  );
+}
+
 /** The "?" on the XP-nivå header: what the number is. */
 function XpHelp() {
   return (
@@ -181,80 +226,52 @@ function XpHelp() {
   );
 }
 
-function ListTable({ list, extra }: { list: Toplist; extra: ToplistsExtra }) {
-  // Rows past the top 10 are only drawn once "Vis alle" is opened: drawing all of them for all
-  // the lists (twice, with and without minis) made the page several MB.
-  const [showAll, setShowAll] = useState(false);
-  // "Vis alle" opened before the page finished loading (hydration) fires no onToggle, so the
-  // details stood open with no rows under it, and the next click closed it again (rage clicks in
-  // PostHog). Pick that state up once the page is live.
-  const more = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    if (more.current?.open) setShowAll(true);
-  }, []);
-  const head = (
-    <thead>
-      <tr>
-        <th className="toplist-pos">#</th>
-        <th>Spiller</th>
-        <th className="toplist-value">
-          {list.title}
-          {list.key === "ranked" && <EloHelp />}
-          {list.key === "maxed" && <MaxedHelp brawlers={extra.brawlerCount} buffieBrawlers={extra.buffieBrawlers} />}
-          {list.key === "experience" && <XpHelp />}
-        </th>
-      </tr>
-    </thead>
-  );
+function ListTable({ list, extra, marked }: { list: Toplist; extra: ToplistsExtra; marked: string | null }) {
+  const [showAll, setShowAll] = useState(() => list.entries.findIndex((e) => e.tag === marked) >= SHOWN);
   if (list.entries.length === 0) return <p className="auth-small">Ingen tall ennå.</p>;
-  const rest = list.entries.length - SHOWN;
-  // One table for every row, so the columns line up with the top 10.
-  return (
-    <table className="toplist">
-      {head}
-      <tbody>
-        <Rows entries={list.entries.slice(0, SHOWN)} offset={0} />
-      </tbody>
-      {rest > 0 && (
-        <>
-          <tbody className="toplist-more-row">
-            <tr>
-              <td colSpan={3}>
-                <details ref={more} className="toplist-more" onToggle={(e) => setShowAll(e.currentTarget.open)}>
-                  <summary>Vis alle ({list.entries.length})</summary>
-                </details>
-              </td>
-            </tr>
-          </tbody>
-          {showAll && (
-            <tbody className="toplist-rest">
-              <Rows entries={list.entries.slice(SHOWN)} offset={SHOWN} />
-            </tbody>
-          )}
-        </>
-      )}
-    </table>
-  );
-}
-
-function Lists({ lists, extra }: { lists: Toplist[]; extra: ToplistsExtra }) {
   return (
     <>
-      {lists.map((list) => (
-        <section key={list.key}>
-          <h2 id={ANCHOR[list.key]} className="toplist-heading">
-            {list.title}
-          </h2>
-          <ListTable list={list} extra={extra} />
-        </section>
-      ))}
+      <table className="toplist">
+        <thead>
+          <tr>
+            <th className="toplist-pos">#</th>
+            <th>Spiller</th>
+            <th className="toplist-value">
+              {list.key === "total" ? "Poeng" : list.title}
+              {list.key === "total" && <TotalHelp />}
+              {list.key === "ranked" && <EloHelp />}
+              {list.key === "maxed" && <MaxedHelp brawlers={extra.brawlerCount} buffieBrawlers={extra.buffieBrawlers} />}
+              {list.key === "experience" && <XpHelp />}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <Rows entries={showAll ? list.entries : list.entries.slice(0, SHOWN)} marked={marked} />
+        </tbody>
+      </table>
+      {list.entries.length > SHOWN && (
+        <button type="button" className="toplist-more" onClick={() => setShowAll(!showAll)}>
+          {showAll ? `Vis topp ${SHOWN}` : `Vis alle ${list.entries.length}`}
+        </button>
+      )}
     </>
   );
 }
 
+// The open list is the address' #part. replaceState fires no event, so select() tells listeners.
+const hashListeners = new Set<() => void>();
+
+function subscribeHash(listener: () => void) {
+  hashListeners.add(listener);
+  window.addEventListener("hashchange", listener);
+  return () => {
+    hashListeners.delete(listener);
+    window.removeEventListener("hashchange", listener);
+  };
+}
+
 export type ToplistsExtra = { brawlerCount: number; buffieBrawlers: number };
 
-/** The lists, with the "Ta med minis" switch above them. */
 export default function ToplistsView({
   wire,
   miniCount,
@@ -264,13 +281,71 @@ export default function ToplistsView({
   miniCount: number;
   extra: ToplistsExtra;
 }) {
-  const lists = useMemo(() => unpackLists(wire, false), [wire]);
-  const listsWithMinis = useMemo(() => unpackLists(wire, true), [wire]);
+  const minis = useMinis() && miniCount > 0;
+  const lists = useMemo(() => {
+    const unpacked = unpackLists(wire, minis);
+    return unpacked.length > 0 ? [totalList(unpacked), ...unpacked] : [];
+  }, [wire, minis]);
+  const hash = useSyncExternalStore(
+    subscribeHash,
+    () => window.location.hash.slice(1),
+    () => "",
+  );
+  const [query, setQuery] = useState("");
+  const [marked, setMarked] = useState<string | null>(null);
+  const section = useRef<HTMLElement>(null);
+  const list = lists.find((l) => ANCHOR[l.key] === hash) ?? lists[0];
+  const searching = query.trim() !== "";
+
+  // Opened with a list in the address (a shared link): go straight to the list.
+  useEffect(() => {
+    if (Object.values(ANCHOR).includes(window.location.hash.slice(1))) section.current?.scrollIntoView();
+  }, []);
+
+  // Picked from a search result: show the player's row.
+  useEffect(() => {
+    if (marked) document.getElementById(MARKED_ID)?.scrollIntoView({ block: "center" });
+  }, [marked, hash]);
+
+  function select(key: Toplist["key"], tag: string | null = null) {
+    window.history.replaceState(null, "", `#${ANCHOR[key]}`);
+    hashListeners.forEach((l) => l());
+    setQuery("");
+    setMarked(tag);
+    // On phones the list starts below the screen: without this a tap on a tile seems to do nothing.
+    const top = section.current?.getBoundingClientRect().top ?? 0;
+    if (!tag && top > window.innerHeight * 0.6) section.current?.scrollIntoView({ behavior: "smooth" });
+  }
+
+  if (!list) return <p className="auth-small">Ingen tall ennå.</p>;
   return (
-    <MinisSwitch
-      count={miniCount}
-      plain={<Lists lists={lists} extra={extra} />}
-      withMinis={<Lists lists={listsWithMinis} extra={extra} />}
-    />
+    <>
+      <ToplistMenu lists={lists} active={searching ? null : list.key} onSelect={select} />
+      <div className="toplist-tools">
+        <input
+          type="search"
+          className="toplist-search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Finn spiller (navn eller tag)"
+          aria-label="Finn spiller"
+        />
+        {miniCount > 0 && <MinisSwitch count={miniCount} on={minis} />}
+      </div>
+      <section ref={section} className="toplist-section">
+        {searching ? (
+          <PlayerResults lists={lists} query={query} onSelect={select} />
+        ) : (
+          <>
+            <h2 className="toplist-heading">
+              {/* eslint-disable-next-line @next/next/no-img-element -- static file served by Caddy */}
+              <img src={listIcon(list.key)} alt="" />
+              {list.title}
+            </h2>
+            <ListTable key={`${list.key} ${marked}`} list={list} extra={extra} marked={marked} />
+          </>
+        )}
+      </section>
+    </>
   );
 }

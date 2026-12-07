@@ -75,7 +75,12 @@
 }
 
 /* ---------------------------------------------------------------- Topplister (/topplister/) */
-/* Menu at the top of /topplister/: one icon tile per list. */
+.toplist-meta {
+  color: #54595d;
+  font-size: 0.9em;
+}
+
+/* Tile menu: one per list, with its icon and number 1. */
 .toplist-menu {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -85,50 +90,210 @@
 
 .toplist-menu a {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 92px;
-  padding: 10px 6px;
+  gap: 12px;
+  min-height: 68px;
+  padding: 8px 12px;
   border: 1px solid #a2a9b1;
   border-radius: 6px;
   background: #f9f9f9;
-  text-align: center;
   text-decoration: none;
+}
+
+.toplist-menu .toplist-menu-total {
+  grid-column: 1 / -1;
 }
 
 .toplist-menu a:hover,
 .toplist-menu a:focus-visible {
   border-color: #0645ad;
   background: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.toplist-menu a[aria-current] {
+  border-color: #0645ad;
+  background: #eaf3ff;
+  box-shadow: inset 0 0 0 1px #0645ad;
 }
 
 .toplist-menu img {
-  width: 64px;
-  height: 48px;
+  flex: none;
+  width: 52px;
+  height: 42px;
   object-fit: contain;
 }
 
-.toplist-menu span {
+.toplist-menu-text {
+  min-width: 0;
+}
+
+.toplist-menu-title {
+  display: block;
   color: #202122;
-  font-size: 0.9em;
   font-weight: bold;
   line-height: 1.2;
 }
 
-/* On phones the infobox comes first: without its picture the menu is near the top. */
+.toplist-menu-first {
+  display: flex;
+  gap: 6px;
+  margin-top: 3px;
+  color: #54595d;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.toplist-menu-first span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toplist-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.toplist-search {
+  flex: 0 1 320px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #a2a9b1;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+
+/* Room for a whole screen, so switching to a shorter list or a search doesn't make the page jump. */
+.toplist-section {
+  min-height: 80vh;
+  scroll-margin-top: 8px;
+}
+
+.toplist-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toplist-heading img {
+  width: 36px;
+  height: 32px;
+  object-fit: contain;
+}
+
+/* Search results: a player and their place in each list. */
+.toplist-player {
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid #a2a9b1;
+  border-radius: 6px;
+}
+
+.toplist-player h3 {
+  margin: 0;
+}
+
+.toplist-player ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toplist-player button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 6px 8px;
+  border: 1px solid #eaecf0;
+  border-radius: 4px;
+  background: #f9f9f9;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toplist-player button:hover {
+  border-color: #0645ad;
+  background: #fff;
+}
+
+.toplist-player img {
+  flex: none;
+  width: 32px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.toplist-player-list {
+  display: block;
+  color: #54595d;
+  font-size: 0.85em;
+}
+
+.toplist-about {
+  margin-top: 20px;
+}
+
+.toplist-about summary {
+  cursor: pointer;
+  color: #0645ad;
+}
+
 @media (max-width: 767px) {
-  .toplist-infobox.infobox img {
+  .toplist-menu {
+    gap: 8px;
+  }
+
+  .toplist-menu a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+
+  .toplist-menu img {
+    height: 36px;
+  }
+
+  .toplist-menu-title {
+    font-size: 0.85em;
+  }
+
+  .toplist-menu-first {
     display: none;
+  }
+
+  .toplist-menu .toplist-menu-total {
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .toplist-menu-total .toplist-menu-first {
+    display: flex;
+  }
+
+  .toplist-search {
+    flex-basis: 100%;
+  }
+
+  .toplist-player ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 .toplist {
   table-layout: auto;
   width: 100%;
-  max-width: 640px;
   border-collapse: collapse;
   margin: 6px 0 10px;
 }
@@ -150,6 +315,26 @@
 .toplist tr.toplist-top3 .toplist-pos {
   font-weight: bold;
   color: #b07d00;
+}
+
+/* Gold, silver and bronze behind places 1-3. */
+[class^="toplist-medal-"] {
+  display: inline-block;
+  width: 1.7em;
+  margin-left: -0.4em;
+  border-radius: 50%;
+  color: #202122;
+  font-weight: bold;
+  line-height: 1.7em;
+  text-align: center;
+}
+
+.toplist-medal-1 { background: #f5c842; }
+.toplist-medal-2 { background: #c9ced4; }
+.toplist-medal-3 { background: #dfa373; }
+
+.toplist tr.toplist-marked {
+  background: #fff3c4;
 }
 
 .toplist-pos {
@@ -192,23 +377,149 @@
   color: #72777d !important;
 }
 
-.toplist-more summary {
+.toplist-more {
+  padding: 8px 14px;
+  border: 1px solid #a2a9b1;
+  border-radius: 4px;
+  background: #f9f9f9;
+  color: #0645ad;
+  font: inherit;
   cursor: pointer;
-  color: #36c;
-  font-size: 0.9em;
 }
 
-.toplist .toplist-more-row td {
-  border-bottom: 1px solid #eaecf0;
+.toplist-more:hover {
+  background: #fff;
 }
 
-/* Rows past the top 10: in the same table (so the columns line up), shown once "Vis alle" is open. */
-.toplist-rest {
-  display: none;
+/* ---------------------------------------------------------------- /diverse/brawler-trofeer/ */
+.bt-top {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
 }
 
-.toplist:has(.toplist-more[open]) .toplist-rest {
-  display: table-row-group;
+.bt-card {
+  padding: 10px 14px;
+  border: 1px solid #a2a9b1;
+  border-radius: 6px;
+  background: #f9f9f9;
+}
+
+.bt-card h3 {
+  margin: 0 0 6px;
+  font-size: 1em;
+}
+
+.bt-card ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bt-card li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+}
+
+.bt-card li:first-child {
+  font-weight: bold;
+}
+
+.bt-card b,
+.bt-trophies {
+  font-variant-numeric: tabular-nums;
+}
+
+.bt-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 8px;
+}
+
+.bt-search input {
+  flex: 0 1 320px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #a2a9b1;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+
+.bt-search span {
+  color: #54595d;
+  font-size: 0.85em;
+}
+
+.bt-table td {
+  vertical-align: middle;
+}
+
+.bt-table th button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bt-table th button:hover {
+  text-decoration: underline;
+}
+
+.bt-brawler {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: bold;
+}
+
+.bt-brawler img {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+}
+
+.bt-trophies {
+  display: inline-block;
+  min-width: 3.2em;
+  font-weight: bold;
+}
+
+.bt-none {
+  color: #72777d;
+}
+
+@media (max-width: 767px) {
+  .bt-top {
+    grid-template-columns: 1fr;
+  }
+
+  .bt-table {
+    font-size: 0.9em;
+  }
+
+  .bt-brawler {
+    gap: 6px;
+  }
+
+  .bt-brawler img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .bt-trophies {
+    display: block;
+  }
 }
 
 /* The shared "Legg til spiller" box (components/players/PlayerManager.tsx), on Topplister and /spillere/. */
@@ -498,19 +809,12 @@
 
 /* "Ta med minis" on /topplister/ (app/topplister/MinisSwitch.tsx). */
 .toplist-minis {
-  display: block;
-  margin: 0.75rem 0;
   font-weight: 600;
   cursor: pointer;
 }
 .toplist-minis input {
   margin-right: 0.4rem;
   vertical-align: middle;
-}
-.toplist-minis-note {
-  font-weight: 400;
-  font-size: 0.85em;
-  opacity: 0.75;
 }
 
 /* Player box: where each player comes from (components/players/PlayerManager.tsx). */

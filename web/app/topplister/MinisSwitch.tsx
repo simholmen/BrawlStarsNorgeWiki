@@ -1,10 +1,9 @@
 "use client";
 
-import { type ReactNode, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
-// "Ta med minis" on /topplister/: switches between the two sets of lists the server rendered
-// (lib/toplistsBuild.ts lists / listsWithMinis). Only one set is in the page at a time, so the
-// table-of-contents anchors stay unique. The choice is remembered in this browser.
+// "Ta med minis" on /topplister/: switches between the two sets of lists the server sends
+// (lib/toplistsBuild.ts lists / listsWithMinis). The choice is remembered in this browser.
 
 const KEY = "topplister-minis";
 const listeners = new Set<() => void>();
@@ -39,34 +38,23 @@ function write(on: boolean) {
 // Used when localStorage can't be written, so the checkbox still follows clicks.
 let fallback: boolean | null = null;
 
-export default function MinisSwitch({
-  count,
-  plain,
-  withMinis,
-}: {
-  count: number;
-  plain: ReactNode;
-  withMinis: ReactNode;
-}) {
-  // Server render and first paint: without minis, then the remembered choice.
-  const on = useSyncExternalStore(
+/** Whether minis are on. Server render and first paint: off, then the remembered choice. */
+export function useMinis(): boolean {
+  return useSyncExternalStore(
     subscribe,
     () => fallback ?? read(),
     () => false,
   );
-  if (count === 0) return <>{plain}</>;
+}
+
+export default function MinisSwitch({ count, on }: { count: number; on: boolean }) {
   return (
-    <>
-      <label className="toplist-minis">
-        <input type="checkbox" checked={on} onChange={(e) => write(e.target.checked)} />
-        Ta med minis
-        <span className="toplist-minis-note">
-          {" "}
-          ({count} mini-kontoer: 3v3-seire, Showdown-seire og XP legges til hovedkontoen; i de andre listene står
-          miniene for seg selv)
-        </span>
-      </label>
-      {on ? withMinis : plain}
-    </>
+    <label
+      className="toplist-minis"
+      title={`${count} mini-kontoer: 3v3-seire, Showdown-seire og XP legges til hovedkontoen; i de andre listene står miniene for seg selv`}
+    >
+      <input type="checkbox" checked={on} onChange={(e) => write(e.target.checked)} />
+      Ta med minis
+    </label>
   );
 }

@@ -1,10 +1,10 @@
 import type { Toplist } from "@/lib/toplistsBuild";
 
-// Each list's heading id on /topplister/: used by the menu (ToplistMenu.tsx, a server
-// component) and the headings (ToplistsView.tsx, a client component). Kept in a plain module:
-// a server component can't read values out of a "use client" file.
+// Each list's address on /topplister/ (#trofeer opens Trofeer) and its Brawl Stars icon
+// (docs/images/topplister/; Totalt has the wiki's logo).
 
 export const ANCHOR: Record<Toplist["key"], string> = {
+  total: "totalt",
   wins3v3: "3v3-seire",
   showdown: "showdown-seire",
   trophies: "trofeer",
@@ -15,3 +15,19 @@ export const ANCHOR: Record<Toplist["key"], string> = {
   experience: "xp-niva",
   maxed: "maxet-konto",
 };
+
+const ICON: Record<Exclude<Toplist["key"], "total">, string> = {
+  wins3v3: "3v3.png",
+  showdown: "showdown.png",
+  ranked: "ranked.png",
+  trophies: "trophy.png",
+  prestige3: "prestige_3.png",
+  winStreak: "win_streak.png",
+  fame: "fame.png",
+  maxed: "power_point.png",
+  experience: "xp_level.png",
+};
+
+export function listIcon(key: Toplist["key"]): string {
+  return key === "total" ? "/images/bsnorge.jpg" : `/images/topplister/${ICON[key]}`;
+}

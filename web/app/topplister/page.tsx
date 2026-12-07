@@ -4,7 +4,6 @@ import { getToplists } from "@/lib/toplists";
 import { packLists } from "@/lib/toplistsWire";
 import { pageTitle } from "@/lib/slug";
 import AddPlayersBox from "./AddPlayersBox";
-import ToplistMenu from "./ToplistMenu";
 import ToplistsView from "./ToplistsView";
 
 // Topplister: the top players in 3v3 wins, Showdown wins, trophies, fame and highest ranked elo and more, among
@@ -17,7 +16,6 @@ function formatDate(iso: string): string {
   return new Intl.DateTimeFormat("nb-NO", {
     day: "numeric",
     month: "long",
-    year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: "Europe/Oslo",
@@ -31,41 +29,10 @@ export default async function ToplistsPage() {
       {/* Editors: the shared add-player box (also on /spillere/), opened from the page bar. */}
       <AddPlayersBox />
 
-      <div className="infobox toplist-infobox">
-        <div className="infobox-title">Topplister</div>
-        {/* eslint-disable-next-line @next/next/no-img-element -- static file served by Caddy */}
-        <img src="/images/bsnorge.jpg" alt="Brawl Stars Norge" />
-        <table>
-          <tbody>
-            <tr>
-              <th>Spillere</th>
-              <td>{data.accounts}</td>
-            </tr>
-            <tr>
-              <th>Sist oppdatert</th>
-              <td>{data.updatedAt ? formatDate(data.updatedAt) : "ikke ennå"}</td>
-            </tr>
-            <tr>
-              <th>Oppdateres</th>
-              <td>hver morgen (nye spillere med en gang)</td>
-            </tr>
-            <tr>
-              <th>Arkiv</th>
-              <td>
-                <Link href="/topplister/arkiv/">Tidligere år</Link>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2 className="strekstopp">Topplister</h2>
-      <ToplistMenu lists={data.lists} />
-      <p>
-        De beste norske spillerne i hver kategori, hentet automatisk fra Brawl Stars én gang om dagen. Listene tar med
-        alle som har en Brawl Stars-tag på wiki-siden sin, alle som følges på{" "}
-        <a href="/rankedstats/stats.html">ranked-siden</a>, og spillere redaktørene har lagt til her. Kryss av for «Ta
-        med minis» for å telle med mini-kontoene til spillerne på ranked-siden.
+      <h2>Topplister</h2>
+      <p className="toplist-meta">
+        De beste norske spillerne i hver kategori. {data.accounts} spillere · Oppdatert{" "}
+        {data.updatedAt ? formatDate(data.updatedAt) : "ikke ennå"} · <Link href="/topplister/arkiv/">Tidligere år</Link>
       </p>
 
       <ToplistsView
@@ -73,6 +40,22 @@ export default async function ToplistsPage() {
         miniCount={data.miniCount}
         extra={{ brawlerCount: data.brawlerCount, buffieBrawlers: data.buffieBrawlers }}
       />
+
+      <details className="toplist-about">
+        <summary>Om topplistene</summary>
+        <p>
+          Tallene hentes automatisk fra Brawl Stars hver morgen, og nye spillere får tall med en gang. Listene tar med
+          alle som har en Brawl Stars-tag på wiki-siden sin, alle som følges på{" "}
+          <a href="/rankedstats/stats.html">ranked-siden</a>, og spillere redaktørene har lagt til her.
+        </p>
+        {data.miniCount > 0 && (
+          <p>
+            «Ta med minis» teller med {data.miniCount} mini-kontoer til spillerne på ranked-siden: 3v3-seire,
+            Showdown-seire og XP legges til hovedkontoen, og i de andre listene står miniene for seg selv. Minis
+            får ikke egen plass i Totalt.
+          </p>
+        )}
+      </details>
     </>
   );
 }

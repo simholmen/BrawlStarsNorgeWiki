@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { getArchivedToplists } from "@/lib/toplistArchive";
 import { packLists } from "@/lib/toplistsWire";
 import { pageTitle } from "@/lib/slug";
-import ToplistMenu from "../../ToplistMenu";
 import ToplistsView from "../../ToplistsView";
 import { formatDay } from "../formatDay";
 
@@ -37,7 +36,6 @@ async function ArchiveYear({ params }: { params: PageProps<"/topplister/arkiv/[y
         Slik så topplistene ut {formatDay(takenAt)}, med {toplists.accounts} spillere.{" "}
         <Link href="/topplister/arkiv/">Alle år</Link> · <Link href="/topplister/">Dagens topplister</Link>
       </p>
-      <ToplistMenu lists={lists} />
       <ToplistsView
         wire={packLists(lists, listsWithMinis)}
         miniCount={toplists.miniCount}

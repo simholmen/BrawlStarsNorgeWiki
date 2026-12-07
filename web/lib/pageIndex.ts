@@ -8,10 +8,11 @@ import { getDiversePages } from "./diverse";
 
 export type PageEntry = { name: string; href: string; kind: "person" | "klubb" | "side" };
 
-// Pages outside the wiki's own routes (static, served from docs/ by Caddy).
+// Pages with their own route, not found by listing docs/diverse/ (Ranked Stats is static, from docs/).
 const OTHER: PageEntry[] = [
   { name: "Wiki forside", href: "/wiki/", kind: "side" },
   { name: "Ranked Stats", href: "/rankedstats/stats.html", kind: "side" },
+  { name: "Brawler-trofeer", href: "/diverse/brawler-trofeer/", kind: "side" },
   { name: "Topplister", href: "/topplister/", kind: "side" },
   { name: "Topplister-arkiv", href: "/topplister/arkiv/", kind: "side" },
 ];

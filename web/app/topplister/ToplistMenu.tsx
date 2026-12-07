@@ -1,29 +1,44 @@
-import type { Toplist } from "@/lib/toplistsBuild";
-import { ANCHOR } from "./anchors";
+import type { MouseEvent } from "react";
+import { formatNumber, type Toplist } from "@/lib/toplistsBuild";
+import { ANCHOR, listIcon } from "./anchors";
 
-// The menu at the top of /topplister/: one tile per list with its Brawl Stars icon
-// (docs/images/topplister/), linking to the list's heading.
-
-const ICON: Record<Toplist["key"], string> = {
-  wins3v3: "3v3.png",
-  showdown: "showdown.png",
-  ranked: "ranked.png",
-  trophies: "trophy.png",
-  prestige3: "prestige_3.png",
-  winStreak: "win_streak.png",
-  fame: "fame.png",
-  maxed: "power_point.png",
-  experience: "xp_level.png",
-};
-
-export default function ToplistMenu({ lists }: { lists: Toplist[] }) {
+/** One tile per list, with its icon and who is number 1. The open list's tile is marked. */
+export default function ToplistMenu({
+  lists,
+  active,
+  onSelect,
+}: {
+  lists: Toplist[];
+  active: Toplist["key"] | null;
+  onSelect: (key: Toplist["key"]) => void;
+}) {
+  function click(e: MouseEvent, key: Toplist["key"]) {
+    // Open in a new tab etc. still works: the tile is a normal link to the list's address.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onSelect(key);
+  }
   return (
     <nav className="toplist-menu" aria-label="Velg toppliste">
-      {lists.map(({ key, title }) => (
-        <a key={key} href={`#${ANCHOR[key]}`}>
+      {lists.map(({ key, title, entries: [first] }) => (
+        <a
+          key={key}
+          href={`#${ANCHOR[key]}`}
+          className={key === "total" ? "toplist-menu-total" : undefined}
+          aria-current={key === active ? "true" : undefined}
+          onClick={(e) => click(e, key)}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element -- static file served by Caddy */}
-          <img src={`/images/topplister/${ICON[key]}`} alt="" />
-          <span>{title}</span>
+          <img src={listIcon(key)} alt="" />
+          <span className="toplist-menu-text">
+            <span className="toplist-menu-title">{title}</span>
+            {first && (
+              <span className="toplist-menu-first">
+                <span>{first.name}</span> {first.display ?? formatNumber(first.value)}
+                {key === "total" && " poeng"}
+              </span>
+            )}
+          </span>
         </a>
       ))}
     </nav>
