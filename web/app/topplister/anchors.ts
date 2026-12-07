@@ -29,5 +29,10 @@ const ICON: Record<Exclude<Toplist["key"], "total">, string> = {
 };
 
 export function listIcon(key: Toplist["key"]): string {
-  return key === "total" ? "/images/bsnorge.jpg" : `/images/topplister/${ICON[key]}`;
+  return key === "total" ? "/images/bsnorge.svg" : `/images/topplister/${ICON[key]}`;
+}
+
+/** Opens a list at a player's row. ToplistsView.tsx reads `spiller`. */
+export function listHref(key: Toplist["key"], tag: string): string {
+  return `/topplister/?spiller=${tag.replace("#", "")}#${ANCHOR[key]}`;
 }

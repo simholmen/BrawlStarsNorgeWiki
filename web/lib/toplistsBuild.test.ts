@@ -86,17 +86,18 @@ describe("buildToplists", () => {
     expect(t.map((e) => [e.tag, e.value])).toEqual([["#9YRVPPGCC", 120000], ["#2GY22JUR", 90000]]);
   });
 
-  it("ranks prestige 3 brawlers, leaving out accounts with none", () => {
+  it("ranks prestige 3 brawlers, with accounts that have none last", () => {
     const { lists } = buildToplists({
       ...base,
       stats: [
         stats("#2GY22JUR", { prestige3_brawlers: 1 }),
         stats("#9YRVPPGCC", { prestige3_brawlers: 6 }),
         stats("#RRCLPJVP", { prestige3_brawlers: 0 }),
+        stats("#UNCOUNTED"),
       ],
     });
     const p = lists.find((l) => l.key === "prestige3")!.entries;
-    expect(p.map((e) => [e.tag, e.value])).toEqual([["#9YRVPPGCC", 6], ["#2GY22JUR", 1]]);
+    expect(p.map((e) => [e.tag, e.value])).toEqual([["#9YRVPPGCC", 6], ["#2GY22JUR", 1], ["#RRCLPJVP", 0]]);
   });
 
   it("ranks the longest win streak with its brawler, leaving out accounts without one", () => {

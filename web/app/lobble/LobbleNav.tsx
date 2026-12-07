@@ -17,7 +17,9 @@ export default function LobbleNav() {
   return (
     <header className="lb-top">
       <Link href="/lobble/" className="lb-logo" aria-label="Lobble – dagens spill">
-        Lobble
+        {/* eslint-disable-next-line @next/next/no-img-element -- static file served by Caddy */}
+        <img src="/images/lobble.svg" alt="" width={36} height={36} />
+        <span>Lobble</span>
       </Link>
       <nav className="lb-nav" aria-label="Lobble">
         {LINKS.map((l) => (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findPlayers } from "./toplistSearch";
+import { findPlacings, findPlayers } from "./toplistSearch";
 import type { Toplist, ToplistEntry } from "./toplistsBuild";
 
 const entry = (name: string, tag: string, value: number, inGameName: string | null = null): ToplistEntry => ({
@@ -19,6 +19,12 @@ const lists: Toplist[] = [
   { key: "trophies", title: "Trofeer", unit: "", entries: [major, joss, jo] },
   { key: "fame", title: "Fame", unit: "", entries: [joss] },
 ];
+
+describe("findPlacings", () => {
+  it("gives one player's place in the lists they're on", () => {
+    expect(findPlacings(lists, "#AAA").map((p) => [p.key, p.place])).toEqual([["trophies", 3]]);
+  });
+});
 
 describe("findPlayers", () => {
   it("puts the exact name first, then names starting with the search", () => {

@@ -419,8 +419,12 @@ export function buildToplists(input: ToplistsInput): Toplists {
       return parts.filter(Boolean).join(" · ") || null;
     }
 
+  function sorted(list: ToplistEntry[]): ToplistEntry[] {
+    return list.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, "nb"));
+  }
+
   function ranked(list: ToplistEntry[]): ToplistEntry[] {
-    return list.filter((e) => e.value > 0).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, "nb"));
+    return sorted(list.filter((e) => e.value > 0));
   }
 
   const lists: Toplist[] = [
@@ -467,7 +471,10 @@ export function buildToplists(input: ToplistsInput): Toplists {
       key: "prestige3",
       title: "Prestige 3",
       unit: "brawlere",
-      entries: ranked(standalone.map((s) => entry(s, s.prestige3_brawlers ?? 0, null))),
+      // Accounts with none are on the list too, sharing the last place (null: not counted yet).
+      entries: sorted(
+        standalone.filter((s) => s.prestige3_brawlers != null).map((s) => entry(s, s.prestige3_brawlers!, null)),
+      ),
     },
     {
       key: "winStreak",

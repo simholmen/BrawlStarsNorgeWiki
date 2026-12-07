@@ -43,6 +43,7 @@ from rankedstats.lobble_generate import oslo_now  # noqa: E402
 API = "https://discord.com/api/v10"
 SITE = "https://brawlstarsnorge.com"
 LOBBLE_URL = f"{SITE}/lobble/"
+LOBBLE_ICON = "https://brawlstarsnorge.com/images/lobble.png"  # Discord can't show SVG
 USER_AGENT = "DiscordBot (https://brawlstarsnorge.com/lobble, 1.0)"
 POST_GAP_SECONDS = 1.0     # between posts in one run (Discord allows ~5 per 5 s per channel)
 MAX_RETRIES = 3
@@ -120,6 +121,7 @@ def recap_message(recap: dict, today_number) -> dict:
         "title": f"Lobble #{recap['number']} er ferdig! 🏆",
         "description": f"{top}\n\n{players} {'spiller' if players == 1 else 'spillere'} fra serveren · snitt {recap['average']}",
         "color": GOOD,
+        "thumbnail": {"url": LOBBLE_ICON},
     }
     return {"content": new, "embeds": [embed], "allowed_mentions": {"parse": []}}
 

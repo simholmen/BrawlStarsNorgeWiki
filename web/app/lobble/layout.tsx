@@ -19,7 +19,9 @@ export const metadata: Metadata = {
     title: "Lobble",
     description: "Dagens Brawl Stars-quiz på norske spillere: 5 runder, 500 poeng. Nytt hver dag.",
     siteName: "Brawl Stars Norge",
+    images: [{ url: "https://brawlstarsnorge.com/images/lobble.png", width: 512, height: 512 }],
   },
+  icons: { icon: { url: "/images/lobble.svg", type: "image/svg+xml" }, apple: "/images/lobble.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#1d1a4f" };

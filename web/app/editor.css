@@ -401,26 +401,30 @@
 }
 
 /* ---------------------------------------------------------------- page bar (components/PageNav.tsx) */
-/* Under the site header on every page, full width. */
+/* The links under the title. Header and links are one block, with one line under it. */
+.header-container {
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+  border-bottom: 0;
+}
+
 .page-nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin: 0 0 16px;
-  padding: 6px 8px;
-  border: 1px solid #a2a9b1;
-  border-radius: 3px;
-  background: #f8f9fa;
+  gap: 4px;
+  min-height: 40px;
+  margin: 0 0 18px;
+  border-bottom: 1px solid #a2a9b1;
   font-family: sans-serif;
-  font-size: 0.9em;
+  font-size: 0.95em;
 }
 
-.page-nav-button {
-  padding: 3px 9px;
-  border: 1px solid #a2a9b1;
-  border-radius: 3px;
-  background: #fff;
+.page-nav-link {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
   color: #202122 !important;
   font: inherit;
   line-height: 1.4;
@@ -428,31 +432,38 @@
   text-decoration: none !important;
 }
 
-.page-nav-button:hover {
-  background: #f8f9fa;
-  border-color: #72777d;
+.page-nav-link:hover {
+  background: #eaecf0;
 }
 
 .page-nav-search {
   position: relative;
-  flex: 1 1 160px;
-  max-width: 260px;
+  flex: 0 1 230px;
+  margin: 0 10px 0 auto;
+  font-family: sans-serif;
+  font-size: 0.9em;
+}
+
+/* The search has already pushed the menu button to the right. */
+.page-nav-search + .site-menu {
+  margin: 0;
 }
 
 .page-nav-search input {
   width: 100%;
+  height: 34px;
   box-sizing: border-box;
-  padding: 3px 8px;
+  padding: 0 14px;
   border: 1px solid #a2a9b1;
-  border-radius: 3px;
+  border-radius: 999px;
+  background: #f8f9fa;
   font: inherit;
-  line-height: 1.4;
 }
 
 .page-nav-results {
   position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
+  top: calc(100% + 4px);
+  right: 0;
   z-index: 20;
   min-width: 100%;
   width: max-content;
@@ -495,9 +506,28 @@
   margin-left: auto;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 860px) {
+  /* Phones and small tablets: the search on a line of its own under the title. */
+  .header-container h1 {
+    flex: 1 1 0;
+  }
+
+  .page-nav {
+    gap: 0;
+  }
+
+  .page-nav-link {
+    padding: 6px 8px;
+  }
+
   .page-nav-search {
-    max-width: none;
+    order: 1;
+    flex: 1 1 100%;
+    margin: 10px 0 0;
+  }
+
+  .page-nav-search + .site-menu {
+    margin-left: auto;
   }
 }
 

@@ -13,7 +13,7 @@ import "./content.css";
 export const metadata: Metadata = {
   title: "Brawl Stars Norge Wiki",
   description: "Norsk Brawl Stars wiki",
-  icons: { icon: { url: "/images/bsnorge.jpg", type: "image/jpg" } },
+  icons: { icon: { url: "/images/bsnorge.svg", type: "image/svg+xml" }, apple: "/images/bsnorge.png" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

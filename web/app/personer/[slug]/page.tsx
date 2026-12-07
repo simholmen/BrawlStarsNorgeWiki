@@ -1,16 +1,24 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getAllBadges } from "@/lib/allBadges";
+import { badgeOverview } from "@/lib/badgeOverview";
+import { powerLeagueBest } from "@/lib/badges";
 import { getClubs, getInGameInfo, getMinisByMain, getPeople, getPerson } from "@/lib/data";
 import { imageAvailable } from "@/lib/images";
 import { legacyPortrait, profileImages } from "@/lib/profileImages";
+import { getLobbleStats } from "@/lib/lobbleStats";
+import { getPlayerStats } from "@/lib/playerStats";
 import { renderInline, renderMarkdown, withoutLeadingBakgrunn } from "@/lib/markdown";
 import { normalizeSlug, pageTitle } from "@/lib/slug";
+import { Badges } from "@/components/Badges";
 import { Html } from "@/components/Html";
 import EditablePage from "@/components/editor/EditablePage";
-import { InGameInfoSection, Infobox, MiniAccounts, ProfileFigure, Toc } from "@/components/Infobox";
+import { InGameInfoSection, Infobox, MiniAccounts, ProfileFigure } from "@/components/Infobox";
+import PersonTabs, { type PersonTab } from "@/components/PersonTabs";
+import { PlayerHighlights, PlayerPlacings } from "@/components/PlayerStats";
 
-// Port of the old Jekyll layout docs/_layouts/person.html (removed; see git history), field for field. One deliberate difference: images whose
-// file doesn't exist are left out instead of rendered broken.
+// Port of the old Jekyll layout docs/_layouts/person.html (removed; see git history), field for field. Differences: images whose
+// file doesn't exist and empty fields are left out, and there are live numbers, badges and tabs.
 
 export async function generateStaticParams() {
   const people = await getPeople();
@@ -31,11 +39,17 @@ export default async function PersonPage(props: PageProps<"/personer/[slug]">) {
   if (!person) notFound();
 
   const tag = person.bsid ? `#${person.bsid.trim().toUpperCase()}` : null;
-  const [minisByMain, inGameByTag, clubs] = tag
-    ? await Promise.all([getMinisByMain(), getInGameInfo(), getClubs()])
-    : [{}, {}, []];
+  const [minisByMain, inGameByTag, clubs, statsByTag, badgesByPerson, lobbleByPerson] = await Promise.all([
+    getMinisByMain(),
+    getInGameInfo(),
+    getClubs(),
+    getPlayerStats(),
+    getAllBadges(),
+    getLobbleStats(),
+  ]);
   const minis = tag ? (minisByMain[tag] ?? []) : [];
   const inGame = tag ? inGameByTag[tag] : undefined;
+  const stats = tag ? statsByTag[tag] : undefined;
   const club = inGame?.clubName
     ? clubs.find((c) => c.name.toLowerCase() === inGame.clubName!.toLowerCase())
     : undefined;
@@ -50,67 +64,122 @@ export default async function PersonPage(props: PageProps<"/personer/[slug]">) {
     imageAvailable,
   );
 
-  return (
-    <EditablePage kind="person" slug={person.slug}>
-      <Infobox
-        title={
-          <>
-            {person.name}
-            {person.subtitle && (
+  // Fields nobody has filled in are left out.
+  const fields: Array<[label: string, value: string | null]> = [
+    ["Hjemsted", person.hjemsted],
+    ["Født", person.born],
+    ["Favorittbrus", person.favorittbrus],
+    ["Favoritt Brawler", person.favoritt_brawler],
+    ["Quote", person.quote],
+    ["Ærkefiende", person.fiende],
+  ];
+
+  const highestRank = inGame?.highestRank ?? null;
+  const badges = badgesByPerson[person.slug] ?? [];
+  const overview = badgeOverview(badges, Object.values(badgesByPerson), stats?.placings ?? [], lobbleByPerson[person.slug]);
+
+  const tabs: PersonTab[] = [
+    {
+      id: "om",
+      label: "Om",
+      content: <Html html={renderMarkdown(withoutLeadingBakgrunn(person.body_md), { keepImage: imageAvailable })} />,
+    },
+  ];
+  tabs.push({
+    id: "badges",
+    label: "Badges",
+    count: badges.length,
+    content: <Badges badges={badges} overview={overview} name={person.name} />,
+  });
+  if (stats) {
+    tabs.push({
+      id: "statistikk",
+      label: "Statistikk",
+      content: (
+        <>
+          <p className="ps-note">
+            Oppdateres automatisk fra Brawl Stars. # er plassen på <a href="/topplister/">Topplister</a>.
+            {inGame && (
               <>
                 {" "}
-                <span className="subtitle" dangerouslySetInnerHTML={{ __html: renderInline(person.subtitle) }} />
+                Se også <a href={`/rankedstats/stats.html?player=${encodeURIComponent(tag!)}`}>ranked-statistikken</a>.
               </>
             )}
-          </>
-        }
-        image={imageAvailable(portrait) ? { src: portrait, alt: `${person.name} profilbilde` } : null}
-        rows={[
-          { label: "Hjemsted", value: inline(person.hjemsted) },
-          { label: "Født", value: inline(person.born) },
-          { label: "Favorittbrus", value: inline(person.favorittbrus) },
-          { label: "Favoritt Brawler", value: inline(person.favoritt_brawler) },
-          { label: "Quote", value: inline(person.quote) },
-          { label: "Ærkefiende", value: inline(person.fiende) },
-          {
-            label: "Brawl Stars ID",
-            value: (
-              <a href={`https://brawlace.com/players/%23${person.bsid ?? ""}`}>{person.bsid}</a>
-            ),
-          },
-        ]}
-        facts={person.facts}
-      >
-        {/* From the ranked ingest (live Brawl Stars profile), not the page itself. */}
-        {tag && inGame && (
-          <InGameInfoSection info={inGame} tag={tag} clubHref={club ? `/klubber/${club.slug}/` : null} />
-        )}
-        {/* From the ranked roster (☰ → Ranked-profiler), not the page itself. */}
-        <MiniAccounts minis={minis} />
-      </Infobox>
-
-      <Toc
-        items={[
-          ["#bakgrunn", "1. Bakgrunn"],
-          ["#karriere", "2. Karriere"],
-          ["#prestasjoner", "3. Prestasjoner"],
-          ["#brawl-stars-profil", "4. Brawl Stars profil"],
-        ]}
-      />
-
-      <h2 id="bakgrunn" className="strekstopp">{person.name}</h2>
-
-      <Html html={renderMarkdown(withoutLeadingBakgrunn(person.body_md), { keepImage: imageAvailable })} />
-
-      <h2 id="brawl-stars-profil">Brawl Stars profil</h2>
-      {profiles.map((p) => (
+          </p>
+          <PlayerPlacings placings={stats.placings} />
+        </>
+      ),
+    });
+  }
+  if (profiles.length > 0) {
+    tabs.push({
+      id: "brawl-stars-profil",
+      label: "Profilbilder",
+      content: profiles.map((p) => (
         <ProfileFigure
           key={p.year}
           src={p.src}
           alt={person.name}
           caption={`${person.name}'s Brawl Stars profil - ${p.when}`}
         />
-      ))}
+      )),
+    });
+  }
+
+  const infobox = (
+    <Infobox
+      title={
+        <>
+          {person.name}
+          {person.subtitle && (
+            <>
+              {" "}
+              <span className="subtitle" dangerouslySetInnerHTML={{ __html: renderInline(person.subtitle) }} />
+            </>
+          )}
+        </>
+      }
+      image={imageAvailable(portrait) ? { src: portrait, alt: `${person.name} profilbilde` } : null}
+      rows={[
+        ...fields.filter(([, value]) => value?.trim()).map(([label, value]) => ({ label, value: inline(value) })),
+        ...(person.bsid
+          ? [
+              {
+                label: "Brawl Stars ID",
+                value: <a href={`https://brawlace.com/players/%23${person.bsid}`}>{person.bsid}</a>,
+              },
+            ]
+          : []),
+      ]}
+      facts={person.facts}
+    >
+      {/* From the ranked ingest (live Brawl Stars profile), not the page itself. */}
+      {tag && inGame && (
+        <InGameInfoSection info={inGame} tag={tag} clubHref={club ? `/klubber/${club.slug}/` : null} />
+      )}
+      {/* From the ranked roster (☰ → Ranked-profiler), not the page itself. */}
+      <MiniAccounts minis={minis} />
+    </Infobox>
+  );
+
+  return (
+    <EditablePage kind="person" slug={person.slug}>
+      <PersonTabs
+        infobox={infobox}
+        header={
+          <>
+            <h2>{person.name}</h2>
+            {stats && (
+              <PlayerHighlights
+                stats={stats}
+                highestRank={highestRank}
+                powerLeague={powerLeagueBest(person.slug)}
+              />
+            )}
+          </>
+        }
+        tabs={tabs}
+      />
     </EditablePage>
   );
 }

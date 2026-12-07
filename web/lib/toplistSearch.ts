@@ -1,7 +1,7 @@
 import { placesOf } from "./toplistTotal";
 import type { Toplist, ToplistEntry } from "./toplistsBuild";
 
-// "Finn spiller" on /topplister/: the players matching a search, with their place in every list.
+// A player's place in every list: "Finn spiller" on /topplister/, and person pages.
 
 export type Placing = { key: Toplist["key"]; title: string; place: number; of: number; entry: ToplistEntry };
 export type FoundPlayer = { entry: ToplistEntry; placings: Placing[] };
@@ -34,4 +34,12 @@ export function findPlayers(lists: Toplist[], query: string): FoundPlayer[] {
   return [...found.values()]
     .sort((a, b) => a.rank - b.rank || a.entry.name.localeCompare(b.entry.name, "nb"))
     .map(({ entry, placings }) => ({ entry, placings }));
+}
+
+/** One player's place in each list they're on. */
+export function findPlacings(lists: Toplist[], tag: string): Placing[] {
+  return lists.flatMap(({ key, title, entries }) => {
+    const i = entries.findIndex((e) => e.tag === tag);
+    return i < 0 ? [] : [{ key, title, place: placesOf(entries)[i], of: entries.length, entry: entries[i] }];
+  });
 }

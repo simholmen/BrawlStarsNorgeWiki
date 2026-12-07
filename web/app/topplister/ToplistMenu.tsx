@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import { formatNumber, type Toplist } from "@/lib/toplistsBuild";
+import { isModifiedClick } from "@/lib/useHash";
 import { ANCHOR, listIcon } from "./anchors";
 
 /** One tile per list, with its icon and who is number 1. The open list's tile is marked. */
@@ -14,7 +15,7 @@ export default function ToplistMenu({
 }) {
   function click(e: MouseEvent, key: Toplist["key"]) {
     // Open in a new tab etc. still works: the tile is a normal link to the list's address.
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (isModifiedClick(e)) return;
     e.preventDefault();
     onSelect(key);
   }

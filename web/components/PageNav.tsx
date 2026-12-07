@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import { useEditActions } from "@/components/editor/EditContext";
 import type { PageEntry } from "@/lib/pageIndex";
 
-// The bar under the site header (root layout, every page): back, Sideoversikt, home, a page
-// search, and on person/club pages for editors "Rediger" / "Historikk" on the right. The page list is fetched from /api/sider/ the first
-// time the search field gets focus, then kept for the rest of the visit.
+// The links under the site title (root layout, every page): back, Hjem, Topplister, Sideoversikt, and on
+// person/club pages for editors "Rediger" / "Historikk" on the right. The page search sits beside the
+// title (Header.tsx). Its list is fetched from /api/sider/ the first time the field gets focus, then
+// kept for the rest of the visit.
 
 let index: Promise<PageEntry[]> | null = null;
 
@@ -44,7 +45,7 @@ function search(pages: PageEntry[], query: string): PageEntry[] {
   return [...starts, ...contains].slice(0, MAX_RESULTS);
 }
 
-function PageSearch() {
+export function PageSearch() {
   const router = useRouter();
   const listId = useId();
   const [pages, setPages] = useState<PageEntry[]>([]);
@@ -150,21 +151,18 @@ export default function PageNav() {
 
   return (
     <nav className="page-nav" aria-label="Sidenavigasjon">
-      <button type="button" className="page-nav-button" onClick={back} title="Gå tilbake én side">
-        ← Tilbake
+      <button type="button" className="page-nav-link" onClick={back} title="Gå tilbake én side" aria-label="Tilbake">
+        ←
       </button>
-      <Link className="page-nav-button" href="/diverse/oversikt/">
-        Sideoversikt
+      <Link className="page-nav-link" href="/wiki/">
+        Hjem
       </Link>
-      <Link className="page-nav-button" href="/topplister/">
+      <Link className="page-nav-link" href="/topplister/">
         Topplister
       </Link>
-      {/* A plain link: in production "/" is the static landing page (docs/index.html via Caddy). */}
-      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a className="page-nav-button" href="/" title="Forsiden">
-        Hjem
-      </a>
-      <PageSearch />
+      <Link className="page-nav-link" href="/diverse/oversikt/">
+        Sideoversikt
+      </Link>
       {edit && (
         <div className="page-nav-edit">
           <button
@@ -176,7 +174,7 @@ export default function PageNav() {
             {edit.label ?? "✎ Rediger"}
           </button>
           {edit.historyHref && (
-            <a className="page-nav-button" href={edit.historyHref}>
+            <a className="page-nav-link" href={edit.historyHref}>
               Historikk
             </a>
           )}

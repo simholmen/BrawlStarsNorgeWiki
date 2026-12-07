@@ -694,7 +694,7 @@
     document.getElementById("hero-contact-hint").textContent = LABELS.leaderboardHeroContactHint;
     document.getElementById("hero-rank-badge").classList.add("hero-rank-badge--bare");
     const playerIcon = document.getElementById("hero-player-icon");
-    playerIcon.src = "../images/bsnorge.jpg";
+    playerIcon.src = "../images/bsnorge.svg";
     playerIcon.alt = LABELS.leaderboardLogoAlt;
     const rankIcon = document.getElementById("hero-rank-icon");
     rankIcon.removeAttribute("src");

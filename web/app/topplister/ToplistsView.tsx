@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { formatNumber, type Toplist, type ToplistEntry, type TotalPlace } from "@/lib/toplistsBuild";
 import { placesOf, totalList } from "@/lib/toplistTotal";
+import { setHash, subscribeHash, useHash } from "@/lib/useHash";
 import { unpackLists, type ToplistsWire } from "@/lib/toplistsWire";
 import { ANCHOR, listIcon } from "./anchors";
 import MinisSwitch, { useMinis } from "./MinisSwitch";
@@ -102,7 +103,7 @@ function BreakdownRow({ entry }: { entry: ToplistEntry }) {
   );
 }
 
-/** The row picked from a search result. */
+/** The row picked from a search result or a person page. */
 const MARKED_ID = "valgt-spiller";
 
 function Rows({ entries, marked }: { entries: ToplistEntry[]; marked: string | null }) {
@@ -258,16 +259,10 @@ function ListTable({ list, extra, marked }: { list: Toplist; extra: ToplistsExtr
   );
 }
 
-// The open list is the address' #part. replaceState fires no event, so select() tells listeners.
-const hashListeners = new Set<() => void>();
-
-function subscribeHash(listener: () => void) {
-  hashListeners.add(listener);
-  window.addEventListener("hashchange", listener);
-  return () => {
-    hashListeners.delete(listener);
-    window.removeEventListener("hashchange", listener);
-  };
+/** The player in a link from a person page (?spiller=2GY22JUR, anchors.ts listHref), as a tag. */
+function linkedPlayer(): string | null {
+  const tag = new URLSearchParams(window.location.search).get("spiller");
+  return tag && `#${tag}`;
 }
 
 export type ToplistsExtra = { brawlerCount: number; buffieBrawlers: number };
@@ -286,13 +281,11 @@ export default function ToplistsView({
     const unpacked = unpackLists(wire, minis);
     return unpacked.length > 0 ? [totalList(unpacked), ...unpacked] : [];
   }, [wire, minis]);
-  const hash = useSyncExternalStore(
-    subscribeHash,
-    () => window.location.hash.slice(1),
-    () => "",
-  );
+  const hash = useHash();
   const [query, setQuery] = useState("");
-  const [marked, setMarked] = useState<string | null>(null);
+  const linked = useSyncExternalStore(subscribeHash, linkedPlayer, () => null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const marked = picked ?? linked;
   const section = useRef<HTMLElement>(null);
   const list = lists.find((l) => ANCHOR[l.key] === hash) ?? lists[0];
   const searching = query.trim() !== "";
@@ -302,16 +295,16 @@ export default function ToplistsView({
     if (Object.values(ANCHOR).includes(window.location.hash.slice(1))) section.current?.scrollIntoView();
   }, []);
 
-  // Picked from a search result: show the player's row.
+  // Picked from a search result or linked from a person page: show the player's row.
   useEffect(() => {
     if (marked) document.getElementById(MARKED_ID)?.scrollIntoView({ block: "center" });
   }, [marked, hash]);
 
   function select(key: Toplist["key"], tag: string | null = null) {
-    window.history.replaceState(null, "", `#${ANCHOR[key]}`);
-    hashListeners.forEach((l) => l());
+    // Without the query: a linked player is only marked until another list is picked.
+    setHash(ANCHOR[key]);
     setQuery("");
-    setMarked(tag);
+    setPicked(tag);
     // On phones the list starts below the screen: without this a tap on a tile seems to do nothing.
     const top = section.current?.getBoundingClientRect().top ?? 0;
     if (!tag && top > window.innerHeight * 0.6) section.current?.scrollIntoView({ behavior: "smooth" });

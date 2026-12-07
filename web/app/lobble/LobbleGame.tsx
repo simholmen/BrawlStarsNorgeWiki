@@ -256,6 +256,8 @@ function Intro({ today, onStart, busy, loggedIn }: { today: Today; onStart: () =
   const secs = Math.round((today.limit_ms ?? 45000) / 1000);
   return (
     <div className="lb-card lb-center">
+      {/* eslint-disable-next-line @next/next/no-img-element -- static file served by Caddy */}
+      <img className="lb-intro-icon" src="/images/lobble.svg" alt="" width={88} height={88} />
       <p className="lb-kicker">{formatDate(today.date)}</p>
       <h1 className="lb-h1">Lobble #{today.number}</h1>
       <p>Dagens Brawl Stars-quiz på norske spillere. Fem runder, opptil 100 poeng hver.</p>

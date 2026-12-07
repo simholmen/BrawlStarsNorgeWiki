@@ -98,6 +98,35 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
 }
 
 .lobble-root .lb-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.lb-logo img {
+  flex: none;
+}
+
+.lb-logo,
+.lb-nav a {
+  white-space: nowrap;
+}
+
+/* Phones: no room for the name too, the icon is the logo. */
+@media (max-width: 480px) {
+  .lobble-root .lb-logo span {
+    display: none;
+  }
+}
+
+/* The icon on the start card. */
+.lb-intro-icon {
+  display: block;
+  margin: 0 auto 8px;
+}
+
+.lobble-root .lb-logo span {
   font-family: var(--lb-display-font);
   font-size: 30px;
   font-weight: 400;

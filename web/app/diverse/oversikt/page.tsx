@@ -31,7 +31,7 @@ export default async function Oversikt() {
           <br />
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element -- static file served by Caddy */}
-        <img src="/images/bsnorge.jpg" alt="Sample Image" />
+        <img src="/images/bsnorge.svg" alt="Sample Image" />
         <table>
           <tbody>
             <tr>

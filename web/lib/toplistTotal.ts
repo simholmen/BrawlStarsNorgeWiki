@@ -12,8 +12,8 @@ export function placesOf(entries: ToplistEntry[]): number[] {
 const average = new Intl.NumberFormat("nb-NO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /**
- * "Totalt": every player's places added up, lowest first. A player who isn't on a list (no Prestige
- * 3, say) gets the place after its last one. Minis have no total of their own: they're missing from
+ * "Totalt": every player's places added up, lowest first. A player who isn't on a list (no ranked
+ * elo, say) gets the place after its last one. Minis have no total of their own: they're missing from
  * the lists where their numbers go to the main account.
  */
 export function totalList(lists: Toplist[]): Toplist {

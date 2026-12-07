@@ -753,6 +753,491 @@
   }
 }
 
+/* ---------------------------------------------------------------- live numbers on person pages */
+/* Grids keep clear of the floated infobox and use the width beside it. */
+.ps-highlights,
+.ps-placings {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ps-highlights {
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+}
+
+.ps-placings {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.ps-highlights li,
+.ps-placings a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 8px 10px;
+  border: 1px solid #a2a9b1;
+  border-radius: 6px;
+  background: #f9f9f9;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ps-placings a:hover,
+.ps-placings a:focus-visible {
+  border-color: #0645ad;
+  background: #fff;
+}
+
+.ps-highlights img,
+.ps-placings img {
+  flex: none;
+  width: 34px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.ps-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ps-label {
+  display: block;
+  color: #54595d;
+  font-size: 0.8em;
+}
+
+.ps-sub {
+  color: #72777d;
+  font-size: 0.8em;
+}
+
+.ps-highlights .ps-sub,
+.ps-detail {
+  display: block;
+}
+
+.ps-place {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eaecf0;
+  font-size: 0.85em;
+  font-weight: bold;
+}
+
+.ps-place-1 { background: #f5c842; }
+.ps-place-2 { background: #c9ced4; }
+.ps-place-3 { background: #dfa373; }
+
+.ps-note {
+  color: #54595d;
+  font-size: 0.9em;
+}
+
+@media (max-width: 767px) {
+  .ps-highlights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ps-highlights li {
+    gap: 6px;
+    padding: 8px 6px;
+  }
+}
+
+/* Person pages: header, then tabs. The infobox floats beside them (wiki.css). */
+/* flow-root: the page is at least as tall as the infobox, also on short tabs. */
+.person-page,
+.person-header h2 {
+  display: flow-root;
+}
+
+.person-header h2 {
+  margin-top: 0;
+}
+
+.person-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0;
+  border-bottom: 1px solid #a2a9b1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.person-tabs a {
+  flex: none;
+  padding: 8px 14px;
+  border-bottom: 3px solid transparent;
+  color: #54595d;
+  text-decoration: none;
+}
+
+.person-tabs a:hover {
+  color: #0645ad;
+}
+
+.person-tabs a[aria-current] {
+  border-bottom-color: #0645ad;
+  color: #0645ad;
+}
+
+.person-tab-count {
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #eaecf0;
+  font-size: 0.8em;
+  font-weight: normal;
+}
+
+@media (max-width: 767px) {
+  /* Header and tabs first; the infobox is part of the first tab. */
+  .person-page {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .person-header {
+    order: -2;
+  }
+
+  .person-tabs {
+    order: -1;
+    flex: none;
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .person-tabs a {
+    padding: 8px 6px;
+    font-size: 0.95em;
+  }
+
+  .person-page[data-first-tab="false"] > .infobox {
+    display: none;
+  }
+}
+
+/* Badges on person pages (components/Badges.tsx). */
+/* "Internasjonale" / "Norske" under Turneringer. */
+.badge-label {
+  margin: 8px 0 0;
+  color: #54595d;
+  font-size: 0.85em;
+}
+
+.badge-label + .badges {
+  margin: 2px 0 8px;
+}
+
+.badges {
+  display: grid;
+  align-items: start; /* an open list next to it moves nothing */
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  margin: 10px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.badges > li > * {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.badges > li > a:hover,
+.badges summary:hover {
+  background: #f2f2f2;
+}
+
+/* A badge with a list behind it (tournaments): click to open. */
+.badges > li > details {
+  display: block;
+  padding: 0;
+}
+
+.badges summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.badges summary::-webkit-details-marker {
+  display: none;
+}
+
+.badges summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 4px auto;
+  border: solid #54595d;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.badges details[open] > summary::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+
+.badges details ul {
+  margin: 2px 0 8px 80px;
+  padding: 0;
+  font-size: 0.85em;
+  line-height: 1.35;
+  list-style: none;
+}
+
+.badges details li {
+  margin: 0;
+  padding: 4px 0;
+}
+
+/* Short names without links (brawlers): side by side. */
+.badges .badge-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  column-gap: 8px;
+}
+
+.badges .badge-names li {
+  padding: 1px 0;
+}
+
+.badges .badge-names li:last-child {
+  grid-column: 1 / -1;
+  padding-top: 6px;
+}
+
+.badge-text {
+  min-width: 0;
+}
+
+.badge-text > * {
+  display: block;
+  line-height: 1.3;
+}
+
+.badge-text span {
+  margin-top: 2px;
+  color: #54595d;
+  font-size: 0.8em;
+}
+
+.badge-medal {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 4px solid;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.badge-medal img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.badge-fill img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.badge-bronze { border-color: #c98450; background: #fbeee4; }
+.badge-silver { border-color: #a9b1ba; background: #f1f3f5; }
+.badge-gold { border-color: #e8b520; background: #fff6d6; }
+.badge-diamond { border-color: #35b6e6; background: #e3f6fd; }
+.badge-event { border-color: #7b3fc4; background: #f3eafc; }
+
+.badge-chip {
+  position: absolute;
+  right: -9px;
+  bottom: -7px;
+  padding: 0 6px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #202122;
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 16px;
+}
+
+/* "Alle badges": the ? button on the Badges tab and what it opens. */
+.badge-none { border-color: #d5d8dc; background: #f6f6f6; }
+.badge-none img { filter: grayscale(1); opacity: 0.45; }
+
+.badge-help {
+  float: right;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px 4px 5px;
+  border: 1px solid #a2a9b1;
+  border-radius: 999px;
+  background: #fff;
+  color: #202122;
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.badge-help:hover { background: #f2f2f2; }
+
+.badge-help span {
+  width: 22px;
+  border-radius: 50%;
+  background: #0645ad;
+  color: #fff;
+  font-weight: bold;
+  line-height: 22px;
+  text-align: center;
+}
+
+.badge-dialog {
+  width: min(720px, calc(100vw - 20px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  color: #202122;
+  overscroll-behavior: contain;
+}
+
+.badge-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+
+.badge-dialog-body { padding: 0 18px 18px; }
+
+.badge-dialog header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -18px;
+  padding: 10px 18px;
+  border-bottom: 1px solid #d5d8dc;
+  background: #fff;
+}
+
+.badge-dialog header h3 { margin: 0; padding: 0; border: 0; }
+
+.badge-dialog header button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #f2f2f2;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.badge-dialog h4 { margin: 18px 0 4px; }
+.bo-intro { margin: 12px 0 0; color: #54595d; font-size: 0.9em; }
+
+.bo-list,
+.bo-levels {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bo-item {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid #eaecf0;
+}
+
+.bo-text { flex: 1; min-width: 0; }
+.bo-text p { margin: 2px 0 0; color: #54595d; font-size: 0.85em; line-height: 1.35; }
+.bo-text .bo-status { color: #202122; font-weight: bold; }
+
+.bo-closed {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #eaecf0;
+  color: #54595d;
+  font-size: 0.72em;
+  line-height: 18px;
+}
+
+.bo-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.bo-levels li {
+  margin: 0;
+  padding: 4px 6px;
+  border: 2px solid #e2e4e7;
+  border-radius: 6px;
+  color: #6b7075;
+  font-size: 0.8em;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.bo-levels li[class] { color: #202122; }
+.bo-levels .badge-bronze { border-color: #c98450; }
+.bo-levels .badge-silver { border-color: #a9b1ba; }
+.bo-levels .badge-gold { border-color: #e8b520; }
+.bo-levels .badge-diamond { border-color: #35b6e6; }
+.bo-levels .badge-event { border-color: #7b3fc4; }
+.bo-levels li > * { display: block; }
+.bo-levels b span { display: inline; }
+.bo-tier { font-size: 0.9em; text-transform: capitalize; }
+
+.bo-tier::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.bo-tier-bronze::before { background: #c98450; }
+.bo-tier-silver::before { background: #a9b1ba; }
+.bo-tier-gold::before { background: #e8b520; }
+.bo-tier-diamond::before { background: #35b6e6; }
+
 /* ---------------------------------------------------------------- phones: shared fixes */
 @media (max-width: 767px) {
   /* Tables in page text (wiki.css makes them table-layout: fixed, which splits the width evenly
@@ -772,25 +1257,6 @@
     padding: 5px 6px;
     overflow-wrap: normal;
     word-break: normal;
-  }
-
-  /* Page bar: the buttons on one line, the search field full width under them. */
-  .page-nav {
-    gap: 5px;
-    padding: 6px;
-  }
-
-  .page-nav-button {
-    padding: 3px 7px;
-  }
-
-  .page-nav-search {
-    flex: 1 1 100%;
-    order: 10;
-  }
-
-  .page-nav-edit {
-    margin-left: 0;
   }
 
   /* Editor lists (Ranked-profiler, Topplister box, admin): name on its own line, buttons under

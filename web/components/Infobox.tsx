@@ -49,11 +49,9 @@ export function Infobox({
   );
 }
 
-const numberFormat = new Intl.NumberFormat("nb-NO");
-
 /**
  * Live in-game info for a person's main account (players columns from migration 018, refreshed
- * by every ranked ingest run). `clubHref` links the club to its wiki page when one exists.
+ * by every ranked ingest run); the numbers are in components/PlayerStats.tsx. `clubHref` links the club to its wiki page when one exists.
  */
 export function InGameInfoSection({
   info,
@@ -81,25 +79,6 @@ export function InGameInfoSection({
       <span className="infobox-muted">Ingen klubb</span>
     ),
   ]);
-  if (info.highestRank) {
-    rows.push([
-      "Høyeste ranked",
-      <span key="r" className="infobox-rank">
-        {/* eslint-disable-next-line @next/next/no-img-element -- static file served by Caddy */}
-        <img
-          src={`/rankedstats/images/ranks/icon_rank_sticker_${info.highestRank.tier.toLowerCase()}.png`}
-          alt=""
-          width={18}
-          height={18}
-        />
-        {info.highestRank.label}
-        {info.highestRank.elo != null && (
-          <span className="infobox-muted"> ({numberFormat.format(info.highestRank.elo)})</span>
-        )}
-      </span>,
-    ]);
-  }
-  if (info.wins3v3 != null) rows.push(["3v3-seire", numberFormat.format(info.wins3v3)]);
 
   return (
     <div className="infobox-section">
