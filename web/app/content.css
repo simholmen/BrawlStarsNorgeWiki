@@ -75,6 +75,56 @@
 }
 
 /* ---------------------------------------------------------------- Topplister (/topplister/) */
+/* Menu at the top of /topplister/: one icon tile per list. */
+.toplist-menu {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.toplist-menu a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 92px;
+  padding: 10px 6px;
+  border: 1px solid #a2a9b1;
+  border-radius: 6px;
+  background: #f9f9f9;
+  text-align: center;
+  text-decoration: none;
+}
+
+.toplist-menu a:hover,
+.toplist-menu a:focus-visible {
+  border-color: #0645ad;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.toplist-menu img {
+  width: 64px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.toplist-menu span {
+  color: #202122;
+  font-size: 0.9em;
+  font-weight: bold;
+  line-height: 1.2;
+}
+
+/* On phones the infobox comes first: without its picture the menu is near the top. */
+@media (max-width: 767px) {
+  .toplist-infobox.infobox img {
+    display: none;
+  }
+}
+
 .toplist {
   table-layout: auto;
   width: 100%;

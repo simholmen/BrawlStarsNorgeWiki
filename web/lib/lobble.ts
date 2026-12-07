@@ -24,11 +24,16 @@ export type ClosestPrompt = {
   options: PlayerOption[];
 };
 
+export type BrawlerPlayer = { tag: string; name: string; icon: string | null; sets: number; winrate: number };
+
 export type BrawlerPrompt = {
   type: "brawler";
-  player: { tag: string; name: string; icon: string | null };
-  sets: number;
-  winrate: number;
+  /** Three players who have all played the brawler. */
+  players?: BrawlerPlayer[];
+  /** Puzzles up to 2026-12-08: one player, with the numbers on the round itself. */
+  player?: { tag: string; name: string; icon: string | null };
+  sets?: number;
+  winrate?: number;
   max_guesses: number;
   options: BrawlerOption[];
 };
@@ -190,6 +195,11 @@ export function bestQuestion(p: BestPrompt): { before: string; after: string } {
   const before =
     p.metric === "winrate" ? `Hvem har best win rate ${prep}` : `Hvem har spilt flest sett ${prep}`;
   return { before, after: "i ranked?" };
+}
+
+/** The players in a Gjett brawleren round, also for older puzzles with just one. */
+export function brawlerPlayers(p: BrawlerPrompt): BrawlerPlayer[] {
+  return p.players ?? (p.player ? [{ ...p.player, sets: p.sets ?? 0, winrate: p.winrate ?? 0 }] : []);
 }
 
 /** 🟩 80-100, 🟨 40-79, 🟥 0-39. */

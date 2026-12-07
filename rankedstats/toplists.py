@@ -1,7 +1,7 @@
 """Daily refresh of the wiki's Topplister (/topplister/, supabase/migrations/021_toplists.sql).
 
 Fetches the live Brawl Stars profile of every account on the toplists and stores the numbers
-the page ranks by (3v3 wins, solo/duo Showdown wins, fame, highest ranked elo, and what the
+the page ranks by (3v3 wins, solo/duo Showdown wins, fame, highest ranked elo, longest win streak, prestige 3 brawlers, and what the
 account owns for "Maxet konto") in `toplist_stats`, one row per account. It also refreshes
 `brawler_catalogue` (migration 022): what every brawler can have, from /v1/brawlers, plus which
 buffies exist. The API doesn't say that, so a buffie counts as existing once any account here
@@ -14,6 +14,9 @@ The accounts are the same set the page shows (web/lib/toplists.ts), from three s
     - wiki people with a valid tag (`people.bsid`),
     - active ranked profiles (`ranked_profiles`; minis too, for the page's "Ta med minis"),
     - extra accounts editors added on the page (`toplist_players`, active rows).
+
+On 31 January the daily run also saves the year's copy for the archive (/topplister/arkiv/,
+migration 044), see snapshot_due.
 
 One account failing (bad tag, API hiccup) is logged and skipped; the run exits non-zero only
 when nothing could be fetched at all.
@@ -34,7 +37,7 @@ import json
 import re
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -137,6 +140,18 @@ def account_progress(brawlers: list) -> dict:
     return totals
 
 
+def best_win_streak(brawlers: list) -> dict:
+    """The longest win streak with one brawler, and which one (migration 042); None without any."""
+    best = max(brawlers or [], key=lambda b: b.get("maxWinStreak") or 0, default={})
+    streak = best.get("maxWinStreak") or None
+    return {"best_win_streak": streak, "best_win_streak_brawler": best.get("name") if streak else None}
+
+
+def prestige3_count(brawlers: list) -> int:
+    """How many brawlers are prestige 3 or higher, i.e. have reached 3000 trophies (migration 043)."""
+    return sum(1 for b in brawlers or [] if (b.get("prestigeLevel") or 0) >= 3)
+
+
 def owned_buffie_kinds(brawlers: list) -> dict:
     """{brawler_id: {"gadget", "starPower", ...}} for the buffies this account owns."""
     found = {}
@@ -197,6 +212,8 @@ def stats_row(tag: str, profile: dict, now_iso: str) -> dict:
     """A toplist_stats row from fetch_player_profile's result."""
     return {
         **account_progress(profile.get("brawlers") or []),
+        **best_win_streak(profile.get("brawlers") or []),
+        "prestige3_brawlers": prestige3_count(profile.get("brawlers") or []),
         "tag": tag,
         "profile_name": profile.get("name"),
         "club_name": profile.get("club_name"),
@@ -225,6 +242,36 @@ def load_tags() -> list:
     if not tags:
         raise RuntimeError("No accounts found for the toplists; refusing to run")
     return tags
+
+
+def snapshot_due(today: date) -> bool:
+    """31 January, or the week after: if that day's run failed, the next good one takes the copy."""
+    return date(today.year, 1, 31) <= today <= date(today.year, 2, 7)
+
+
+def take_snapshot(year: int) -> bool:
+    """Save this year's archive copy of the toplists. False when the year already has one.
+
+    The rows are the ones web/lib/toplists.ts reads, with the same filters.
+    """
+    if supa.select("toplist_snapshots", {"select": "year", "year": f"eq.{year}"}):
+        return False
+    data = {
+        "stats": supa.select("toplist_stats", {"select": "*"}),
+        "people": supa.select("people", {"select": "slug,name,bsid", "bsid": "not.is.null"}),
+        "profiles": supa.select(
+            "ranked_profiles", {"select": "tag,name", "active": "is.true", "main_tag": "is.null"}
+        ),
+        "minis": supa.select(
+            "ranked_profiles", {"select": "tag,name,main_tag", "active": "is.true", "main_tag": "not.is.null"}
+        ),
+        "extras": supa.select("toplist_players", {"select": "tag,name,active", "active": "is.true"}),
+        "tiers": supa.select("rank_tiers", {"select": "value,label,tier_name"}),
+        "catalogue": supa.select("brawler_catalogue", {"select": "*"}),
+    }
+    row = {"year": year, "taken_at": datetime.now(timezone.utc).isoformat(), "data": data}
+    supa.upsert("toplist_snapshots", [row], on_conflict="year", ignore_duplicates=True)
+    return True
 
 
 def new_tags(tags: list, stored: set, failed: dict, now: datetime, retry_minutes: int = RETRY_MINUTES) -> list:
@@ -362,6 +409,13 @@ def main(argv: list) -> int:
             f"catalogue: {len(cat_rows)} brawlers, {len(cat_rows) - len(unreleased)} released"
             f" (not yet: {', '.join(unreleased) or '-'}), {with_buffies} with buffies"
         )
+
+    if rows and snapshot_due(started.date()):
+        try:
+            if take_snapshot(started.year):
+                print(f"archive: saved the {started.year} snapshot")
+        except Exception as exc:  # tried again on the next daily run, see snapshot_due
+            print(f"WARN: archive snapshot: {exc}")
 
     took = (datetime.now(timezone.utc) - started).total_seconds()
     print(f"stored {len(rows)}, failed {len(failed)} ({', '.join(failed) or '-'}) in {took:.0f}s")

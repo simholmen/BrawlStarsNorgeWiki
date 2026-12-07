@@ -16,7 +16,8 @@ from rankedstats.lobble_generate import (  # noqa: E402
     BEST_MIN_SETS,
     ROUND_TYPES,
     best_categories,
-    brawler_pairs,
+    best_place,
+    brawler_groups,
     fourth_clue,
     build_puzzle,
     closest_score,
@@ -142,7 +143,7 @@ def test_build_puzzle():
     seeded = build_puzzle(day, data, [], "2")[0]
     assert seeded != rounds and seeded == build_puzzle(day, data, [], "2")[0]
     # No subject twice in a day; the two Nærmest rounds use different stats.
-    subjects = [a["subject"] for a in answers]
+    subjects = [a["subject"] for a in answers if "subject" in a]
     assert len(set(subjects)) == len(subjects), subjects
     stats = [r["stat"] for r in rounds if r["type"] == "closest"]
     assert len(set(stats)) == 2
@@ -161,9 +162,13 @@ def test_build_puzzle():
                 assert "hint" not in r
         if r["type"] == "best":
             assert {o["tag"] for o in r["options"]} >= {e["tag"] for e in a["ranking"]}
+            assert r["category"]["kind"] == "brawler"
+            # Never the brawler to guess in the same puzzle.
+            assert r["category"]["key"] not in {x.get("brawler_id") for x in answers}
         if r["type"] == "brawler":
             assert any(o["id"] == a["brawler"]["id"] for o in r["options"])
-            assert len(a["clues"]) == 4 and r["sets"] >= 15
+            assert len(a["clues"]) == 4
+            assert len({p["tag"] for p in r["players"]}) == 3 and all(p["sets"] >= 15 for p in r["players"])
             assert [c["kind"] for c in a["clues"]][:3] == ["mode", "map", "class"]
             assert a["clues"][3]["kind"] in ("rarity", "players")
         # Answers never leak into the public round.
@@ -184,14 +189,28 @@ def test_fourth_clue_is_about_the_brawler():
     assert fourth_clue(1, {}, {1: 1})["value"] == "1 spiller her"
 
 
-def test_brawler_pairs_min_sets():
-    pairs = brawler_pairs([
-        {"tag": "#A", "brawler_id": 1, "mode": "gemGrab", "map": "M", "sets": 10, "wins": 5},
-        {"tag": "#A", "brawler_id": 1, "mode": "heist", "map": "N", "sets": 6, "wins": 5},
-        {"tag": "#A", "brawler_id": 2, "mode": "heist", "map": "N", "sets": 14, "wins": 5},
-    ], {"#A": "A"})
-    assert list(pairs["#A"]["brawlers"]) == [1]
-    assert pairs["#A"]["total"] == 30
+def test_brawler_groups_min_sets_and_players():
+    def row(tag, bid, sets):
+        return {"tag": tag, "brawler_id": bid, "mode": "heist", "map": "N", "sets": sets, "wins": 5}
+    players = {"#A": "A", "#B": "B", "#C": "C"}
+    groups = brawler_groups([
+        row("#A", 1, 10), row("#A", 1, 6), row("#B", 1, 15), row("#C", 1, 20),
+        row("#A", 2, 30), row("#B", 2, 30), row("#C", 2, 14),  # only two with enough sets
+        row("#X", 2, 99),  # not a followed player
+    ], players)
+    assert list(groups) == [1]
+    assert groups[1]["#A"] == {"sets": 16, "wins": 10}
+
+
+def test_best_place_is_the_brawlers_not_luck():
+    rows = [
+        {"tag": "#A", "brawler_id": 1, "mode": "heist", "map": "N", "sets": 60, "wins": 30},
+        {"tag": "#B", "brawler_id": 1, "mode": "bounty", "map": "O", "sets": 40, "wins": 30},
+        {"tag": "#C", "brawler_id": 1, "mode": "gemGrab", "map": "P", "sets": 1, "wins": 1},  # 100 %, one set
+        {"tag": "#C", "brawler_id": 2, "mode": "heist", "map": "N", "sets": 90, "wins": 90},  # another brawler
+    ]
+    assert best_place(rows, 1, "mode") == "bounty"
+    assert best_place(rows, 1, "map") == "O"
 
 
 def test_xp_hint():

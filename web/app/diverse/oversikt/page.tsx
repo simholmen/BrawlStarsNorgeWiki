@@ -3,8 +3,8 @@ import { Fragment } from "react";
 import { getPageIndex, type PageEntry } from "@/lib/pageIndex";
 import { SITE_TITLE } from "@/lib/slug";
 
-// Generated replacement for the hand-maintained docs/diverse/oversikt/index.html: same markup,
-// but nothing is listed by hand. People and clubs come from the database (refreshed right after a
+// Generated replacement for the hand-maintained docs/diverse/oversikt/index.html: nothing
+// is listed by hand. People and clubs come from the database (refreshed right after a
 // page is created, deleted or restored: those actions expire the "people"/"clubs" cache tags),
 // the diverse pages from the docs/diverse/ folder, plus the ranked stats page (lib/pageIndex.ts).
 
@@ -15,8 +15,10 @@ const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ"];
 export default async function Oversikt() {
   const { entries, people, clubs, diverse } = await getPageIndex();
 
+  // Clubs and other pages first, in one short list; the many people last, by letter.
+  const pages = entries.filter((e) => e.kind !== "person");
   const byLetter = new Map<string, PageEntry[]>(LETTERS.map((l) => [l, []]));
-  for (const entry of entries) {
+  for (const entry of entries.filter((e) => e.kind === "person")) {
     const letter = entry.name[0]?.toLocaleUpperCase("nb") ?? "";
     (byLetter.get(letter) ?? byLetter.get("A")!).push(entry);
   }
@@ -50,23 +52,32 @@ export default async function Oversikt() {
       <h2 id="Sideoversikt">Sideoversikt</h2>
       <p>Denne siden inneholder en sideoversikt over alle sidene på nettsiden.</p>
 
+      <h2 id="sider">Sider og klubber</h2>
+      <LinkList entries={pages} />
+
+      <h2 id="personer">Personer</h2>
       {LETTERS.map((letter) => {
         const list = byLetter.get(letter)!;
+        if (list.length === 0) return null;
         return (
           <Fragment key={letter}>
             <h3>{letter}</h3>
-            {list.length > 0 && (
-              <p>
-                {list.map((e, i) => (
-                  <Fragment key={e.href}>
-                    {i > 0 && <br />}- <a href={e.href}>{e.name}</a>
-                  </Fragment>
-                ))}
-              </p>
-            )}
+            <LinkList entries={list} />
           </Fragment>
         );
       })}
     </>
+  );
+}
+
+function LinkList({ entries }: { entries: PageEntry[] }) {
+  return (
+    <p>
+      {entries.map((e, i) => (
+        <Fragment key={e.href}>
+          {i > 0 && <br />}- <a href={e.href}>{e.name}</a>
+        </Fragment>
+      ))}
+    </p>
   );
 }

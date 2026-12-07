@@ -5,7 +5,6 @@ import {
   bestQuestion,
   brawlerIcon,
   formatNumber,
-  formatPercent,
   searchByName,
   type BestPrompt,
   type BrawlerOption,
@@ -14,6 +13,7 @@ import {
   type PlayerOption,
   type RoundView,
 } from "@/lib/lobble";
+import BrawlerPlayers from "./BrawlerPlayers";
 
 // The three round types while they're being played: the prompt, the drain-bar timer and the
 // autocomplete to answer with. Answers are scored by the database (lobble_guess).
@@ -460,7 +460,9 @@ export function ClosestRound({ view, receivedAt, busy, error, onGuess }: RoundPr
 
 // ---------------------------------------------------------------- Gjett brawleren
 
-const CLUE_LABELS = ["Mest spilte mode", "Mest spilte map", "Class", "Rarity"];
+const CLUE_LABELS = ["Beste mode", "Beste map", "Class", "Rarity"];
+// Older puzzles with one player: the hints were about that player.
+const OLD_CLUE_LABELS = ["Mest spilte mode", "Mest spilte map", "Class", "Rarity"];
 
 export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundProps) {
   const p = view.prompt as BrawlerPrompt;
@@ -471,22 +473,13 @@ export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundPr
     <>
       <RoundTimer view={view} receivedAt={receivedAt} onGuess={onGuess} />
       <div className="lb-question">
-        <div className="lb-player">
-          {p.player.icon && (
-            // eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN
-            <img src={p.player.icon} alt="" width={48} height={48} />
-          )}
-          <span>{p.player.name}</span>
-        </div>
-        <p>
-          har spilt <strong>{formatNumber(p.sets)} sett</strong> i ranked med denne brawleren og vunnet{" "}
-          <strong>{formatPercent(p.winrate)}</strong>.
-        </p>
+        <p>Hvilken brawler er dette i ranked?</p>
+        <BrawlerPlayers prompt={p} />
       </div>
 
       <p className="lb-clues-title">Hint:</p>
       <ol className="lb-clues">
-        {CLUE_LABELS.map((label, i) => {
+        {(p.players ? CLUE_LABELS : OLD_CLUE_LABELS).map((label, i) => {
           const clue = clues[i];
           return (
             <li key={label} data-open={clue ? "" : undefined}>

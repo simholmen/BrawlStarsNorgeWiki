@@ -6,18 +6,22 @@ Only the pure functions (no network, no database).
 """
 
 import sys
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from rankedstats.toplists import (  # noqa: E402
     account_progress,
+    best_win_streak,
     level_coins,
     catalogue_rows,
     collect_tags,
     new_tags,
     normalize_tag,
     owned_buffie_kinds,
+    prestige3_count,
+    snapshot_due,
     stats_row,
 )
 
@@ -84,6 +88,23 @@ def test_account_progress():
     assert stats_row("#2GY22JUR", {"brawlers": [COLT]}, "t")["owned_levels"] == 7
 
 
+def test_best_win_streak():
+    none = {"best_win_streak": None, "best_win_streak_brawler": None}
+    streaks = [{**SHELLY, "maxWinStreak": 12}, {**COLT, "maxWinStreak": 31}]
+    assert best_win_streak(streaks) == {"best_win_streak": 31, "best_win_streak_brawler": "COLT"}
+    assert best_win_streak([SHELLY, COLT]) == none  # field missing
+    assert best_win_streak([{**COLT, "maxWinStreak": 0}]) == none
+    assert best_win_streak([]) == none
+    assert stats_row("#2GY22JUR", {"brawlers": streaks}, "t")["best_win_streak"] == 31
+
+
+def test_prestige3_count():
+    brawlers = [{"prestigeLevel": n} for n in (0, 2, 3, 4)] + [{}]
+    assert prestige3_count(brawlers) == 2
+    assert prestige3_count([]) == 0
+    assert stats_row("#2GY22JUR", {"brawlers": brawlers}, "t")["prestige3_brawlers"] == 2
+
+
 def test_level_coins():
     assert level_coins(1) == 0
     assert level_coins(2) == 60  # 20 PP (40 coins) + 20 coins
@@ -122,6 +143,14 @@ def test_released_detection():
     assert rows == {"SHELLY": True, "COLT": True, "NEWBIE": False, "LATER": True}, rows
 
 
+def test_snapshot_due():
+    assert not snapshot_due(date(2027, 1, 30))
+    assert snapshot_due(date(2027, 1, 31))
+    assert snapshot_due(date(2027, 2, 7))  # catch-up week
+    assert not snapshot_due(date(2027, 2, 8))
+    assert not snapshot_due(date(2026, 12, 7))
+
+
 def test_new_tags():
     from datetime import datetime, timedelta, timezone
 
@@ -140,8 +169,11 @@ if __name__ == "__main__":
     test_collect_tags()
     test_stats_row()
     test_account_progress()
+    test_best_win_streak()
+    test_prestige3_count()
     test_level_coins()
     test_buffie_detection()
     test_released_detection()
+    test_snapshot_due()
     test_new_tags()
     print("toplists: all assertions passed")

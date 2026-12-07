@@ -183,7 +183,7 @@ function XpHelp() {
 
 function ListTable({ list, extra }: { list: Toplist; extra: ToplistsExtra }) {
   // Rows past the top 10 are only drawn once "Vis alle" is opened: drawing all of them for all
-  // six lists (twice, with and without minis) made the page several MB.
+  // the lists (twice, with and without minis) made the page several MB.
   const [showAll, setShowAll] = useState(false);
   // "Vis alle" opened before the page finished loading (hydration) fires no onToggle, so the
   // details stood open with no rows under it, and the next click closed it again (rage clicks in
@@ -254,7 +254,7 @@ function Lists({ lists, extra }: { lists: Toplist[]; extra: ToplistsExtra }) {
 
 export type ToplistsExtra = { brawlerCount: number; buffieBrawlers: number };
 
-/** The six lists, with the "Ta med minis" switch above them. */
+/** The lists, with the "Ta med minis" switch above them. */
 export default function ToplistsView({
   wire,
   miniCount,

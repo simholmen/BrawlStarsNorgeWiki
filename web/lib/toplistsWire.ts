@@ -1,8 +1,8 @@
 import type { BreakdownPart, Toplist, ToplistEntry } from "./toplistsBuild";
 
 // A compact form of the Topplister lists for sending to the browser (app/topplister/
-// ToplistsView.tsx). The full lists repeat each player's name, club and link in all twelve lists
-// (six, with and without minis), and every "Maxet konto" row repeats the same part names and
+// ToplistsView.tsx). The full lists repeat each player's name, club and link in every list
+// (with and without minis), and every "Maxet konto" row repeats the same part names and
 // maximums. Here each player is sent once and the parts once; unpackLists() rebuilds the lists.
 
 type WirePlayer = { n: string; g?: string; h?: string; c?: string; m?: string };

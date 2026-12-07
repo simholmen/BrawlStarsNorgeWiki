@@ -22,6 +22,11 @@ export type StatsRow = {
   /** Experience (migration 024); null before the first run with it. */
   exp_level?: number | null;
   exp_points?: number | null;
+  /** Longest win streak with one brawler, and which one (migration 042). */
+  best_win_streak?: number | null;
+  best_win_streak_brawler?: string | null;
+  /** Brawlers at prestige 3 or higher, i.e. 3000+ trophies (migration 043). */
+  prestige3_brawlers?: number | null;
   /** What the account owns ("Maxet konto", migration 022); null before the first run with it. */
   brawlers_owned?: number | null;
   owned_levels?: number | null;
@@ -197,7 +202,7 @@ export type BreakdownPart = {
   coins?: { spent: number; max: number };
 };
 
-export type CategoryKey = "wins3v3" | "showdown" | "trophies" | "fame" | "ranked" | "experience" | "maxed";
+export type CategoryKey = "wins3v3" | "showdown" | "trophies" | "prestige3" | "winStreak" | "fame" | "ranked" | "experience" | "maxed";
 
 export type Toplist = { key: CategoryKey; title: string; unit: string; entries: ToplistEntry[] };
 
@@ -208,7 +213,7 @@ export type Toplists = {
   lists: Toplist[];
   /**
    * The same lists with minis: 3v3, Showdown and XP add each mini onto its main account; trophies,
-   * fame, elo and maxed list minis as accounts of their own.
+   * prestige 3, win streak, fame, elo and maxed list minis as accounts of their own.
    */
   listsWithMinis: Toplist[];
   /** Minis with numbers (0: the page hides the checkbox). */
@@ -243,6 +248,11 @@ export function prettyName(s: string | null | undefined): string | null {
     .split(/\s+/)
     .map((w) => (/^[ivx]+$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(" ");
+}
+
+/** "EL PRIMO" -> "El Primo", "8-BIT" -> "8-Bit". */
+export function prettyBrawler(s: string | null | undefined): string | null {
+  return s ? s.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (m) => m.toUpperCase()) : null;
 }
 
 /**
@@ -287,15 +297,17 @@ export function fairRankedElo(elo: number, rank: number | null, tag?: string): n
   return elo >= nextFloor ? floor : elo;
 }
 
-export function buildToplists(input: {
+export type ToplistsInput = {
   stats: StatsRow[];
   people: Array<{ slug: string; name: string; bsid: string | null }>;
   profiles: Array<{ tag: string; name: string }>;
-  extras: ExtraPlayer[];
+  extras: Array<Pick<ExtraPlayer, "tag" | "name" | "active">>;
   tiers: Array<{ value: number; label: string; tier_name: string }>;
   catalogue?: CatalogueRow[];
   minis?: MiniProfile[];
-}): Toplists {
+};
+
+export function buildToplists(input: ToplistsInput): Toplists {
   // Who is on the lists, and under which name (first source wins).
   const accounts = new Map<string, { name: string; href: string | null }>();
   for (const p of input.people) {
@@ -362,7 +374,7 @@ export function buildToplists(input: {
   };
 
   /**
-   * One set of lists. `standalone`: the accounts for trophies, fame, elo and maxed. `summed`: the accounts
+   * One set of lists. `standalone`: the accounts for trophies, prestige 3, win streak, fame, elo and maxed. `summed`: the accounts
    * for 3v3, Showdown and XP, where each also gets the numbers of its minis in `minisOf`.
    */
   function makeLists(
@@ -445,6 +457,18 @@ export function buildToplists(input: {
       title: "Trofeer",
       unit: "trofeer",
       entries: ranked(standalone.map((s) => entry(s, s.trophies ?? 0, null))),
+    },
+    {
+      key: "prestige3",
+      title: "Prestige 3",
+      unit: "brawlere",
+      entries: ranked(standalone.map((s) => entry(s, s.prestige3_brawlers ?? 0, null))),
+    },
+    {
+      key: "winStreak",
+      title: "Lengste win streak",
+      unit: "seire",
+      entries: ranked(standalone.map((s) => entry(s, s.best_win_streak ?? 0, prettyBrawler(s.best_win_streak_brawler)))),
     },
     {
       key: "fame",

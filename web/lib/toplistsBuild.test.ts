@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildToplists, fairRankedElo, levelCoins, maxPoints, ownedPoints, prettyName, type StatsRow } from "./toplistsBuild";
+import { buildToplists, fairRankedElo, levelCoins, maxPoints, ownedPoints, prettyBrawler, prettyName, type StatsRow } from "./toplistsBuild";
 
 function stats(tag: string, over: Partial<StatsRow> = {}): StatsRow {
   return {
@@ -84,6 +84,33 @@ describe("buildToplists", () => {
     });
     const t = withTrophies.lists.find((l) => l.key === "trophies")!.entries;
     expect(t.map((e) => [e.tag, e.value])).toEqual([["#9YRVPPGCC", 120000], ["#2GY22JUR", 90000]]);
+  });
+
+  it("ranks prestige 3 brawlers, leaving out accounts with none", () => {
+    const { lists } = buildToplists({
+      ...base,
+      stats: [
+        stats("#2GY22JUR", { prestige3_brawlers: 1 }),
+        stats("#9YRVPPGCC", { prestige3_brawlers: 6 }),
+        stats("#RRCLPJVP", { prestige3_brawlers: 0 }),
+      ],
+    });
+    const p = lists.find((l) => l.key === "prestige3")!.entries;
+    expect(p.map((e) => [e.tag, e.value])).toEqual([["#9YRVPPGCC", 6], ["#2GY22JUR", 1]]);
+  });
+
+  it("ranks the longest win streak with its brawler, leaving out accounts without one", () => {
+    const withStreaks = buildToplists({
+      ...base,
+      stats: [
+        stats("#2GY22JUR", { best_win_streak: 40, best_win_streak_brawler: "8-BIT" }),
+        stats("#9YRVPPGCC", { best_win_streak: 420, best_win_streak_brawler: "EL PRIMO" }),
+        stats("#RRCLPJVP"),
+      ],
+    });
+    const w = withStreaks.lists.find((l) => l.key === "winStreak")!.entries;
+    expect(w.map((e) => [e.value, e.detail])).toEqual([[420, "El Primo"], [40, "8-Bit"]]);
+    expect(prettyBrawler("MR. P")).toBe("Mr. P");
   });
 
   it("shows fame tier, and ranked rank with an old-system elo lowered", () => {

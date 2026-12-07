@@ -467,8 +467,7 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
 }
 
 .lb-chip-big,
-.lb-target,
-.lb-player {
+.lb-target {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -484,8 +483,7 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
   line-height: 1.1;
 }
 
-.lb-chip-big img,
-.lb-player img {
+.lb-chip-big img {
   border-radius: 10px;
 }
 
@@ -961,6 +959,20 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
 
 .lb-best-table td:last-child {
   font-weight: 800;
+}
+
+/* Gjett brawleren: the players who have played the brawler. */
+.lb-brawler-players th:not(:first-child),
+.lb-brawler-players td:not(:first-child) {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.lb-brawler-players img {
+  margin-right: 8px;
+  border-radius: 8px;
+  vertical-align: middle;
 }
 
 .lb-table tr[data-me] td {

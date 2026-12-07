@@ -142,6 +142,14 @@ export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburg
             >
               Sideoversikt
             </Link>
+            <Link
+              href="/topplister/"
+              onClick={close}
+              className="site-menu-sub"
+              aria-current={pathname === "/topplister/" ? "page" : undefined}
+            >
+              Topplister
+            </Link>
             {/* Static page (served from docs/ by Caddy), so a plain link, not next/link. */}
             <a href="/rankedstats/stats.html">Ranked stats</a>
             {/* Own look (app/lobble/), so a full page load like the ranked page. */}

@@ -16,16 +16,16 @@ Each day has 5 rounds: 2x "best" (Hvem er best?), 2x "closest" (Nærmest), 1x "b
 brawleren), shuffled. JSON shapes (rounds[i] is public, answers[i] is only returned by the
 database once round i is over):
 
-    best     round:  {type, metric: "winrate"|"sets", category: {kind: "brawler"|"map"|"mode",
+    best     round:  {type, metric: "winrate"|"sets", category: {kind: "brawler",
                       key, label, icon}, min_sets, options: [{tag, name}]}
              answer: {ranking: [{tag, name, sets, wins, winrate, href}], subject, category_id}
     closest  round:  {type, stat, label, target, options: [{tag, name}]}
              answer: {k, values: {tag: value}, hrefs: {tag: href}, closest: [{tag, name, value,
                       href}] (top 3), subject}
-    brawler  round:  {type, player: {tag, name, icon}, sets, winrate, max_guesses,
+    brawler  round:  {type, players: [{tag, name, icon, sets, winrate}] x3, max_guesses,
                       options: [{id, name, class}]}
-             answer: {brawler: {id, name, class}, clues: [{kind, label, value}] x4 (mode, map,
-                      class, rarity), href, subject}
+             answer: {brawler: {id, name, class}, clues: [{kind, label, value}] x4 (best mode
+                      and map for the brawler, class, rarity), shown: [tag], brawler_id}
 
 Scoring lives in the database (lobble_guess); closest_score / rank_score below mirror it for the
 generator's own choices and the tests.
@@ -60,11 +60,16 @@ ROUND_TYPES = ["best", "best", "closest", "closest", "brawler"]
 
 BEST_MIN_SETS = 10          # sets in the category to be eligible for Hvem er best?
 BEST_MIN_ELIGIBLE = 5       # categories with fewer eligible players aren't used
-BRAWLER_MIN_SETS = 15       # sets on the brawler for a Gjett brawleren pair
+BRAWLER_MIN_SETS = 15       # sets on the brawler to be shown in Gjett brawleren
+BRAWLER_PLAYERS = 3         # players shown in Gjett brawleren
+BEST_PLACE_PRIOR = 10       # see best_place
 BRAWLER_MAX_GUESSES = 5
-CATEGORY_COOLDOWN_DAYS = 30
+CATEGORY_COOLDOWN_DAYS = 14  # two brawlers a day, out of about 40 with enough players
 SUBJECT_COOLDOWN_DAYS = 7
 BRAWLER_COOLDOWN_DAYS = 30
+PLAYER_COOLDOWN_DAYS = 2    # players shown in Gjett brawleren
+
+HISTORY_DAYS = max(CATEGORY_COOLDOWN_DAYS, SUBJECT_COOLDOWN_DAYS, BRAWLER_COOLDOWN_DAYS)
 
 TAG_RE = re.compile(r"^#[0289PYLQGRJCUV]{3,14}$")
 
@@ -284,44 +289,30 @@ def used_values(puzzles: list, key: str) -> set:
 # ---------------------------------------------------------------- Hvem er best? (pure)
 
 def best_categories(rows: list, players: dict, hrefs: dict, brawler_names: dict) -> list:
-    """Every (kind, key) with at least BEST_MIN_ELIGIBLE players on BEST_MIN_SETS sets.
+    """Every brawler with at least BEST_MIN_ELIGIBLE players on BEST_MIN_SETS sets.
 
-    Returns [{kind, key, label, icon, eligible: [{tag, name, sets, wins, winrate, href}]}].
+    Returns [{kind, key, label, icon, eligible: [{tag, name, sets, wins, winrate, href}]}]. `kind`
+    is always "brawler"; puzzles before 2026-12-08 also have "map" and "mode".
     """
-    agg = {"brawler": defaultdict(lambda: [0, 0]), "map": defaultdict(lambda: [0, 0]), "mode": defaultdict(lambda: [0, 0])}
-    map_modes = defaultdict(lambda: defaultdict(int))
+    agg = defaultdict(lambda: [0, 0])
     for r in rows:
-        tag = r["tag"]
-        if tag not in players:
-            continue
-        for kind, key in (("brawler", r["brawler_id"]), ("map", r["map"]), ("mode", r["mode"])):
-            a = agg[kind][(key, tag)]
+        if r["tag"] in players:
+            a = agg[(r["brawler_id"], r["tag"])]
             a[0] += r["sets"]
             a[1] += r["wins"]
-        map_modes[r["map"]][r["mode"]] += r["sets"]
 
-    by_cat = defaultdict(list)
-    for kind, table in agg.items():
-        for (key, tag), (sets, wins) in table.items():
-            if sets >= BEST_MIN_SETS:
-                by_cat[(kind, key)].append({
-                    "tag": tag, "name": players[tag], "sets": sets, "wins": wins,
-                    "winrate": round(wins / sets, 4), "href": hrefs.get(tag) or ranked_href(tag),
-                })
+    by_brawler = defaultdict(list)
+    for (bid, tag), (sets, wins) in agg.items():
+        if sets >= BEST_MIN_SETS:
+            by_brawler[bid].append({
+                "tag": tag, "name": players[tag], "sets": sets, "wins": wins,
+                "winrate": round(wins / sets, 4), "href": hrefs.get(tag) or ranked_href(tag),
+            })
 
-    out = []
-    for (kind, key), eligible in by_cat.items():
-        if len(eligible) < BEST_MIN_ELIGIBLE:
-            continue
-        if kind == "brawler":
-            label, icon = pretty_brawler(brawler_names.get(key, str(key))), brawler_icon(key)
-        elif kind == "map":
-            modes = map_modes[key]
-            label, icon = key, mode_icon(max(modes, key=modes.get)) if modes else None
-        else:
-            label, icon = pretty_mode(key), mode_icon(key)
-        out.append({"kind": kind, "key": str(key), "label": label, "icon": icon, "eligible": eligible})
-    out.sort(key=lambda c: (c["kind"], c["key"]))
+    out = [{"kind": "brawler", "key": str(bid), "label": pretty_brawler(brawler_names.get(bid, str(bid))),
+            "icon": brawler_icon(bid), "eligible": eligible}
+           for bid, eligible in by_brawler.items() if len(eligible) >= BEST_MIN_ELIGIBLE]
+    out.sort(key=lambda c: c["key"])
     return out
 
 
@@ -343,7 +334,7 @@ def build_best_round(rng, categories, grinders, options, avoid_categories, avoid
                      taken_categories):
     """Pick a category + metric. Win rate most of the time; "most sets" only when its #1 isn't one
     of the overall top-3 grinders. Hard: no category or subject twice in one day. Soft: avoid
-    categories from the last 30 days and subjects from the last 7."""
+    categories from the last 14 days first, then subjects from the last 7."""
     candidates = []
     for c in categories:
         cid = f"{c['kind']}:{c['key']}"
@@ -357,11 +348,12 @@ def build_best_round(rng, categories, grinders, options, avoid_categories, avoid
             if metric == "sets" and subject in grinders:
                 continue
             weight = 3 if metric == "winrate" else 1
-            fresh = cid not in avoid_categories and subject not in avoid_subjects
-            candidates.append((fresh, weight, c, metric, ranking))
+            staleness = 2 * (cid in avoid_categories) + (subject in avoid_subjects)
+            candidates.append((staleness, weight, c, metric, ranking))
     if not candidates:
         return None
-    fresh = [x for x in candidates if x[0]] or candidates
+    least = min(x[0] for x in candidates)
+    fresh = [x for x in candidates if x[0] == least]
     _, _, c, metric, ranking = rng.choices(fresh, weights=[x[1] for x in fresh], k=1)[0]
     rnd = {
         "type": "best",
@@ -436,29 +428,39 @@ def build_closest_round(rng, stat, values, accounts, hrefs, taken_subjects, avoi
 
 # ---------------------------------------------------------------- Gjett brawleren (pure)
 
-def brawler_pairs(rows: list, players: dict) -> dict:
-    """{tag: {brawler_id: {sets, wins, modes: {mode: sets}, maps: {map: sets}, name}}} for pairs
-    with at least BRAWLER_MIN_SETS sets; plus each player's total sets under key None."""
-    per = defaultdict(lambda: defaultdict(lambda: {"sets": 0, "wins": 0, "modes": defaultdict(int),
-                                                   "maps": defaultdict(int), "name": None}))
-    totals = defaultdict(int)
+def brawler_groups(rows: list, players: dict) -> dict:
+    """{brawler_id: {tag: {sets, wins}}}: the players with at least BRAWLER_MIN_SETS sets on it, for
+    brawlers with at least BRAWLER_PLAYERS of them."""
+    per = defaultdict(lambda: defaultdict(lambda: {"sets": 0, "wins": 0}))
     for r in rows:
-        tag = r["tag"]
-        if tag not in players:
-            continue
-        p = per[tag][r["brawler_id"]]
-        p["sets"] += r["sets"]
-        p["wins"] += r["wins"]
-        p["modes"][r["mode"]] += r["sets"]
-        p["maps"][r["map"]] += r["sets"]
-        p["name"] = r.get("brawler_name") or p["name"]
-        totals[tag] += r["sets"]
+        if r["tag"] in players:
+            p = per[r["brawler_id"]][r["tag"]]
+            p["sets"] += r["sets"]
+            p["wins"] += r["wins"]
     out = {}
-    for tag, brawlers in per.items():
-        keep = {b: v for b, v in brawlers.items() if v["sets"] >= BRAWLER_MIN_SETS}
-        if keep:
-            out[tag] = {"brawlers": keep, "total": totals[tag]}
+    for bid, by_tag in per.items():
+        keep = {t: v for t, v in by_tag.items() if v["sets"] >= BRAWLER_MIN_SETS}
+        if len(keep) >= BRAWLER_PLAYERS:
+            out[bid] = keep
     return out
+
+
+def best_place(rows: list, bid, field: str) -> str:
+    """The brawler's best mode or map (`field`): highest win rate over everyone's sets. Each place
+    is weighed with BEST_PLACE_PRIOR sets at the brawler's overall win rate, so one with a few
+    lucky sets doesn't win."""
+    places = defaultdict(lambda: [0, 0])
+    for r in rows:
+        if r["brawler_id"] == bid:
+            places[r[field]][0] += r["sets"]
+            places[r[field]][1] += r["wins"]
+    overall = sum(w for _, w in places.values()) / sum(s for s, _ in places.values())
+
+    def rate(place):
+        sets, wins = places[place]
+        return (wins + BEST_PLACE_PRIOR * overall) / (sets + BEST_PLACE_PRIOR)
+
+    return max(sorted(places), key=rate)
 
 
 def brawler_player_counts(rows: list, players: dict) -> dict:
@@ -480,45 +482,41 @@ def fourth_clue(bid, rarities: dict, player_counts: dict) -> dict:
     return {"kind": "players", "label": "Spilt i ranked av", "value": f"{n} {'spiller' if n == 1 else 'spillere'} her"}
 
 
-def build_brawler_round(rng, pairs, players, hrefs, icons, options, taken_subjects, avoid_subjects,
-                        avoid_brawlers, rarities=None, player_counts=None):
-    """Player first (evenly among everyone with a pair, so the few heavy players aren't in every
-    round), then one of their brawlers."""
-    tags = sorted(t for t in pairs if t not in taken_subjects)
-    if not tags:
+def build_brawler_round(rng, groups, rows, players, icons, options, avoid_players, avoid_brawlers,
+                        brawler_names, rarities=None, player_counts=None):
+    """A brawler, and BRAWLER_PLAYERS of the players who have played it enough (those not shown in
+    the last days first, so the few heavy players aren't in every round)."""
+    ids = sorted(groups)
+    if not ids:
         return None
-    fresh = [t for t in tags if t not in avoid_subjects] or tags
-    tag = rng.choice(fresh)
-    brawlers = pairs[tag]["brawlers"]
-    ids = sorted(brawlers)
-    fresh_ids = [b for b in ids if str(b) not in avoid_brawlers] or ids
-    bid = rng.choice(fresh_ids)
-    p = brawlers[bid]
+    bid = rng.choice([b for b in ids if str(b) not in avoid_brawlers] or ids)
+    group = groups[bid]
+    tags = sorted(group)
+    rng.shuffle(tags)
+    tags.sort(key=lambda t: t in avoid_players)  # stable: keeps the shuffle
+    shown = sorted(tags[:BRAWLER_PLAYERS], key=lambda t: (-group[t]["sets"], t))
 
     opt = next((o for o in options if o["id"] == bid), None)
     if opt is None:  # not in the catalogue (yet): add it so it can be guessed
-        opt = {"id": bid, "name": pretty_brawler(p["name"] or str(bid)), "class": "Unclassified"}
+        opt = {"id": bid, "name": pretty_brawler(brawler_names.get(bid, str(bid))), "class": "Unclassified"}
         options = sorted(options + [opt], key=lambda o: o["name"].lower())
-    top_mode = max(sorted(p["modes"]), key=p["modes"].get)
-    top_map = max(sorted(p["maps"]), key=p["maps"].get)
+    top_mode = best_place(rows, bid, "mode")
     rnd = {
         "type": "brawler",
-        "player": {"tag": tag, "name": players[tag], "icon": profile_icon(icons.get(tag))},
-        "sets": p["sets"],
-        "winrate": round(p["wins"] / p["sets"], 4),
+        "players": [{"tag": t, "name": players[t], "icon": profile_icon(icons.get(t)), "sets": group[t]["sets"],
+                     "winrate": round(group[t]["wins"] / group[t]["sets"], 4)} for t in shown],
         "max_guesses": BRAWLER_MAX_GUESSES,
         "options": options,
     }
     ans = {
         "brawler": {"id": bid, "name": opt["name"], "class": opt["class"], "icon": brawler_icon(bid)},
         "clues": [
-            {"kind": "mode", "label": "Mest spilte mode", "value": pretty_mode(top_mode), "icon": mode_icon(top_mode)},
-            {"kind": "map", "label": "Mest spilte map", "value": top_map},
+            {"kind": "mode", "label": "Beste mode", "value": pretty_mode(top_mode), "icon": mode_icon(top_mode)},
+            {"kind": "map", "label": "Beste map", "value": best_place(rows, bid, "map")},
             {"kind": "class", "label": "Class", "value": opt["class"]},
             fourth_clue(bid, rarities or {}, player_counts or {}),
         ],
-        "href": hrefs.get(tag) or ranked_href(tag),
-        "subject": tag,
+        "shown": shown,
         "brawler_id": str(bid),
     }
     return rnd, ans
@@ -544,14 +542,17 @@ def build_puzzle(day: date, data: dict, history: list, seed: str | None = None) 
     made = {}
 
     # Most constrained first.
-    pairs = brawler_pairs(data["ranked_rows"], ranked)
-    br = build_brawler_round(rng, pairs, ranked, hrefs, data["icons"], data["brawler_options"],
-                             taken_subjects, avoid_subjects, avoid_brawlers, data.get("rarities"),
+    shown_lately = {t for h in recent(history, day, PLAYER_COOLDOWN_DAYS) for a in h.get("answers") or []
+                    for t in a.get("shown") or []}
+    br = build_brawler_round(rng, brawler_groups(data["ranked_rows"], ranked), data["ranked_rows"], ranked,
+                             data["icons"], data["brawler_options"], shown_lately, avoid_brawlers,
+                             data["brawler_names"], data.get("rarities"),
                              brawler_player_counts(data["ranked_rows"], ranked))
     if br is None:
-        raise RuntimeError("Fant ingen spiller/brawler-par for Gjett brawleren")
+        raise RuntimeError("Fant ingen brawler for Gjett brawleren")
     made["brawler"] = [br]
-    taken_subjects.add(br[1]["subject"])
+    # Hvem er best? about the same brawler would show its players and numbers: the answer.
+    taken_categories.add(f"brawler:{br[1]['brawler_id']}")
 
     categories = best_categories(data["ranked_rows"], ranked, hrefs, data["brawler_names"])
     grinders = top_grinders(data["ranked_rows"], ranked)
@@ -613,8 +614,9 @@ def describe(rounds: list, answers: list) -> str:
             top = ", ".join(f"{e['name']} {e['value']}" for e in a["closest"])
             lines.append(f"  {i}. Nærmest {r['target']} {r['label']} (k={a['k']}): {top}")
         else:
-            lines.append(f"  {i}. Gjett brawleren: {r['player']['name']} {r['sets']} sett {r['winrate']:.0%} "
-                         f"-> {a['brawler']['name']} ({a['brawler']['class']})")
+            who = ", ".join(f"{p['name']} {p['sets']} sett {p['winrate']:.0%}" for p in r["players"])
+            hints = ", ".join(c["value"] for c in a["clues"])
+            lines.append(f"  {i}. Gjett brawleren: {who} -> {a['brawler']['name']} ({hints})")
     return "\n".join(lines)
 
 
@@ -681,8 +683,8 @@ def load_data() -> dict:
 
 
 def load_history(before: date) -> tuple:
-    """(puzzles in the 30 days before `before`, the first puzzle's date or None)."""
-    since = before - timedelta(days=CATEGORY_COOLDOWN_DAYS)
+    """(puzzles in the HISTORY_DAYS days before `before`, the first puzzle's date or None)."""
+    since = before - timedelta(days=HISTORY_DAYS)
     history = supa.select("lobble_puzzles", {
         "select": "puzzle_date,answers",
         "puzzle_date": f"gte.{since.isoformat()}",

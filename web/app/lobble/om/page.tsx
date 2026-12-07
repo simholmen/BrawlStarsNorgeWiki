@@ -24,8 +24,8 @@ export default function LobbleAboutPage() {
 
         <h2>Hvem er best?</h2>
         <p>
-          Du får en brawler, et map eller en mode, og skal nevne den spilleren som har best win rate (eller flest
-          sett) der i ranked. Du har 45 sekunder. Bare spillere med minst 10 sett der er med. Poengene avhenger av
+          Du får en brawler, og skal nevne den spilleren som har best win rate (eller flest sett) med den i ranked. Du
+          har 45 sekunder. Bare spillere med minst 10 sett med brawleren er med. Poengene avhenger av
           hvor høyt spilleren din er på lista:
         </p>
         <p className="lb-formula">poeng = 100 × (1 − (plass − 1) / antall)</p>
@@ -34,7 +34,7 @@ export default function LobbleAboutPage() {
           poeng. Like win rate: den med flest sett er foran.
         </p>
         <p>
-          Nevner du en spiller som ikke er på lista (under 10 sett der), kan du prøve igjen med ny klokke, men
+          Nevner du en spiller som ikke er på lista (under 10 sett med brawleren), kan du prøve igjen med ny klokke, men
           makspoengene synker med 20 for hvert bom: 100, 80, 60, 40, 20. Poengene for plassen ganges med det, så nr. 2
           av 5 gir 80 poeng på første forsøk og 64 etter ett bom. Fem bom, og runden er over med 0 poeng.
         </p>
@@ -54,9 +54,10 @@ export default function LobbleAboutPage() {
 
         <h2>Gjett brawleren</h2>
         <p>
-          Du får en spiller, hvor mange sett de har spilt med en brawler i ranked, og hvor mange av dem de vant.
+          Du får tre spillere som har spilt den samme brawleren i ranked, med antall sett og win rate for hver.
           Hvilken brawler er det? Du har fem forsøk og 45 sekunder på hvert. For hvert feil svar får du et nytt
-          hint (mest spilte mode, mest spilte map, class og rarity). Riktig på første forsøk gir 100 poeng, så 80, 60, 40 og 20.
+          hint: brawlerens beste mode og beste map (høyest win rate for alle spillerne samlet, der få sett teller
+          mindre), class og rarity. Riktig på første forsøk gir 100 poeng, så 80, 60, 40 og 20.
         </p>
 
         <h2>Topplista og streak</h2>

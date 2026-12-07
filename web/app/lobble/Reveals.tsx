@@ -16,6 +16,7 @@ import {
   type ClosestResult,
   type RoundView,
 } from "@/lib/lobble";
+import BrawlerPlayers from "./BrawlerPlayers";
 
 // What's shown after a round: the score popping in, the answer counting up, and every player
 // linked to their wiki / ranked / Topplister page.
@@ -183,10 +184,7 @@ function BrawlerReveal({ prompt, r }: { prompt: BrawlerPrompt; r: BrawlerResult 
           <span className="lb-dim">{r.brawler.class}</span>
         </div>
       </div>
-      <p className="lb-recap">
-        {prompt.player.name} har spilt {formatNumber(prompt.sets)} sett med{" "}
-        {r.brawler.name} og vunnet {formatPercent(prompt.winrate)}.
-      </p>
+      <BrawlerPlayers prompt={prompt} />
       {r.guesses.length > 0 && (
         <ul className="lb-guesses">
           {r.guesses.map((g) => (
