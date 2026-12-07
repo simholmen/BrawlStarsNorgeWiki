@@ -14,7 +14,7 @@ export default async function ArchivePage() {
     <>
       <h2>Topplister-arkiv</h2>
       <p>
-        Hvert år 31. januar lagres en kopi av alle <Link href="/topplister/">topplistene</Link>, slik de så ut den
+        Hvert år 31. desember lagres en kopi av alle <Link href="/topplister/">topplistene</Link>, slik de så ut den
         dagen.
       </p>
       {years.length === 0 ? (

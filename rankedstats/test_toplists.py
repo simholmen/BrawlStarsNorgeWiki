@@ -21,7 +21,7 @@ from rankedstats.toplists import (  # noqa: E402
     normalize_tag,
     owned_buffie_kinds,
     prestige3_count,
-    snapshot_due,
+    snapshot_year,
     stats_row,
 )
 
@@ -143,12 +143,13 @@ def test_released_detection():
     assert rows == {"SHELLY": True, "COLT": True, "NEWBIE": False, "LATER": True}, rows
 
 
-def test_snapshot_due():
-    assert not snapshot_due(date(2027, 1, 30))
-    assert snapshot_due(date(2027, 1, 31))
-    assert snapshot_due(date(2027, 2, 7))  # catch-up week
-    assert not snapshot_due(date(2027, 2, 8))
-    assert not snapshot_due(date(2026, 12, 7))
+def test_snapshot_year():
+    assert snapshot_year(date(2026, 12, 7)) is None
+    assert snapshot_year(date(2026, 12, 30)) is None
+    assert snapshot_year(date(2026, 12, 31)) == 2026
+    assert snapshot_year(date(2027, 1, 7)) == 2026  # catch-up week, still the old year
+    assert snapshot_year(date(2027, 1, 8)) is None
+    assert snapshot_year(date(2027, 1, 31)) is None
 
 
 def test_new_tags():
@@ -174,6 +175,6 @@ if __name__ == "__main__":
     test_level_coins()
     test_buffie_detection()
     test_released_detection()
-    test_snapshot_due()
+    test_snapshot_year()
     test_new_tags()
     print("toplists: all assertions passed")

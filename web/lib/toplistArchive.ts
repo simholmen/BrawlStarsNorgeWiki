@@ -7,7 +7,7 @@ import { supabaseEnv } from "./env";
 import { buildToplists, type Toplists, type ToplistsInput } from "./toplistsBuild";
 
 // The yearly archive of Topplister (migration 044): rankedstats/toplists.py saves the rows behind
-// the page every 31 January, and the lists are built from them like on the live page.
+// the page every 31 December, and the lists are built from them like on the live page.
 
 function client() {
   const { url, key } = supabaseEnv();

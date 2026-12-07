@@ -15,8 +15,8 @@ The accounts are the same set the page shows (web/lib/toplists.ts), from three s
     - active ranked profiles (`ranked_profiles`; minis too, for the page's "Ta med minis"),
     - extra accounts editors added on the page (`toplist_players`, active rows).
 
-On 31 January the daily run also saves the year's copy for the archive (/topplister/arkiv/,
-migration 044), see snapshot_due.
+On 31 December the daily run also saves the year's copy for the archive (/topplister/arkiv/,
+migration 044), see snapshot_year.
 
 One account failing (bad tag, API hiccup) is logged and skipped; the run exits non-zero only
 when nothing could be fetched at all.
@@ -244,13 +244,18 @@ def load_tags() -> list:
     return tags
 
 
-def snapshot_due(today: date) -> bool:
-    """31 January, or the week after: if that day's run failed, the next good one takes the copy."""
-    return date(today.year, 1, 31) <= today <= date(today.year, 2, 7)
+def snapshot_year(today: date) -> int | None:
+    """The year to save an archive copy for, or None. 31 December, or the week after: if that day's
+    run failed, the next good one takes the copy, still for the old year."""
+    if (today.month, today.day) == (12, 31):
+        return today.year
+    if today.month == 1 and today.day <= 7:
+        return today.year - 1
+    return None
 
 
 def take_snapshot(year: int) -> bool:
-    """Save this year's archive copy of the toplists. False when the year already has one.
+    """Save the archive copy of the toplists for `year`. False when the year already has one.
 
     The rows are the ones web/lib/toplists.ts reads, with the same filters.
     """
@@ -410,11 +415,12 @@ def main(argv: list) -> int:
             f" (not yet: {', '.join(unreleased) or '-'}), {with_buffies} with buffies"
         )
 
-    if rows and snapshot_due(started.date()):
+    year = snapshot_year(started.date())
+    if rows and year:
         try:
-            if take_snapshot(started.year):
-                print(f"archive: saved the {started.year} snapshot")
-        except Exception as exc:  # tried again on the next daily run, see snapshot_due
+            if take_snapshot(year):
+                print(f"archive: saved the {year} snapshot")
+        except Exception as exc:  # tried again on the next daily run, see snapshot_year
             print(f"WARN: archive snapshot: {exc}")
 
     took = (datetime.now(timezone.utc) - started).total_seconds()

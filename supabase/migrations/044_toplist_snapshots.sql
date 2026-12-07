@@ -1,7 +1,7 @@
 -- supabase/migrations/044_toplist_snapshots.sql
 --
 -- The yearly archive of Topplister (/topplister/arkiv/): one frozen copy per year, taken by the
--- daily rankedstats/toplists.py run on 31 January (or the first good run in the week after).
+-- daily rankedstats/toplists.py run on 31 December (or the first good run in the week after).
 --
 -- `data` holds the rows the page builds its lists from (toplist_stats, names, minis, rank tiers,
 -- brawler catalogue), not the finished lists: the names and numbers stay as they were that day,
