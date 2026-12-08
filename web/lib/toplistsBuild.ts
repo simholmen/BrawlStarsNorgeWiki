@@ -18,6 +18,10 @@ export type StatsRow = {
   fame_tier_name: string | null;
   highest_ranked_elo: number | null;
   highest_ranked_rank: number | null;
+  /** Highest current elo seen on the account (migration 048); missing in older archive copies. */
+  peak_ranked_elo?: number | null;
+  /** The all-time elo that was too high for the rank, if any (migration 048). */
+  old_system_elo?: number | null;
   fetched_at: string;
   /** Experience (migration 024); null before the first run with it. */
   exp_level?: number | null;
@@ -281,8 +285,8 @@ const RANK_FLOOR: Record<number, number> = {
 };
 
 /**
- * Manual corrections, by tag: the elo to show instead of the rule below, for accounts where an
- * editor knows the real number. Still shown as "justert fra" the profile's elo.
+ * Manual corrections, by tag: the elo an adjusted account starts from, where an editor knows the real
+ * number (higher than the start of the rank). Still shown as "justert fra" the profile's elo.
  */
 export const ELO_OVERRIDES: Record<string, number> = {
   "#92GC0C9Q": 10083, // Daniel: profile shows 11 642 at Masters II
@@ -292,14 +296,21 @@ export const ELO_OVERRIDES: Record<string, number> = {
  * Highest all-time ranked elo, made comparable across the old and new ranked systems. Some
  * accounts carry an all-time elo from the old system that is higher than their all-time rank
  * allows (e.g. 9816 elo but only Masters I). For Diamond I to Masters III: when the elo reaches
- * the start of the next rank up, it's set to the start of the rank they actually reached.
+ * the start of the next rank up, it's set to the start of the rank they actually reached, or to
+ * `peak`, the highest current elo we have seen on the account, when that's higher. `oldElo` is an
+ * elo already found too high: it stays adjusted at higher ranks too, until the profile shows another.
  */
-export function fairRankedElo(elo: number, rank: number | null, tag?: string): number {
-  if (tag && tag in ELO_OVERRIDES) return ELO_OVERRIDES[tag];
-  if (rank === null || rank < 10 || rank > 21) return elo;
-  const floor = RANK_FLOOR[rank];
-  const nextFloor = RANK_FLOOR[rank + 1];
-  return elo >= nextFloor ? floor : elo;
+export function fairRankedElo(
+  elo: number,
+  rank: number | null,
+  tag?: string,
+  peak?: number | null,
+  oldElo?: number | null,
+): number {
+  if (rank === null || rank < 10 || rank > 22) return elo;
+  const tooHigh = rank < 22 && elo >= RANK_FLOOR[rank + 1];
+  if (!tooHigh && elo !== oldElo) return elo;
+  return Math.max(RANK_FLOOR[rank], peak ?? 0, (tag && ELO_OVERRIDES[tag]) || 0);
 }
 
 export type ToplistsInput = {
@@ -454,7 +465,7 @@ export function buildToplists(input: ToplistsInput): Toplists {
         standalone.map((s) => {
           const tier = s.highest_ranked_rank ? tierByValue.get(s.highest_ranked_rank) : undefined;
           const raw = s.highest_ranked_elo ?? 0;
-          const elo = fairRankedElo(raw, s.highest_ranked_rank, s.tag);
+          const elo = fairRankedElo(raw, s.highest_ranked_rank, s.tag, s.peak_ranked_elo, s.old_system_elo);
           // Say so when the number was lowered, with what the profile shows.
           const detail = elo !== raw ? `${tier?.label ?? ""} · justert fra ${formatNumber(raw)}`.trim() : (tier?.label ?? null);
           return entry(s, elo, detail, tier?.tier_name.toLowerCase() ?? null);

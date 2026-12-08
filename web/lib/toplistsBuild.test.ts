@@ -189,6 +189,24 @@ describe("fairRankedElo", () => {
     expect(fairRankedElo(4000, 11)).toBe(3500); // Diamond II
   });
 
+  it("uses the highest elo seen when that's above the adjusted one, only for adjusted accounts", () => {
+    expect(fairRankedElo(9816, 19, "#2GY22JUR", 9034)).toBe(9034);
+    expect(fairRankedElo(9816, 19, "#2GY22JUR", 7516)).toBe(8250);
+    expect(fairRankedElo(9816, 19, "#2GY22JUR", null)).toBe(8250);
+    expect(fairRankedElo(11642, 20, "#92GC0C9Q", 10100)).toBe(10100);
+    expect(fairRankedElo(11642, 20, "#92GC0C9Q", 9000)).toBe(10083);
+    expect(fairRankedElo(9100, 19, "#2GY22JUR", 8400)).toBe(9100);
+  });
+
+  it("keeps an old-system elo adjusted at higher ranks, until a new all-time elo is reached", () => {
+    expect(fairRankedElo(9816, 20, "#2GY22JUR", 9300, 9816)).toBe(9300); // reached Masters II
+    expect(fairRankedElo(9816, 20, "#2GY22JUR", 9100, 9816)).toBe(9250); // peak missed: start of the rank
+    expect(fairRankedElo(9900, 20, "#2GY22JUR", 9850, 9816)).toBe(9900); // beat the old one
+    expect(fairRankedElo(11642, 21, "#92GC0C9Q", 850, 11642)).toBe(10250);
+    expect(fairRankedElo(11700, 22, "#92GC0C9Q", 11600, 11642)).toBe(11700);
+    expect(fairRankedElo(11642, 22, "#92GC0C9Q", 11300, 11642)).toBe(11300);
+  });
+
   it("keeps elos that fit the rank, Pro, and ranks below Diamond", () => {
     expect(fairRankedElo(9249, 19)).toBe(9249);
     expect(fairRankedElo(10249, 20)).toBe(10249);
