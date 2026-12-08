@@ -10,7 +10,8 @@ Dette er et fritidsprosjekt for å samle og vise statistikk, historie og profile
 
 - **Wikien** er en Next.js-app (`web/`). Person- og klubbsider ligger i Supabase-databasen og redigeres på
   siden av godkjente redaktører (logg inn med Discord og be om tilgang under «Min konto»).
-- **Ranked Stats** (`docs/rankedstats/`) er en statisk side som leser rett fra Supabase.
+- **Ranked Stats** (`docs/rankedstats/`) er en statisk side som leser `data.json` og `older.json`.
+  `rankedstats/page_data.py` lager dem fra Supabase hver halvtime (filene er ikke i git).
 - **Topplister** (`/topplister/`) henter profilene til alle spillerne én gang om dagen.
 - Alt kjører på en droplet: Caddy serverer de statiske filene i `docs/` og sender resten til Next.js,
   og cron kjører Python-skriptene i `rankedstats/`.
@@ -20,7 +21,7 @@ Dette er et fritidsprosjekt for å samle og vise statistikk, historie og profile
 - **web/** – Next.js-appen (wikien, innlogging, redigering, topplister).
 - **supabase/** – Databasemigreringer og SQL-tester.
 - **rankedstats/** – Python-skript som henter data fra Brawl Stars API til Supabase:
-  `ingest.py` (ranked-kamper, hver halvtime) og `toplists.py` (topplistene, daglig).
+  `ingest.py` (ranked-kamper, hver halvtime), `page_data.py` (dataene til Ranked Stats-siden) og `toplists.py` (topplistene, daglig).
 - **docs/** – Statiske filer: forsiden (`index.html`), bilder, Ranked Stats-siden, og de håndskrevne
   wikisidene i `wiki/` og `diverse/` (med data i `_data/`), som Next.js-appen leser.
 - **tournamentfetching/** – Skript som oppdaterer turneringsstatistikken i `docs/_data/`.

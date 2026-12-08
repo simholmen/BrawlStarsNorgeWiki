@@ -39,3 +39,9 @@ deploy/.auto_pull.lock
 
 # API debug dumps, rewritten by ingest every run
 rankedstats/fetchresult/
+
+# Ranked Stats page data, built by rankedstats/page_data.py
+docs/rankedstats/data.json
+docs/rankedstats/older.json
+docs/rankedstats/*.tmp
+rankedstats/cache/

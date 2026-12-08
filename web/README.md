@@ -8,6 +8,7 @@ Plan: `notes/claude-specs/plans/wiki-phase1-readonly.md` (local notes, not in gi
 cp .env.example .env.local   # fill in SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY
 npm install
 npm run dev                  # http://localhost:3000 — /images, /rankedstats, /script.js come from ../docs
+python3 ../rankedstats/page_data.py   # data for /rankedstats/stats.html (first run ~2 min)
 npm test                     # renderer unit tests
 npm run build
 ```

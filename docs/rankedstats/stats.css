@@ -1,2355 +1,187 @@
-/*
-  rankedstats/stats.css — styles for the standalone local ranked-stats viewer
-  (rankedstats/stats.html).
-
-  This file is loaded via a relative `href="stats.css"` link in stats.html's <head>, so opening
-  stats.html directly from disk as a `file://` URL still resolves it correctly with no server
-  required.
-
-  This file is NOT part of the Jekyll build under docs/ — it is not compiled, not included by
-  docs/style.css, and has no Jekyll front matter.
-
-  Theme: dark "Ranked gold" palette (navy background, gold accent), matching
-  the design mockup rankedstats/newdesign/Ranked Stats.dc.html variant 3a (removed; see git history). Token values are documented in
-  notes/claude-specs/research/rankedstats-redesign-context.md ("Design Spec" section) and
-  notes/claude-specs/notepads/rankedstats-redesign/learnings.md.
-*/
-  :root {
-    /* --- Page / panel tokens --- */
-    --bg: #070b14;
-    --bg-sidebar: #0c1220;
-    --panel: #121a2e;
-    --panel-border: #24304f;
-    --input-border: #2c3854;
-    --divider: #1d2740;
-    --placeholder-swatch: #233054;
-
-    /* --- Text tokens --- */
-    --text-primary: #eef1f8;
-    --text-secondary: #a7b1cb;
-    --text-muted-1: #8f9ab6;
-    --text-muted-2: #7d88a6;
-    --text-muted-3: #66708c;
-    --text-muted-4: #4d5876;
-
-    /* --- Accent --- */
-    --accent-gold: #ffd23d;
-
-    /* --- Semantic win / loss / draw tokens --- */
-    --win: #5fd39a;
-    --loss: #ff7d84;
-    --draw: #9aa5c0;
-    --chip-bg-win: #14301f;
-    --chip-bg-loss: #331416;
-    --chip-bg-neutral: #1d2740;
-    --badge-thin-bg: #3c2f10;
-    --badge-thin-fg: var(--accent-gold);
-    --badge-roster-bg: var(--accent-gold);
-    --badge-roster-fg: var(--bg);
-
-    /* --- Tier colours --- */
-    --tier-bronze: #c07d47;
-    --tier-silver: #adb6c2;
-    --tier-gold: #e8b427;
-    --tier-diamond: #5ed0ef;
-    --tier-mythic: #c05ae0;
-    --tier-legendary: #ff6b74;
-    --tier-masters: var(--accent-gold);
-    --tier-pro: #f4f6fb;
-    --tier-default: var(--text-muted-1);
-
-    /* --- Table header-strip tints --- */
-    --tint-map: #1d2b52;
-    --tint-brawler: #3c2f10;
-    --tint-mates: #16342c;
-    --tint-recent: #2a2140;
-
-    /* --- Radius scale --- */
-    --radius-xs: 4px;
-    --radius-sm: 6px;
-    --radius-ms: 7px;
-    --radius-md: 8px;
-    --radius-lg: 9px;
-    --radius-xl: 11px;
-    --radius-2xl: 12px;
-    --radius-3xl: 16px;
-
-    /* --- Spacing scale --- */
-    --space-xs: 4px;
-    --space-sm: 8px;
-    --space-md: 12px;
-    --space-lg: 16px;
-    --space-xl: 20px;
-    --space-2xl: 24px;
-    --space-3xl: 32px;
-  }
-
-  * {
-    box-sizing: border-box;
-  }
-
-  html {
-    /* Belt-and-suspenders against any element (fixed-width grid, long unbroken string, etc.)
-       forcing the page itself to scroll sideways — real fixes for the known offenders live at
-       their own rules/media queries above, this just guarantees no leftover case slips through. */
-    overflow-x: hidden;
-  }
-
-  body {
-    font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    margin: 0;
-    padding: 0;
-    max-width: 100%;
-    overflow-x: hidden;
-    color: var(--text-primary);
-    background: var(--bg);
-    position: relative; /* Task 14's `.modal-overlay` ended up `position: fixed` (viewport-relative,
-    simpler than anchoring against this), so this rule is no longer load-bearing for the modal —
-    left in place since removing it is outside this task's scope and it is otherwise harmless. */
-  }
-
-  h1 {
-    margin: 0 0 4px 0;
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 1.6em;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: var(--text-primary);
-  }
-
-  h2 {
-    margin: 0 0 8px 0;
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 1.2em;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: var(--text-primary);
-  }
-
-  .subtitle {
-    color: var(--text-secondary);
-    margin: 0 0 20px 0;
-    font-size: 0.9em;
-  }
-
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 20px;
-    margin-bottom: 24px;
-    padding: 12px 16px;
-    border: 1px solid var(--panel-border);
-    border-radius: var(--radius-sm);
-    background: var(--panel);
-  }
-
-  .control-group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-
-  .control-group label {
-    font-size: 0.8em;
-    color: var(--text-secondary);
-  }
-
-  select, input[type="number"], input[type="date"] {
-    padding: 6px 8px;
-    font-size: 0.95em;
-    border: 1px solid var(--input-border);
-    border-radius: var(--radius-xs);
-    background: var(--bg-sidebar);
-    color: var(--text-primary);
-  }
-
-  select {
-    width: 100%;
-  }
-
-  input[type="number"] {
-    width: 80px;
-  }
-
-  /* Safari/Chrome paint the built-in calendar-icon button using the ui-element's own default
-     (near-black) fill, which is unreadable against this page's dark input background — invert it
-     so it reads as a light icon like everything else in the sidebar. */
-  input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(1);
-  }
-
-  /* ==========================================================================================
-     Sidebar filters — mode chips, period chips, min-sets slider. Built/rebuilt by
-     `renderModeChips`/`renderPeriodChips`/the min-sets slider handler in stats.html. `.chip`'s
-     active/inactive state is a plain class toggle (no inline styles), matching the mockup's
-     confirmed gold-accent-on-select treatment.
-     ========================================================================================== */
-  .control-group-title {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-    color: var(--text-muted-2);
-  }
-
-  .chip-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-
-  .chip {
-    cursor: pointer;
-    user-select: none;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 6px 10px;
-    border-radius: var(--radius-md);
-    background: var(--bg-sidebar);
-    color: var(--text-secondary);
-    border: 1px solid var(--input-border);
-  }
-
-  .chip.active {
-    background: rgba(255, 210, 61, 0.08);
-    border-color: var(--accent-gold);
-    color: var(--accent-gold);
-  }
-
-  /* "Fra"/"Til" date inputs shown under the period chips once "Custom" is active (built by
-     buildCustomPeriodRow, stats-sidebar-filters.js) — appended as a child of #period-chips
-     (a .chip-row) alongside the chips themselves, so flex-basis: 100% is what forces it onto its
-     own line below them instead of competing for space in the wrapping chip row. */
-  .custom-period-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    flex: 1 1 100%;
-  }
-
-  .custom-period-field {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-muted-2);
-  }
-
-  .custom-period-field input[type="date"] {
-    width: 100%;
-  }
-
-  .min-sets-row {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-  }
-
-  .min-sets-row input[type="range"] {
-    flex: 1;
-    accent-color: var(--accent-gold);
-  }
-
-  #min-sample-value {
-    width: 24px;
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--accent-gold);
-    text-align: right;
-  }
-
-  .min-sets-hint {
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--text-muted-3);
-  }
-
-  /* ==========================================================================================
-     Brawler class filter tree — built/rebuilt by `renderBrawlerTree` in stats.html. `.tree-class`
-     rows are collapsible groups (chevron toggles `STATE.expandedClasses`, the rest of the row
-     toggles `STATE.filter`); `.tree-brawler-row` are the indented per-brawler children shown when
-     a class is expanded. Active-state colour/background reuses the exact same gold-accent tokens
-     `.chip.active` already established, so selection reads consistently across the sidebar.
-     ========================================================================================== */
-  .tree-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-  }
-
-  .tree-clear {
-    cursor: pointer;
-    user-select: none;
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--accent-gold);
-  }
-
-  .tree-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .tree-class {
-    flex-shrink: 0;
-    border: 1px solid var(--panel-border);
-    border-radius: var(--radius-lg);
-    background: var(--panel);
-    overflow: hidden;
-  }
-
-  .tree-class.active {
-    border-color: var(--accent-gold);
-    background: rgba(255, 210, 61, 0.08);
-  }
-
-  .tree-class-header {
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 9px;
-  }
-
-  .tree-chevron {
-    cursor: pointer;
-    flex: none;
-    width: 16px;
-    text-align: center;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--text-muted-1);
-  }
-
-  .tree-class-main {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .tree-class-name {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text-secondary);
-  }
-
-  .tree-class.active .tree-class-name {
-    color: var(--accent-gold);
-  }
-
-  .tree-class-meta {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    margin-top: 4px;
-  }
-
-  .tree-bar-track {
-    flex: 1;
-    height: 5px;
-    border-radius: 3px;
-    background: var(--divider);
-    overflow: hidden;
-  }
-
-  .tree-bar-fill {
-    height: 100%;
-  }
-
-  .tree-wr {
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text-muted-1);
-  }
-
-  .tree-sets {
-    font-size: 10px;
-    font-weight: 500;
-    color: var(--text-muted-3);
-  }
-
-  .tree-children {
-    border-top: 1px solid var(--divider);
-  }
-
-  .tree-brawler-row {
-    cursor: pointer;
-    display: grid;
-    grid-template-columns: 1fr 34px 34px;
-    gap: 6px;
-    align-items: center;
-    padding: 6px 9px 6px 33px;
-  }
-
-  .tree-brawler-row.active {
-    background: rgba(255, 210, 61, 0.08);
-  }
-
-  .tree-brawler-name {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--text-secondary);
-  }
-
-  .tree-brawler-row.active .tree-brawler-name {
-    color: var(--accent-gold);
-  }
-
-  .tree-brawler-sets {
-    font-size: 10px;
-    font-weight: 500;
-    color: var(--text-muted-3);
-    text-align: right;
-  }
-
-  .tree-brawler-wr {
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-muted-1);
-    text-align: right;
-  }
-
-  /* Rank-tier filter tree — built/rebuilt by `renderRankTree` in stats.html. Flat rows (no
-     class-style grouping/chevron), same visual weight as `.tree-brawler-row` above, with a
-     leading rank-sticker icon in place of the brawler tree's indentation. */
-  .tree-rank-row {
-    flex-shrink: 0;
-    cursor: pointer;
-    display: grid;
-    grid-template-columns: 18px 1fr 34px 34px;
-    gap: 6px;
-    align-items: center;
-    padding: 6px 9px;
-    border: 1px solid var(--panel-border);
-    border-radius: var(--radius-lg);
-    background: var(--panel);
-  }
-
-  .tree-rank-row.active {
-    border-color: var(--accent-gold);
-    background: rgba(255, 210, 61, 0.08);
-  }
-
-  .tree-rank-icon {
-    width: 18px;
-    height: 18px;
-    object-fit: contain;
-  }
-
-  .tree-rank-name {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--text-secondary);
-  }
-
-  .tree-rank-row.active .tree-rank-name {
-    color: var(--accent-gold);
-  }
-
-  .tree-rank-sets {
-    font-size: 10px;
-    font-weight: 500;
-    color: var(--text-muted-3);
-    text-align: right;
-  }
-
-  .tree-rank-wr {
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-muted-1);
-    text-align: right;
-  }
-
-  section.stats-section {
-    margin-bottom: 32px;
-    padding: 16px;
-    border: 1px solid var(--panel-border);
-    border-radius: var(--radius-sm);
-    background: var(--panel);
-  }
-
-  /* Task 10: `#map-section`/`#brawler-section`/`#teammate-section` now each wrap their content
-     in a Task 9 `.panel` (own border/radius/background/margin) — without this override the outer
-     `.stats-section` box's own border/padding/background would double up around it. Scoped via
-     `:has()` so `#recent-section` (still a bare `.stats-section` until Task 14 wraps it too) keeps
-     its original look. */
-  section.stats-section:has(> .panel) {
-    margin-bottom: 0;
-    padding: 0;
-    border: none;
-    background: none;
-  }
-
-  table {
-    border-collapse: collapse;
-    width: 100%;
-    font-size: 0.92em;
-    color: var(--text-primary);
-  }
-
-  table th, table td {
-    border: 1px solid var(--divider);
-    padding: 6px 10px;
-    text-align: left;
-  }
-
-  table th {
-    background: var(--panel);
-    color: var(--text-secondary);
-    font-weight: 600;
-    cursor: pointer;
-    user-select: none;
-    white-space: nowrap;
-  }
-
-  table th:hover {
-    background: var(--input-border);
-  }
-
-  table th[data-order]::after {
-    content: " \25B4";
-  }
-
-  table th[data-order="desc"]::after {
-    content: " \25BE";
-  }
-
-  tr.filtered-out {
-    display: none;
-  }
-
-  /* ==========================================================================================
-     "Load more" pagination button — appended below a table by renderTeammateTable in
-     stats.html's SECTION 4 block. Reuses the sidebar `.chip` gold-accent-on-hover treatment so
-     it reads as part of the same control language, but sits full-width under the table.
-     ========================================================================================== */
-  .load-more-button {
-    display: block;
-    width: 100%;
-    margin-top: var(--space-md);
-    cursor: pointer;
-    font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding: 9px;
-    border-radius: var(--radius-md);
-    background: var(--bg-sidebar);
-    color: var(--text-secondary);
-    border: 1px solid var(--input-border);
-  }
-
-  .load-more-button:hover {
-    background: rgba(255, 210, 61, 0.08);
-    border-color: var(--accent-gold);
-    color: var(--accent-gold);
-  }
-
-  .load-more-button:disabled {
-    opacity: 0.4;
-    cursor: default;
-    pointer-events: none;
-  }
-
-  /* ==========================================================================================
-     Leaderboard pagination row — appended below the leaderboard table by
-     buildLeaderboardPagination in stats.html. Buttons reuse .load-more-button's visual treatment
-     but sit side-by-side with a page-info label between them instead of stacking full-width.
-     ========================================================================================== */
-  .leaderboard-pagination {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-    margin-top: var(--space-md);
-  }
-
-  .leaderboard-pagination .load-more-button {
-    width: auto;
-    flex: 0 0 auto;
-    margin-top: 0;
-  }
-
-  .leaderboard-page-info {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--text-muted-2);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  /* --- Leaderboard rows (and tracked "Liste" teammate rows) are clickable: clicking a player is
-     equivalent to selecting them in the sidebar (see selectPlayer() in stats.html). --- */
-  #leaderboard-table tbody tr.leaderboard-row,
-  #teammate-table tbody tr.leaderboard-row {
-    cursor: pointer;
-    transition: background-color 0.12s ease, box-shadow 0.12s ease;
-  }
-
-  #leaderboard-table tbody tr.leaderboard-row td,
-  #teammate-table tbody tr.leaderboard-row td {
-    cursor: pointer;
-  }
-
-  #leaderboard-table tbody tr.leaderboard-row:hover,
-  #teammate-table tbody tr.leaderboard-row:hover {
-    background: rgba(255, 210, 61, 0.16);
-    box-shadow: inset 3px 0 0 var(--accent-gold);
-  }
-
-  /* ==========================================================================================
-     Table row anatomy — shared by the map/brawler/teammate tables' first column, built by
-     `buildRowIconCell` in stats.html's TABLE ROW HELPERS section. `.table-row-cell` is the
-     flex row (placeholder + text stack); `.table-row-label-line` holds the name plus any
-     `.badge-thin`/`.badge-tracked` badges; `.table-row-sublabel` (map rows only, shows the mode)
-     sits underneath, inside the same text stack.
-     ========================================================================================== */
-  .table-row-cell {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-  }
-
-  .table-icon-placeholder {
-    width: 32px;
-    height: 32px;
-    flex: none;
-    border-radius: var(--radius-sm);
-    background: var(--placeholder-swatch);
-  }
-
-  .table-row-icon {
-    width: 32px;
-    height: 32px;
-    flex: none;
-    object-fit: cover;
-    display: block;
-  }
-
-  .table-row-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .table-row-label-line {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .table-row-label {
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 17px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--text-primary);
-    overflow-wrap: anywhere;
-  }
-
-  .table-row-sublabel {
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--text-muted-2);
-  }
-
-  /* ==========================================================================================
-     Winrate bar cell — shared by the map/brawler/teammate tables' final column, built by
-     `buildWinrateCell` in stats.html's TABLE ROW HELPERS section. `.winrate-bar-fill`'s width
-     and `.winrate-bar-text`'s colour are both set inline per-instance via `winrateTone()`, so
-     neither rule below sets a colour of its own. `.winrate-bar-text` is a real sibling text node
-     next to the bar (never inside it) so `sortTableByColumn`'s `cell.textContent` read still sees
-     only the "NN.N%" string.
-     ========================================================================================== */
-  .winrate-bar-track {
-    height: 12px;
-    border-radius: 6px;
-    background: var(--divider);
-    overflow: hidden;
-    margin-bottom: 3px;
-  }
-
-  .winrate-bar-fill {
-    height: 100%;
-  }
-
-  .winrate-bar-text {
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 21px;
-    font-weight: 700;
-    line-height: 1;
-  }
-
-  /* By Map table rows get this class (set in JS by renderMapTable). Covers both #map-table
-     (per-player — opens the map-preview modal for that row's map) and #global-map-table (Felles/
-     Statistikk, all players — toggles the inline breakdown row below instead, see
-     buildMapRow/toggleExpandRow, stats-tables.js). #global-brawler-table (buildGlobalBrawlerRow,
-     same file) reuses this exact same clickable-row treatment for its own toggle-a-matchup-
-     breakdown rows. `table th`'s own cursor:pointer (for sorting) is unaffected, this only
-     targets the data rows. */
-  #map-table tbody tr.clickable-row,
-  #global-map-table tbody tr.clickable-row,
-  #global-brawler-table tbody tr.clickable-row {
-    cursor: pointer;
-  }
-
-  #map-table tbody tr.clickable-row td,
-  #global-map-table tbody tr.clickable-row td,
-  #global-brawler-table tbody tr.clickable-row td {
-    cursor: pointer;
-  }
-
-  #map-table tbody tr.clickable-row:hover,
-  #global-map-table tbody tr.clickable-row:hover,
-  #global-brawler-table tbody tr.clickable-row:hover {
-    background: var(--panel-border);
-  }
-
-  #map-table tbody tr.clickable-row:focus-visible,
-  #global-map-table tbody tr.clickable-row:focus-visible,
-  #global-brawler-table tbody tr.clickable-row:focus-visible {
-    outline: 2px solid var(--accent-gold);
-    outline-offset: -2px;
-  }
-
-  /* ==========================================================================================
-     Inline expand rows (Felles/Statistikk global map + brawler tables) — buildMapExpandRow/
-     buildBrawlerExpandRow/toggleExpandRow (stats-tables.js) insert/remove a single
-     <tr class="expand-row"> directly below the clicked row; only one stays open at a time (across
-     either table, though in practice only one of the two tables' rows is ever open since opening
-     one always closes whatever else was open in ITS OWN table — see toggleExpandRow's own
-     comment). The opener row itself gets .expand-open for a persistent "this one's open"
-     highlight (a plain :hover isn't enough once the pointer moves down into the expanded
-     content). .expand-image is a map screenshot, shown only on the Map table's rows —
-     buildBrawlerExpandRow (stats-tables.js) passes no image at all, so .expand-table-wrap's own
-     `flex: 1 1 auto` just fills the row on its own there.
-     ========================================================================================== */
-  #global-map-table tbody tr.expand-open,
-  #global-brawler-table tbody tr.expand-open {
-    background: rgba(255, 210, 61, 0.1);
-    box-shadow: inset 3px 0 0 var(--accent-gold);
-  }
-
-  #global-map-table tbody tr.expand-row:hover,
-  #global-brawler-table tbody tr.expand-row:hover {
-    background: none;
-  }
-
-  #global-map-table tbody tr.expand-row > td,
-  #global-brawler-table tbody tr.expand-row > td {
-    padding: 16px;
-    background: var(--bg-sidebar);
-    cursor: default;
-  }
-
-  .expand-content {
-    display: flex;
-    gap: 20px;
-    align-items: flex-start;
-  }
-
-  .expand-table-wrap {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .expand-table {
-    font-size: 0.92em;
-  }
-
-  /* Trend (6th of 7 columns: Brawler/Sett/Seire/Tap/Uavgjort/Trend/Winrate — same order
-     brawlerTableColumns(), stats-tables.js, always builds) is dropped from every expand table at
-     every viewport width, not just on mobile — with a whole nested table already inside the row,
-     a sparkline column that's frequently empty anyway (renderSparkline needs 3+ chronological sets
-     to draw one) isn't worth the space here the way it is in the full-size tables. */
-  .expand-table th:nth-child(6),
-  .expand-table td:nth-child(6) {
-    display: none;
-  }
-
-  .expand-image {
-    width: 160px;
-    height: 210px;
-    flex: none;
-    border-radius: var(--radius-lg);
-    background-color: var(--placeholder-swatch);
-    background-size: cover;
-    background-position: center;
-  }
-
-  /* ==========================================================================================
-     Trend sparkline (Task 15) — the map/brawler/teammate tables' Trend column, built by
-     `renderSparkline` in stats.html. A row with fewer than 3 of its own chronological sets
-     renders no <svg> at all, leaving the <td> empty (no rule needed for that case).
-     ========================================================================================== */
-  .sparkline-svg {
-    display: block;
-    width: 92px;
-    height: 26px;
-  }
-
-  /* ==========================================================================================
-     Skeleton loaders — shimmering placeholders shown by renderSkeletonTable/
-     renderSkeletonRecentList/renderSkeletonLines (stats.html) in place of setStatus(...,
-     "loading", ...) while a section's data is in flight. They reuse the SAME row markup the real
-     content renders into (buildRowIconCell's icon+text anatomy via `.table-icon-placeholder`/
-     `.table-row-text`, `.recent-row`'s grid via `.recent-map-placeholder`/etc.) so nothing
-     reflows once real rows replace them — `.skeleton-shimmer` only overrides those elements'
-     static `background`, and only needs to be declared after them below to win the cascade at
-     equal specificity. `.skeleton-bar` is the one genuinely new element: a filler line for text
-     that has no "placeholder" box of its own in the real markup.
-     ========================================================================================== */
-  @keyframes skeleton-shimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
-  }
-
-  .skeleton-shimmer {
-    background: linear-gradient(90deg, var(--divider) 25%, var(--panel-border) 50%, var(--divider) 75%);
-    background-size: 200% 100%;
-    animation: skeleton-shimmer 1.4s ease-in-out infinite;
-  }
-
-  .skeleton-bar {
-    display: block;
-    height: 13px;
-    border-radius: var(--radius-xs);
-  }
-
-  .skeleton-bar--label {
-    height: 15px;
-  }
-
-  .skeleton-w-45 { width: 45%; }
-  .skeleton-w-60 { width: 60%; }
-  .skeleton-w-75 { width: 75%; }
-  .skeleton-w-85 { width: 85%; }
-
-  .skeleton-table tbody tr:hover {
-    background: none;
-  }
-
-  /* Mode chip placeholder (renderFilterSkeletons, stats-sidebar-filters.js): same box as a chip. */
-  .chip.chip-skeleton {
-    display: inline-block;
-    border-color: transparent;
-  }
-
-  /* Filters drawn before the data has loaded aren't clickable yet. */
-  .filters-loading #period-chips,
-  .filters-loading #mode-chips,
-  .filters-loading .tree-list {
-    pointer-events: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .skeleton-shimmer {
-      animation: none;
-    }
-  }
-
-  .status {
-    margin: 4px 0;
-    font-style: italic;
-  }
-
-  .status.loading {
-    color: var(--text-secondary);
-  }
-
-  .status.error {
-    color: var(--loss);
-    font-style: normal;
-    font-weight: 600;
-  }
-
-  .status.empty {
-    color: var(--text-muted-2);
-  }
-
-  /* Task 10: `.badge-tracked` (the ROSTER pill) was misbound to the THIN badge's tokens
-     (`--badge-thin-bg`/`--badge-thin-fg`) — Task 2 already defines a dedicated
-     `--badge-roster-bg`/`--badge-roster-fg` pair (solid gold pill, dark text) for exactly this
-     badge, but it sat unused until now. Repointed to those, giving ROSTER its own distinct
-     gold-on-dark look instead of visually doubling up with THIN. */
-  .badge-tracked {
-    display: inline-block;
-    padding: 1px 6px;
-    margin-left: 6px;
-    border-radius: var(--radius-lg);
-    background: var(--badge-roster-bg);
-    color: var(--badge-roster-fg);
-    font-size: 0.75em;
-    font-weight: 600;
-  }
-
-  /* Leaderboard-only: the player's current rank-tier sticker, appended via `extraBadgeEls`
-     into `.table-row-label-line` next to the player name — same slot `.badge-thin`/
-     `.badge-tracked` use, just an icon instead of a text pill. */
-  .leaderboard-rank-icon {
-    width: 16px;
-    height: 16px;
-    flex: none;
-    object-fit: contain;
-  }
-
-  .badge-thin {
-    display: inline-block;
-    padding: 1px 6px;
-    margin-left: 6px;
-    border-radius: var(--radius-lg);
-    background: var(--badge-thin-bg);
-    color: var(--badge-thin-fg);
-    font-size: 0.75em;
-    font-weight: 600;
-  }
-
-  .rank-badge {
-    display: inline-block;
-    padding: 1px 6px;
-    margin-left: 6px;
-    border-radius: var(--radius-lg);
-    background: var(--tier-default);
-    color: var(--bg);
-    font-size: 0.6em;
-    font-weight: 600;
-    vertical-align: middle;
-  }
-
-  /* ==========================================================================================
-     Layout shell — hero header + sidebar/main split. `.hero` is a full-bleed banner (the page
-     no longer carries its own outer padding; `.sidebar`/`.main` supply their own instead).
-     `.layout` is the flex row beneath the hero; `.sidebar` is a fixed-width column, `.main` is
-     the flexible remainder. `min-width: 0` on `.main` is REQUIRED — without it a flex child
-     cannot shrink below its content's intrinsic width and wide tables overflow the viewport
-     horizontally instead of triggering their own scroll/wrap behaviour.
-     ========================================================================================== */
-  .hero {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(120deg, #1a2340 0%, #0f1526 55%, #181e33 100%);
-    border-bottom: 3px solid var(--accent-gold);
-    padding: var(--space-2xl);
-    /* Reserves the height a player's KPI cards + form row need, so switching between the
-       leaderboard's empty hero and a selected player's hero never shifts the page layout. */
-    min-height: 204px;
-    box-sizing: border-box;
-  }
-
-  /* --- Task 15: rank-tier chart, absolutely positioned behind .hero-content --- */
-  .hero-rank-chart {
-    position: absolute;
-    inset: auto 0 0 0;
-    height: 190px;
-    opacity: 0.45;
-    pointer-events: none;
-  }
-
-  .hero-rank-chart svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  .hero-content {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    /* Top-align every column instead of centering on row height: the identity column (title +
-       subline + form chips) and the kpis column are taller with a player selected than in the
-       leaderboard's empty state (no form chips, no kpi cards), and centering would shift the
-       badge/title's vertical position between the two states depending on which column happened
-       to be tallest — top-aligning keeps the badge and title pinned to the same y on both. */
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: var(--space-2xl);
-  }
-
-  #hero-rank-badge {
-    width: 104px;
-    height: 104px;
-    flex: none;
-    border-radius: var(--radius-3xl);
-    background: #10151f;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  /* --- Leaderboard (no player selected): the badge holds the site logo, not a player icon, so
-     the dark placeholder-tile framing around it is dropped — just the bare logo image. --- */
-  #hero-rank-badge.hero-rank-badge--bare {
-    background: none;
-    box-shadow: none;
-    border-radius: 0;
-  }
-
-  .hero-player-icon {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-
-  .hero-identity {
-    min-width: 0;
-  }
-
-  #hero-player-name {
-    margin: 0;
-    font-size: 44px;
-    overflow-wrap: anywhere;
-  }
-
-  /* --- Rank-tier icon + rank/tag text, stacked right under the name --- */
-  .hero-subline-row {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    margin-top: 7px;
-  }
-
-  .hero-subline-rank-icon {
-    width: 22px;
-    height: 22px;
-    flex: none;
-    object-fit: contain;
-    display: block;
-  }
-
-  .hero-subline-rank-icon:not([src]) {
-    display: none;
-  }
-
-  #hero-subline {
-    margin: 0;
-    font-size: 0.93em;
-    font-weight: 500;
-    color: var(--text-secondary);
-  }
-
-  /* --- Task 15: period-relative rank-tier delta ("+2"/"-1"/"±0"), appended to #hero-subline --- */
-  .hero-rank-delta {
-    color: var(--accent-gold);
-    font-weight: 700;
-  }
-
-  /* --- Leaderboard (no player selected) only: contact hint below the subtitle, cleared once a
-     player is selected — see renderHero()/renderHeroEmptyState() in stats.html. Empty when
-     unpopulated, so it takes up no space in the per-player hero. --- */
-  .hero-contact-hint {
-    margin: 4px 0 0;
-    font-size: 0.8em;
-    color: var(--text-muted-1);
-  }
-
-  .hero-contact-hint:empty {
-    display: none;
-  }
-
-  /* --- Hero "Form" chip row: stacked below the name/subline inside .hero-identity --- */
-  .hero-form-row {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin-top: 13px;
-  }
-
-  .hero-form-label {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-muted-1);
-  }
-
-  .hero-form {
-    display: flex;
-    gap: 5px;
-  }
-
-  .hero-form-chip {
-    width: 22px;
-    height: 22px;
-    border-radius: var(--radius-sm);
-    color: var(--bg);
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 22px;
-    text-align: center;
-  }
-
-  /* --- Hero KPI cards: 5 cards, right-aligned via margin-left: auto, 3-then-2 grid wrap --- */
-  .hero-kpis {
-    margin-left: auto;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(90px, 132px));
-    gap: 10px;
-    max-width: 100%;
-  }
-
-  .hero-kpi-card {
-    background: rgba(7, 11, 20, 0.75);
-    border: 1px solid var(--input-border);
-    border-radius: var(--radius-2xl);
-    padding: 11px 13px;
-  }
-
-  .hero-kpi-label {
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-    color: var(--text-muted-1);
-  }
-
-  .hero-kpi-value {
-    margin-top: 2px;
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 30px;
-    font-weight: 700;
-    line-height: 1.15;
-    color: var(--text-primary);
-  }
-
-  /* --- Hero view switcher (Leaderboard/Kart toggle, no player selected): occupies the same
-     right-aligned slot as .hero-kpis above (only one of the two is ever visible at once), so it
-     reuses margin-left: auto to stick to the right edge of .hero-content. align-self: center
-     overrides .hero-content's own align-items: flex-start (needed there to keep the badge/title
-     pinned to the same y across the per-player vs. empty hero states) just for this element, so
-     the switcher sits centered on the hero's full height instead of pinned to the top. --- */
-  .hero-view-switcher {
-    margin-left: auto;
-    align-self: center;
-    display: flex;
-    gap: 22px;
-  }
-
-  .hero-view-btn {
-    width: 100px;
-    height: 112px;
-    flex: none;
-    padding: 14px 10px 12px;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    cursor: pointer;
-    background: rgba(7, 11, 20, 0.75);
-    border: 1px solid var(--input-border);
-    border-radius: var(--radius-2xl);
-    transition: border-color 0.15s ease, background 0.15s ease;
-  }
-
-  .hero-view-btn img {
-    width: 56px;
-    height: 56px;
-    flex: none;
-    object-fit: contain;
-    display: block;
-  }
-
-  .hero-view-btn-label {
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    white-space: nowrap;
-  }
-
-  .hero-view-btn:hover {
-    border-color: var(--text-muted-1);
-  }
-
-  .hero-view-btn.active {
-    background: rgba(255, 210, 61, 0.08);
-    border-color: var(--accent-gold);
-  }
-
-  .hero-view-btn.active .hero-view-btn-label {
-    color: var(--accent-gold);
-  }
-
-  /* Desktop/tablet default: sidebar + main side by side, same as before this pass. The mobile
-     media query further down replaces this with a stacked, full-width-filter-bar layout below
-     900px — see the "Mobile / narrow layout" section. */
-  .layout {
-    display: flex;
-  }
-
-  .sidebar {
-    width: 262px;
-    flex: none;
-    background: var(--bg-sidebar);
-    border-right: 1px solid var(--panel-border);
-    padding: var(--space-xl);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xl);
-  }
-
-  .main {
-    flex: 1;
-    padding: var(--space-xl) 26px;
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    min-width: 0;
-  }
-
-  /* ==========================================================================================
-     Active filter bar — `#filter-bar` is the first child of `.main`, rebuilt on every
-     `renderAll()` by `renderFilterBar` in stats.html. `.filter-bar-clear` only ever appears when
-     `STATE.filter.kind !== null` (a brawler/class selection is active) — mode/period have their
-     own "All modes"/"All time" chip to click back to instead of a separate clear control.
-     ========================================================================================== */
-  .filter-bar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-md);
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-left: 4px solid var(--accent-gold);
-    border-radius: var(--radius-xl);
-    padding: 11px 15px;
-  }
-
-  .filter-bar-label {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-    color: var(--text-muted-2);
-  }
-
-  .filter-bar-summary {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--text-muted-1);
-    overflow-wrap: anywhere;
-  }
-
-  .filter-bar-clear {
-    margin-left: auto;
-    cursor: pointer;
-    user-select: none;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 6px 11px;
-    border-radius: var(--radius-md);
-    background: var(--bg-sidebar);
-    border: 1px solid var(--input-border);
-    color: var(--text-secondary);
-  }
-
-  /* ==========================================================================================
-     Best/worst map callout cards — `.callouts` sits above `#map-section` in `.main`, rendered by
-     `renderCallouts` in stats.html's BEST/WORST MAP CALLOUT CARDS section. Each `.callout-card`'s
-     border-left/tag/winrate colour is set inline per-instance (green `--win` for best map, red
-     `--loss` for worst) since the tone varies per card rather than living in a CSS class.
-     ========================================================================================== */
-  .callouts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 13px;
-  }
-
-  .callout-card {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-left: 4px solid var(--panel-border);
-    border-radius: var(--radius-2xl);
-    padding: 13px 15px;
-  }
-
-  .callout-swatch {
-    width: 74px;
-    height: 54px;
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .callout-icon {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-    display: block;
-  }
-
-  .callout-info {
-    min-width: 0;
-  }
-
-  .callout-tag {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-  }
-
-  .callout-map {
-    margin-top: 2px;
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 23px;
-    font-weight: 700;
-    line-height: 1.2;
-    text-transform: uppercase;
-    color: var(--text-primary);
-  }
-
-  .callout-sub {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--text-muted-2);
-  }
-
-  .callout-wr {
-    margin-left: auto;
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 38px;
-    font-weight: 700;
-    line-height: 1;
-  }
-
-  /* A callout card only gets this class (set in JS by renderCallouts) when a qualifying map
-     backs it — opens the map-preview modal, same hover/focus-visible pattern as .recent-row. */
-  .callout-card--clickable {
-    cursor: pointer;
-    transition: background-color 0.12s ease;
-  }
-
-  .callout-card--clickable:hover {
-    background: var(--panel-border);
-  }
-
-  .callout-card--clickable:focus-visible {
-    outline: 2px solid var(--accent-gold);
-    outline-offset: -2px;
-  }
-
-  /* ==========================================================================================
-     Collapsible panel — reusable header + body wrapper built by `makeCollapsiblePanel` in
-     stats.html's COLLAPSIBLE PANEL section. `tint` is applied per-instance as an inline
-     `background` on `.panel-header` (it varies per caller: `--tint-map`/`--tint-brawler`/
-     `--tint-mates`/`--tint-recent`), so no tint value lives here. Toggling only ever adds/removes
-     `.panel-collapsed` on the outer `.panel` element and never touches `.panel-body`'s children,
-     so sort state (`data-order` on `<th>`) inside a wrapped table survives a collapse/expand.
-     ========================================================================================== */
-  .panel {
-    margin-bottom: var(--space-2xl);
-    border: 1px solid var(--panel-border);
-    border-radius: var(--radius-2xl);
-    background: var(--panel);
-    overflow: hidden;
-  }
-
-  .panel-header {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-md);
-    padding: var(--space-md) var(--space-lg);
-    border-bottom: 1px solid var(--panel-border);
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .panel-header:focus-visible {
-    outline: 2px solid var(--accent-gold);
-    outline-offset: -2px;
-  }
-
-  .panel-chevron {
-    flex: none;
-    width: 12px;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--accent-gold);
-  }
-
-  .panel-title {
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--text-primary);
-  }
-
-  .panel-right-text {
-    margin-left: auto;
-    font-size: 0.72em;
-    font-weight: 500;
-    color: var(--text-secondary);
-    white-space: nowrap;
-  }
-
-  .panel-body {
-    padding: var(--space-lg);
-  }
-
-  .panel-collapsed .panel-body {
-    display: none;
-  }
-
-  /* ==========================================================================================
-     Recent matches list — built by `renderRecentTable`/`buildRecentRow` in stats.html's SECTION 5
-     block. `.recent-row`'s `border-left-color` is set inline per-instance (win/loss/draw tone
-     varies per row, same convention as `.callout-card`'s inline `border-left-color` above), so no
-     colour lives in this rule block itself. `role="button" tabindex="0"` on each row (set in JS)
-     is what makes `.recent-row:focus-visible` reachable via keyboard.
-     ========================================================================================== */
-  .recent-list {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .recent-row {
-    cursor: pointer;
-    display: grid;
-    grid-template-columns: 96px 1fr 148px 128px 148px 24px;
-    gap: var(--space-md);
-    align-items: center;
-    padding: 10px var(--space-lg);
-    border-top: 1px solid var(--divider);
-    border-left: 4px solid var(--panel-border);
-    background: var(--bg-sidebar);
-  }
-
-  .recent-row:first-child {
-    border-top: none;
-  }
-
-  .recent-row:hover {
-    background: var(--panel-border);
-  }
-
-  .recent-row:focus-visible {
-    outline: 2px solid var(--accent-gold);
-    outline-offset: -2px;
-  }
-
-  .recent-date {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--text-muted-2);
-  }
-
-  .recent-map-cell,
-  .recent-brawler-cell,
-  .recent-rank-cell,
-  .recent-result-cell {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-  }
-
-  .recent-map-placeholder {
-    width: 44px;
-    height: 31px;
-    flex: none;
-    border-radius: var(--radius-sm);
-    background: var(--placeholder-swatch);
-  }
-
-  .recent-map-icon {
-    width: 44px;
-    height: 31px;
-    flex: none;
-    object-fit: contain;
-    border-radius: var(--radius-sm);
-    display: block;
-  }
-
-  .recent-brawler-placeholder {
-    width: 26px;
-    height: 26px;
-    flex: none;
-    border-radius: var(--radius-ms);
-  }
-
-  .recent-brawler-icon {
-    width: 26px;
-    height: 26px;
-    flex: none;
-    object-fit: cover;
-    border-radius: var(--radius-ms);
-    display: block;
-  }
-
-  .recent-map-name {
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1.1;
-    text-transform: uppercase;
-    color: var(--text-primary);
-  }
-
-  .recent-map-mode {
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--text-muted-2);
-  }
-
-  .recent-brawler-name {
-    font-size: 12.5px;
-    font-weight: 500;
-    color: var(--text-primary);
-  }
-
-  .recent-rank-placeholder {
-    width: 22px;
-    height: 22px;
-    flex: none;
-    border-radius: var(--radius-ms);
-    background: var(--placeholder-swatch);
-  }
-
-  .recent-rank-icon {
-    width: 22px;
-    height: 22px;
-    flex: none;
-    object-fit: contain;
-    display: block;
-  }
-
-  .recent-rank-label {
-    font-size: 12.5px;
-    font-weight: 500;
-    color: var(--text-primary);
-  }
-
-  .recent-result-badge {
-    font-size: 11.5px;
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: var(--radius-sm);
-    white-space: nowrap;
-  }
-
-  .recent-score {
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 19px;
-    font-weight: 700;
-    color: var(--text-secondary);
-  }
-
-  .recent-chevron {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--text-muted-4);
-    text-align: right;
-  }
-
-  /* Combined recent matches (no player selected) — same `.recent-row` built by buildRecentRow,
-     just with an extra leading player-identity cell (buildCombinedRecentRow) since rows span
-     every tracked player instead of just one. */
-  .recent-row--combined {
-    grid-template-columns: 160px 96px 1fr 148px 128px 148px 24px;
-  }
-
-  .recent-player-cell {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-  }
-
-  .recent-player-icon {
-    width: 26px;
-    height: 26px;
-    flex: none;
-    object-fit: cover;
-    border-radius: var(--radius-ms);
-    display: block;
-  }
-
-  .recent-player-placeholder {
-    width: 26px;
-    height: 26px;
-    flex: none;
-    border-radius: var(--radius-ms);
-    background: var(--placeholder-swatch);
-  }
-
-  .recent-player-name {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--text-primary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* ==========================================================================================
-     Match detail modal — static chrome lives in stats.html as a direct child of <body>
-     (`#match-detail-overlay` > `.modal-box` > `.modal-header` + `#match-detail-content`), toggled
-     open/closed by `openMatchDetailModal`/`closeMatchDetailModal` in stats.html's MATCH DETAIL
-     MODAL section via the `.open` class below — no inline `style.display` writes. `position:
-     fixed; inset: 0;` is used (rather than the mockup's `absolute` against a `position: relative`
-     root) since it is simpler and still guarantees full-viewport coverage regardless of page
-     scroll position. The backdrop's `rgba(4, 7, 13, .78)` alpha value has no existing token (a
-     one-off overlay effect, not part of the reusable palette) so it is hardcoded here, matching
-     the mockup exactly.
-     ========================================================================================== */
-  .modal-overlay {
-    position: fixed;
-    inset: 0;
-    display: none;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 80px 30px;
-    background: rgba(4, 7, 13, 0.78);
-    z-index: 50;
-  }
-
-  .modal-overlay.open {
-    display: flex;
-  }
-
-  .modal-box {
-    width: 460px;
-    max-width: 100%;
-    max-height: 90vh;
-    overflow-y: auto;
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-top: 3px solid var(--accent-gold);
-    border-radius: var(--radius-3xl);
-    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
-  }
-
-  .modal-header {
-    position: sticky;
-    top: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-lg);
-    padding: 15px var(--space-xl);
-    background: linear-gradient(110deg, #1a2340, #131a2e);
-    border-bottom: 1px solid var(--panel-border);
-  }
-
-  .modal-header-info {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-width: 0;
-  }
-
-  .modal-thumb-placeholder {
-    width: 60px;
-    height: 44px;
-    flex: none;
-    border-radius: var(--radius-md);
-    background-color: var(--placeholder-swatch);
-    background-size: contain;
-    background-position: center;
-    background-repeat: no-repeat;
-  }
-
-  #match-detail-title {
-    margin: 0;
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 25px;
-    font-weight: 700;
-    line-height: 1.05;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    color: var(--text-primary);
-  }
-
-  #match-detail-close {
-    cursor: pointer;
-    flex: none;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-lg);
-    background: var(--bg-sidebar);
-    border: 1px solid var(--input-border);
-    color: var(--text-muted-1);
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  #match-detail-close:focus-visible {
-    outline: 2px solid var(--accent-gold);
-    outline-offset: -2px;
-  }
-
-  #match-detail-content {
-    padding: var(--space-lg) var(--space-xl) var(--space-xl);
-  }
-
-  /* `renderMatchDetail` (stats.html) still creates its own `<h3>` heading as the first child of
-     #match-detail-content, unchanged from before this task aside from this className — hidden
-     here because the modal header's own `#match-detail-title` (set by `loadMatchDetail`) already
-     shows the same "{mode} — {map}" text, so keeping both visible would duplicate it. */
-  .modal-detail-heading {
-    display: none;
-  }
-
-  /* ==========================================================================================
-     Match detail body v2 — icon-forward "face-off" layout (replaces the old text-heavy summary
-     list + 2 team tables + rounds table). Vertical `.rm-map` is a ready-made image slot: it
-     already tries to load a real map screenshot (see probeMapImage in stats.html) and simply
-     keeps the neutral placeholder swatch background if none exists yet, so dropping in real map
-     art later needs no markup/CSS change.
-     ========================================================================================== */
-  .rm-map {
-    width: 84px;
-    height: 130px;
-    margin: 0 auto 10px;
-    border-radius: var(--radius-lg);
-    background-color: var(--placeholder-swatch);
-    background-size: cover;
-    background-position: center;
-  }
-
-  .rm-mode-chip {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    width: fit-content;
-    margin: 0 auto 18px;
-    padding: 3px 10px;
-    border-radius: var(--radius-lg);
-    background: rgba(255, 210, 61, 0.1);
-    border: 1px solid var(--accent-gold);
-    color: var(--accent-gold);
-    font-size: 10.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .rm-mode-chip img {
-    width: 12px;
-    height: 12px;
-  }
-
-  /* ==========================================================================================
-     Map preview modal body — built by renderMapPreview/buildMapPreviewRow (stats-recent-
-     matches.js). Opens on top of the same .rm-map/.rm-mode-chip pair a match-detail modal shows
-     (real map art + mode glyph), then a "top 5 brawlers by winrate on this map" list instead of
-     that modal's face-off/rounds. Each row's winrate bar is buildWinrateBarContent's own
-     .winrate-bar-track/.winrate-bar-fill/.winrate-bar-text markup (stats-tables.js) — styled
-     above, unchanged here.
-     ========================================================================================== */
-  .map-preview-heading {
-    text-align: center;
-    font-size: 10.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-muted-2);
-    margin-bottom: 12px;
-  }
-
-  .map-preview-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .map-preview-row {
-    display: grid;
-    grid-template-columns: 24px 32px 1fr 60px 110px;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .map-preview-rank {
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--text-muted-2);
-  }
-
-  .map-preview-icon,
-  .map-preview-icon-placeholder {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    flex: none;
-    object-fit: cover;
-    background: var(--placeholder-swatch);
-  }
-
-  .map-preview-name {
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 15px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--text-primary);
-    overflow-wrap: anywhere;
-  }
-
-  .map-preview-sets {
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--text-muted-2);
-    text-align: right;
-  }
-
-  .map-preview-winrate {
-    min-width: 0;
-  }
-
-  .map-preview-footnote {
-    margin: 12px 0 0;
-    text-align: center;
-    font-size: 11px;
-    color: var(--text-muted-2);
-  }
-
-  .rm-draft-label {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted-2);
-    margin-bottom: 8px;
-  }
-
-  .rm-draft {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    flex-wrap: wrap;
-    margin-bottom: 18px;
-  }
-
-  .rm-draft-pick {
-    position: relative;
-  }
-
-  .rm-draft-num {
-    position: absolute;
-    top: -5px;
-    left: -5px;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--bg-sidebar);
-    border: 1px solid var(--panel-border);
-    font-size: 8px;
-    font-weight: 700;
-    color: var(--text-muted-1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .rm-faceoff {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: start;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-
-  .rm-side {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .rm-side--right {
-    align-items: flex-end;
-  }
-
-  .rm-side--right .rm-player {
-    flex-direction: row-reverse;
-  }
-
-  .rm-player {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .rm-pname {
-    font-size: 11.5px;
-    color: var(--text-secondary);
-  }
-
-  .rm-rank-badge {
-    width: 16px;
-    height: 16px;
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .rm-rank-badge img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-
-  .rm-rank-badge--dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-  }
-
-  .rm-avatar {
-    position: relative;
-    border-radius: 50%;
-    background: var(--placeholder-swatch);
-    color: var(--text-muted-1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-weight: 700;
-    overflow: hidden;
-    flex: none;
-  }
-
-  .rm-avatar img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .rm-mid {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding-top: 4px;
-  }
-
-  .rm-score {
-    font-family: "Barlow Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 32px;
-    font-weight: 700;
-    color: var(--text-secondary);
-  }
-
-  .rm-draw-note {
-    font-size: 10px;
-    color: var(--text-muted-2);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .rm-star {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: var(--radius-xl);
-    background: rgba(255, 210, 61, 0.08);
-    border: 1px solid rgba(255, 210, 61, 0.35);
-    margin-bottom: 16px;
-    color: var(--accent-gold);
-  }
-
-  .rm-star-text {
-    font-size: 12px;
-    color: var(--text-secondary);
-  }
-
-  .rm-star-text b {
-    color: var(--text-primary);
-  }
-
-  .rm-rounds {
-    display: flex;
-    gap: 6px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  .rm-round {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-md);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .rm-round--win {
-    background: var(--chip-bg-win);
-    color: var(--win);
-  }
-
-  .rm-round--loss {
-    background: var(--chip-bg-loss);
-    color: var(--loss);
-  }
-
-  .rm-round--draw {
-    background: var(--chip-bg-neutral);
-    color: var(--draw);
-  }
-
-  /* ==========================================================================================
-     Mobile / narrow layout — lagt sist i filen slik at reglene vinner over de generelle reglene
-     lenger opp. `.layout` is already a single stacked column with the filter bar full-width above
-     `.layout` collapses the sidebar+main split into one stacked column below 900px: the filters
-     (`.sidebar`, despite the name) become a full-width bar above `.main` instead of a side column,
-     so `.main`'s panels (map/brawler/teammate/recent) get the full page width on tablet/mobile —
-     desktop keeps the side-by-side layout defined above unchanged.
-     ========================================================================================== */
-  @media (max-width: 900px) {
-    .layout {
-      flex-direction: column;
-    }
-
-    .sidebar {
-      width: 100%;
-      border-right: none;
-      border-bottom: 1px solid var(--panel-border);
-      padding: var(--space-lg);
-      gap: var(--space-lg);
-    }
-
-    .main {
-      padding: var(--space-lg);
-    }
-
-    /* With the sidebar no longer squeezed into a narrow side column, its filter groups have room
-       to lay out in a row instead of each stacking full-width: the quick pickers (player/min-sets/
-       period/mode) get a compact column each and wrap as needed, while the brawler/rank trees (the
-       tall, scrollable lists) each claim roughly half the row so they sit side by side rather than
-       one on top of the other. `flex-wrap` on `.controls` (set above, unconditionally) already
-       lets any of this wrap to full-width on its own once the viewport gets too narrow for it —
-       the 600px query below just makes that explicit for phones. `:has()` targets each
-       `.control-group` by the control it contains rather than by position, so this keeps working
-       even if stats.html reorders them. */
-    .controls {
-      align-items: flex-start;
-    }
-
-    .controls > .control-group:has(#player-select),
-    .controls > .control-group:has(#min-sample-input),
-    .controls > .control-group:has(#period-chips),
-    .controls > .control-group:has(#mode-chips) {
-      flex: 1 1 220px;
-      max-width: 320px;
-    }
-
-    .controls > .control-group:has(#brawler-tree-header),
-    .controls > .control-group:has(#rank-tree-header) {
-      flex: 1 1 320px;
-    }
-
-    /* Brawler/rank filter trees can get tall (many brawlers) — cap their height on mobile so
-       the filters don't push all the stats off-screen below the fold; the list scrolls inside
-       itself instead of the whole page. */
-    .tree-list {
-      max-height: 260px;
-      overflow-y: auto;
-    }
-
-    .hero {
-      padding: var(--space-lg);
-    }
-
-    #hero-rank-badge {
-      width: 72px;
-      height: 72px;
-    }
-
-    #hero-player-name {
-      font-size: 28px;
-    }
-
-    .hero-kpis {
-      margin-left: 0;
-      width: 100%;
-      grid-template-columns: repeat(3, 1fr);
-    }
-
-    /* Only shortens the ROW gap (the space between the wrapped identity-text line and the
-       switcher's own line below it) — column-gap between side-by-side items stays
-       var(--space-2xl), unaffected. */
-    .hero-content {
-      gap: 8px var(--space-2xl);
-    }
-
-    .hero-view-switcher {
-      margin-left: 0;
-      width: 100%;
-      justify-content: center;
-    }
-
-    .expand-content {
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .expand-table-wrap {
-      width: 100%;
-    }
-
-    .expand-image {
-      width: 140px;
-      height: 184px;
-    }
-
-    /* Uavgjort (5th of 7 columns: Map|Brawler/Sett/Seire/Tap/Uavgjort/Trend/Winrate) is dropped
-       from the two Statistikk/Kart top-level tables on tablet/phone widths — draws are rare next
-       to Sett/Seire/Tap and the least essential number to keep once the table has to compete with
-       the stacked sidebar for width. Scoped by id, not a shared class, so the per-player Map/
-       Brawler/Teammate tables and the leaderboard table keep every column at every width. These
-       id-scoped selectors match any th/td:nth-child(5) DESCENDANT, not just the outer table's own
-       direct cells — since a clicked row's nested .expand-table (buildExpandRow, stats-tables.js)
-       lives inside the outer table's own DOM (a <table> nested inside one of its <tr><td>s), its
-       Uavgjort column is dropped here too, on top of Trend's own always-on removal below. */
-    #global-map-table th:nth-child(5),
-    #global-map-table td:nth-child(5),
-    #global-brawler-table th:nth-child(5),
-    #global-brawler-table td:nth-child(5) {
-      display: none;
-    }
-
-    /* Recent matches: the desktop 6-column grid (96px 1fr 148px 128px 148px 24px) is already
-       too wide the moment the sidebar stacks above .main instead of beside it — at tablet widths
-       the map and brawler cells were overlapping. Same compact 2-column card used on phones
-       (map+result on top, brawler+rank below, date along the bottom) applies from here down. */
-    .recent-row {
-      grid-template-columns: 1fr auto;
-      grid-template-areas:
-        "map     result"
-        "brawler rank"
-        "date    date";
-      row-gap: 8px;
-      column-gap: 10px;
-      padding: 12px 14px;
-    }
-
-    .recent-map-cell {
-      grid-area: map;
-    }
-
-    .recent-result-cell {
-      grid-area: result;
-      justify-self: end;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 4px;
-    }
-
-    .recent-brawler-cell {
-      grid-area: brawler;
-    }
-
-    .recent-rank-cell {
-      grid-area: rank;
-      justify-self: end;
-    }
-
-    .recent-date {
-      grid-area: date;
-      padding-top: 4px;
-      border-top: 1px solid var(--divider);
-    }
-
-    .recent-chevron {
-      display: none;
-    }
-
-    /* Combined recent matches: same compact card as `.recent-row` above, with the player
-       identity cell added as its own full-width row on top. */
-    .recent-row--combined {
-      grid-template-areas:
-        "player  player"
-        "map     result"
-        "brawler rank"
-        "date    date";
-    }
-
-    .recent-player-cell {
-      grid-area: player;
-      padding-bottom: 4px;
-      border-bottom: 1px solid var(--divider);
-    }
-  }
-
-  /* ==========================================================================================
-     Phone-width layout — tightens up further for narrow phone screens (the primary target being
-     a quick check on the go): thins out the data tables to the columns that actually matter,
-     and swaps every remaining fixed-pixel grid (recent matches list, best/worst callouts) for a
-     layout that wraps instead of forcing the page to scroll horizontally.
-     ========================================================================================== */
-  @media (max-width: 600px) {
-    /* Not enough width left for the 900px query's row-of-filters/side-by-side-trees layout —
-       drop every filter group back to one-per-line. */
-    .controls > .control-group:has(#player-select),
-    .controls > .control-group:has(#min-sample-input),
-    .controls > .control-group:has(#period-chips),
-    .controls > .control-group:has(#mode-chips),
-    .controls > .control-group:has(#brawler-tree-header),
-    .controls > .control-group:has(#rank-tree-header) {
-      flex-basis: 100%;
-      max-width: none;
-    }
-
-    table {
-      font-size: 0.82em;
-    }
-
-    table th,
-    table td {
-      padding: 5px 6px;
-    }
-
-    /* Map/brawler tables: keep Map/Brawler, Sets, Wins, Winrate — drop Losses/Draws/Trend. */
-    #map-table th:nth-child(4),
-    #map-table td:nth-child(4),
-    #map-table th:nth-child(5),
-    #map-table td:nth-child(5),
-    #map-table th:nth-child(6),
-    #map-table td:nth-child(6),
-    #brawler-table th:nth-child(4),
-    #brawler-table td:nth-child(4),
-    #brawler-table th:nth-child(5),
-    #brawler-table td:nth-child(5),
-    #brawler-table th:nth-child(6),
-    #brawler-table td:nth-child(6) {
-      display: none;
-    }
-
-    /* Teammate table: keep Teammate, Sets together, Wins, Winrate — drop Tag/Trend. */
-    #teammate-table th:nth-child(2),
-    #teammate-table td:nth-child(2),
-    #teammate-table th:nth-child(5),
-    #teammate-table td:nth-child(5) {
-      display: none;
-    }
-
-    /* Leaderboard: keep #, Player, Sets, Wins, Winrate — drop Losses/Draws/Trend. */
-    #leaderboard-table th:nth-child(5),
-    #leaderboard-table td:nth-child(5),
-    #leaderboard-table th:nth-child(6),
-    #leaderboard-table td:nth-child(6),
-    #leaderboard-table th:nth-child(7),
-    #leaderboard-table td:nth-child(7) {
-      display: none;
-    }
-
-    .table-row-label {
-      font-size: 14px;
-    }
-
-    .sparkline-svg {
-      width: 64px;
-    }
-
-    /* Best/worst map callouts: one per row instead of a cramped 2-up grid. */
-    .callouts {
-      grid-template-columns: 1fr;
-    }
-
-    .callout-wr {
-      font-size: 28px;
-    }
-
-    .modal-overlay {
-      padding: 20px 12px;
-    }
-
-    .modal-header {
-      padding: 12px var(--space-lg);
-    }
-
-    #match-detail-title {
-      font-size: 19px;
-    }
-
-    .rm-faceoff {
-      gap: 6px;
-    }
-
-    .rm-pname {
-      font-size: 10.5px;
-    }
-
-    .rm-round {
-      width: 30px;
-      height: 30px;
-    }
-  }
-
-/* ==========================================================================================
-   Site bar + hamburger menu (#rmenu, filled in by site-menu.js). Same contents as the wiki
-   header's menu, styled for this page: navy panel, gold accent.
-   ========================================================================================== */
-.site-bar {
-  position: relative;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 16px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--divider);
-  font-family: "Inter Tight", sans-serif;
-  font-size: 0.9rem;
+/* Ranked Stats (stats.html). */
+:root {
+  --bg: #070b14; --panel: #0f1627; --raised: #18213a; --line: #202b47; --input: #33415f;
+  --text: #eef1f8; --text-2: #a7b1cb; --text-3: #8490ae;
+  --gold: #ffd23d; --win: #5fd39a; --loss: #ff7d84;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 500 14px/1.45 "Inter Tight", system-ui, sans-serif; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+h1, h2 { font-family: var(--display); font-weight: 700; margin: 0; line-height: 1.05; }
+h1 { font-size: 34px; } h2 { font-size: 22px; }
+img { display: block; }
+
+.top { display: flex; align-items: center; gap: 24px; padding: 0 24px; height: 60px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 22px var(--display); white-space: nowrap; }
+.tabs { display: flex; align-self: stretch; gap: 4px; }
+.tabs a { display: flex; align-items: center; padding: 0 12px; color: var(--text-2); font-weight: 600; border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
+.tabs a:hover { color: var(--text); }
+.tabs a[aria-current] { color: var(--text); border-bottom-color: var(--gold); }
+.search { position: relative; margin-left: auto; width: 240px; }
+.search input { width: 100%; }
+.search-results { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; width: 280px; max-height: 60vh; overflow: auto; background: var(--raised); border: 1px solid var(--input); border-radius: 8px; padding: 4px; box-shadow: 0 12px 30px #0009; }
+.search-results a { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 6px; }
+.search-results a:hover, .search-results a.on { background: #26325399; }
+.search-results small { color: var(--text-3); }
+
+input[type=search], input[type=date], select { height: 36px; padding: 0 10px; background: var(--bg); border: 1px solid var(--input); border-radius: 8px; }
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; padding: 14px 24px; max-width: 1400px; margin: 0 auto; }
+.field { display: grid; gap: 4px; color: var(--text-3); font-size: 12px; }
+.field select, .field input { color: var(--text); font-size: 14px; max-width: 190px; }
+.modes { display: flex; background: var(--bg); border: 1px solid var(--input); border-radius: 8px; overflow: hidden; height: 36px; }
+.modes button { padding: 0 9px; display: flex; align-items: center; font-size: 14px; color: var(--text-2); }
+.modes img { width: 22px; height: 22px; object-fit: contain; opacity: .65; }
+.modes button:hover img, .modes [aria-pressed=true] img { opacity: 1; }
+.modes [aria-pressed=true] { background: var(--gold); color: var(--bg); font-weight: 700; }
+.modes button:focus-visible { outline-offset: -3px; }
+.check { display: flex; align-items: center; gap: 7px; height: 36px; color: var(--text-2); cursor: pointer; }
+.check input { accent-color: var(--gold); width: 16px; height: 16px; }
+.link { color: var(--gold); font-weight: 600; }
+.link:hover { text-decoration: underline; }
+.filters .link { height: 36px; }
+.filter-toggle { display: none; }
+
+main { max-width: 1400px; margin: 0 auto; padding: 8px 24px 64px; }
+.note { color: var(--text-3); margin: 8px 0; max-width: 80ch; }
+.bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin: 4px 0 12px; }
+.bar h1, .bar h2 { margin-right: auto; align-self: center; }
+.seg { display: flex; border: 1px solid var(--input); border-radius: 8px; overflow: hidden; height: 36px; }
+.seg button { padding: 0 12px; color: var(--text-2); white-space: nowrap; }
+.seg button:hover { color: var(--text); }
+.seg [aria-pressed=true] { background: var(--raised); color: var(--text); font-weight: 700; box-shadow: inset 0 -2px var(--gold); }
+.seg button:focus-visible { outline-offset: -3px; }
+
+.scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 12px; text-align: right; white-space: nowrap; }
+thead th { color: var(--text-3); font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--line); padding: 0; }
+thead th > span, th button { display: block; width: 100%; padding: 10px 12px; text-align: right; }
+th button:hover { color: var(--text); }
+th button:focus-visible { outline-offset: -3px; }
+th[aria-sort] button { color: var(--gold); }
+th.who, td.who, th.who > span { text-align: left; }
+.who { position: sticky; left: 0; background: var(--panel); z-index: 1; }
+td.who { width: 270px; }
+tbody tr + tr td { border-top: 1px solid var(--line); }
+tbody tr.row { cursor: pointer; }
+tbody tr.row:hover td { background: var(--raised); }
+tr.low td { color: var(--text-3); }
+.ent { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; width: 100%; }
+.ent .n { color: var(--text-3); width: 22px; text-align: right; flex: none; font-weight: 500; }
+.ent .t { overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+.ent small { display: block; color: var(--text-3); font-weight: 500; }
+.ico { width: 32px; height: 32px; border-radius: 6px; flex: none; object-fit: contain; }
+.ico.s { width: 24px; height: 24px; }
+td.sorted { font-weight: 700; font-size: 15px; min-width: 110px; }
+.mag { display: block; height: 3px; margin: 3px 0 0 auto; background: var(--gold); border-radius: 2px; }
+tr.low .mag { display: none; }
+.elo { display: inline-flex; vertical-align: middle; align-items: center; gap: 6px; }
+.elo img { width: 22px; height: 22px; object-fit: contain; }
+.part { color: var(--text-3); font-size: 12px; font-weight: 500; }
+.form { display: inline-flex; gap: 3px; vertical-align: middle; }
+.form i { width: 6px; height: 16px; border-radius: 2px; background: var(--input); }
+.form i.w { background: var(--win); } .form i.l { background: var(--loss); height: 8px; align-self: end; }
+.more { display: block; margin: 12px auto; padding: 8px 16px; border: 1px solid var(--input); border-radius: 8px; font-weight: 600; }
+.more:hover { background: var(--raised); }
+td.detail { padding: 16px; text-align: left; white-space: normal; background: var(--bg); }
+.lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px; }
+.lists h3 { margin: 0 0 6px; font-size: 13px; color: var(--text-2); }
+.lists ol { list-style: none; margin: 0; padding: 0; }
+.lists li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.lists li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lists b { margin-left: auto; } .lists small { color: var(--text-3); width: 52px; text-align: right; }
+
+.hero { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.7fr); gap: 32px; align-items: center; padding: 12px 0 20px; }
+.id { display: flex; gap: 16px; align-items: center; min-width: 0; }
+.id > img { width: 84px; height: 84px; border-radius: 12px; }
+.id h1 { overflow-wrap: anywhere; }
+.id .elo { font-size: 17px; font-weight: 700; margin-top: 6px; } .id .elo img { width: 30px; height: 30px; }
+.id p { margin: 4px 0 0; color: var(--text-3); }
+.chart { position: relative; height: 130px; margin-bottom: 18px; }
+.chart svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.chart .ax { position: absolute; font-size: 12px; color: var(--text-3); }
+.tip { position: fixed; z-index: 50; pointer-events: none; background: var(--raised); border: 1px solid var(--input); border-radius: 6px; padding: 5px 9px; font-size: 13px; }
+.kpis { display: grid; grid-template-columns: repeat(8, 1fr); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.kpis button { padding: 12px 14px; box-shadow: 1px 1px var(--line); }
+.kpis button:hover { background: var(--raised); }
+.kpis span, .best span { display: block; color: var(--text-3); font-size: 12px; }
+.kpis strong { display: block; font: 700 27px/1.15 var(--display); }
+.kpis em { font-style: normal; font-size: 12px; color: var(--text-2); } .kpis em.top3 { color: var(--gold); font-weight: 700; }
+.best { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 18px 0 26px; align-items: center; }
+.best h2 { font-size: 18px; } .best button { display: flex; gap: 9px; align-items: center; } .best button:hover strong { color: var(--gold); }
+
+.sets { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.set + .set { border-top: 1px solid var(--line); }
+.set > button { display: grid; grid-template-columns: 34px minmax(130px, 1.2fr) auto minmax(150px, 1.3fr) 80px 90px; align-items: center; gap: 16px; width: 100%; padding: 10px 16px; }
+.set > button.perf { grid-template-columns: 26px minmax(150px, 1.2fr) 110px minmax(150px, 1.2fr) 80px 90px; }
+.set > button:hover { background: var(--raised); }
+.set > button:focus-visible { outline-offset: -3px; }
+.set small { display: block; color: var(--text-3); }
+.set .end { text-align: right; font-variant-numeric: tabular-nums; }
+.mode { width: 28px; height: 28px; object-fit: contain; }
+.vs { display: flex; align-items: center; gap: 4px; }
+.vs b { font: 700 20px var(--display); width: 52px; text-align: center; }
+.w { color: var(--win); } .l { color: var(--loss); } .form .w, .form .l { color: transparent; }
+.big { font: 700 24px var(--display); }
+.trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.board { padding: 12px 16px 18px; background: var(--bg); border-top: 1px solid var(--line); overflow-x: auto; }
+.board .seg { width: max-content; margin-bottom: 8px; }
+.board td, .board thead th { padding: 6px 12px; } .board .who { background: var(--bg); }
+.board tr.team td { color: var(--text-2); font-weight: 700; padding-top: 14px; text-align: left; border: 0; }
+.board tr.ours .t { color: var(--gold); }
+.board td.max { font-weight: 700; } .board td:not(.max):not(.who) { color: var(--text-2); }
+.star { color: var(--gold); font-size: 12px; white-space: nowrap; }
+
+.recs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
+.rec { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 8px 12px; min-width: 0; }
+.rec h2 { display: flex; align-items: center; gap: 8px; padding: 0 8px 8px; }
+.rec .note { margin: -4px 8px 6px; font-size: 12px; }
+.rec ol { list-style: none; margin: 0 0 8px; padding: 0; }
+.rec li button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border-radius: 8px; font-weight: 600; }
+.rec li button:hover { background: var(--raised); }
+.rec small { display: block; color: var(--text-3); font-weight: 500; }
+.rec strong { margin-left: auto; font: 700 20px var(--display); }
+.rec .first strong { font-size: 30px; color: var(--gold); } .rec .first .ico { width: 44px; height: 44px; }
+.rec > .link { margin-left: 8px; }
+dialog { width: min(920px, calc(100vw - 24px)); max-height: 90vh; padding: 0; color: var(--text); background: var(--bg); border: 1px solid var(--input); border-radius: 12px; }
+dialog::backdrop { background: #04070dcc; }
+dialog header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--panel); }
+dialog small { display: block; font: 500 13px "Inter Tight", sans-serif; color: var(--text-3); margin-top: 3px; }
+dialog .close { margin-left: auto; width: 36px; height: 36px; text-align: center; border-radius: 8px; } dialog .close:hover { background: var(--raised); }
+
+.foot { max-width: 1400px; margin: 0 auto; padding: 0 24px 40px; color: var(--text-3); } .foot p { margin: 4px 0; }
+
+@media (max-width: 1000px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .kpis { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 720px) {
+  .top { flex-wrap: wrap; height: auto; padding: 10px 14px 0; gap: 8px 14px; }
+  .search { width: auto; flex: 1; } .brand span { display: none; }
+  .tabs { order: 5; width: 100%; } .tabs { gap: 0; } .tabs a { flex: 1; justify-content: center; padding: 8px 2px; font-size: 13px; }
+  input[type=search], select, input[type=date] { font-size: 16px !important; }
+  .filters { padding: 10px 14px; } main { padding: 4px 14px 48px; } .foot { padding: 0 14px 32px; }
+  .filter-toggle { display: block; }
+  .filters:not(.open) .opt { display: none; }
+  .modes { width: 100%; } .modes button { flex: 1; justify-content: center; padding: 0 4px; }
+  .bar h1 { width: 100%; } .bar .seg { max-width: 100%; overflow-x: auto; }
+  .bar .cols, .note.cols { display: none; }
+  table.main .extra { display: none; }
+  table.main th, table.main td { padding-left: 8px; padding-right: 8px; } table.main thead th { padding: 0; } table.main th button { padding: 10px 8px; }
+  td.who { width: auto; } .ent .t { max-width: 34vw; } table.main .ent { gap: 8px; } table.main .ent .n { width: 18px; } table.main .ent .t { max-width: 29vw; } td.sorted { min-width: 76px; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .set > button, .set > button.perf { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 6px 10px; padding: 10px 12px; }
+  .set .hide-s { display: none; } .set .wide { grid-column: 2 / 4; }
+  .vs .ico { width: 20px; height: 20px; } .vs { gap: 2px; } .vs b { width: 38px; }
 }
 
-.site-bar-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
-.site-bar-brand img {
-  border-radius: 6px;
-}
-
+/* Hamburger menu (#rmenu, filled in by site-menu.js). Same contents as the wiki header's menu. */
 .rmenu {
   position: relative;
 }
@@ -2365,7 +197,7 @@
   width: 34px;
   height: 34px;
   padding: 0;
-  border: 1px solid var(--panel-border);
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel);
   cursor: pointer;
@@ -2373,7 +205,7 @@
 
 .rmenu-button:hover,
 .rmenu-button[aria-expanded="true"] {
-  border-color: var(--accent-gold);
+  border-color: var(--gold);
 }
 
 .rmenu-bars {
@@ -2387,7 +219,7 @@
   width: 16px;
   height: 2px;
   border-radius: 1px;
-  background: var(--accent-gold);
+  background: var(--gold);
 }
 
 .rmenu-panel {
@@ -2396,9 +228,10 @@
   right: 0;
   width: 280px;
   max-width: calc(100vw - 24px);
+  z-index: 40;
   background: var(--panel);
-  border: 1px solid var(--panel-border);
-  border-top: 2px solid var(--accent-gold);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold);
   border-radius: 10px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   overflow: hidden;
@@ -2411,7 +244,7 @@
 }
 
 .rmenu-section + .rmenu-section {
-  border-top: 1px solid var(--divider);
+  border-top: 1px solid var(--line);
 }
 
 .rmenu-section a,
@@ -2420,18 +253,18 @@
   align-items: center;
   gap: 10px;
   padding: 9px 16px;
-  color: var(--text-secondary);
+  color: var(--text-2);
   text-decoration: none;
 }
 
 .rmenu-section a:hover,
 .rmenu-logout:hover {
   background: rgba(255, 255, 255, 0.04);
-  color: var(--text-primary);
+  color: var(--text);
 }
 
 .rmenu-section a[aria-current="page"] {
-  color: var(--accent-gold);
+  color: var(--gold);
   font-weight: 600;
 }
 
@@ -2440,27 +273,27 @@
   margin-top: -6px;
   padding: 2px 16px 8px 30px;
   font-size: 0.8rem;
-  color: var(--text-muted-1);
+  color: var(--text-3);
 }
 
 .rmenu-section a.rmenu-sub::before {
   content: "↳";
   margin-right: -2px;
-  color: var(--text-muted-3);
+  color: var(--text-3);
 }
 
 .rmenu-section a.rmenu-sub:hover {
   background: none;
-  color: var(--accent-gold);
+  color: var(--gold);
 }
 
 .rmenu-login {
-  color: var(--accent-gold) !important;
+  color: var(--gold) !important;
   font-weight: 600;
 }
 
 .rmenu-user {
-  color: var(--text-primary) !important;
+  color: var(--text) !important;
 }
 
 .rmenu-user img,
@@ -2475,7 +308,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--placeholder-swatch);
+  background: var(--input);
   font-weight: 700;
 }
 
@@ -2492,7 +325,7 @@
 }
 
 .rmenu-muted {
-  color: var(--text-muted-2);
+  color: var(--text-3);
   font-size: 0.8rem;
 }
 
@@ -2508,8 +341,4 @@
   color: var(--loss);
   cursor: pointer;
   text-align: left;
-}
-
-@media (max-width: 480px) {
-  .site-bar-brand span { display: none; }
 }

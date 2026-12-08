@@ -8,7 +8,7 @@ touched, except two keys appended to the root `.env` (see below) and the generat
 `docs/rankedstats/brawler_classes.js` (see "Contents" below).
 
 The **published viewer page itself lives under `docs/rankedstats/`** (`stats.html`, `stats.css`,
-`brawler_classes.js`, `images/`), not in this folder — that's the only copy, and Caddy serves it
+`stats.js`, `brawler_classes.js`, `images/`), not in this folder — that's the only copy, and Caddy serves it
 directly alongside the wiki. This folder holds only the ingest pipeline that fills the
 database the viewer reads from.
 
@@ -48,9 +48,13 @@ database the viewer reads from.
   into sets, and writes it to Supabase.
 - `gen_brawler_classes.py` — maintainer-run generator that writes
   `docs/rankedstats/brawler_classes.js` from the live BrawlAPI brawler list (see its own docstring).
-- `docs/rankedstats/stats.html` (outside this folder) — the published page that reads the
-  `v_player_*` views directly from Supabase and renders per-player stats. A static file Caddy
-  serves as-is.
+- `page_data.py` — builds `docs/rankedstats/data.json` and `older.json`, the files the page reads,
+  from Supabase (public key, no `.env` needed). Run every 30 minutes by `deploy/auto_pull.sh` in the
+  droplet's site clone. Keeps a local cache so each run only fetches what is new; see its docstring.
+  `test_page_data.py` tests its pure functions.
+- `docs/rankedstats/stats.html` (outside this folder) — the published page. A static file Caddy
+  serves as-is; `stats.js` counts everything in the browser. It no longer reads the `v_player_*`
+  views.
 
 ## One-time setup
 
@@ -71,8 +75,8 @@ database the viewer reads from.
    key, and the **publishable** (anon) key.
 4. Add the URL and secret key to the repo root `.env` as `SUPABASE_URL` and
    `SUPABASE_SECRET_KEY`. This file is already gitignored — never commit it.
-5. Paste the project URL and the publishable key into `docs/rankedstats/stats.html`'s
-   `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` constants near the top of its `<script>` block.
+5. Paste the project URL and the publishable key into `page_data.py`'s `SUPABASE_URL` and
+   `SUPABASE_PUBLISHABLE_KEY` constants.
    The publishable key is safe to commit: every table and view it can see is governed by
    row-level-security policies that only ever grant `SELECT` to the `anon`/`authenticated` roles,
    so it can never write anything.
@@ -95,9 +99,8 @@ below). It fetches every roster player's battlelog, groups it into sets, and wri
 updated sets to Supabase. Re-running it immediately after a successful run is a no-op (it prints
 0 new sets and 0 new battles).
 
-Then open `docs/rankedstats/stats.html` directly in a browser (double-click it, or `open
-docs/rankedstats/stats.html`) to view the stats. It reads straight from Supabase over the network,
-so no local server or build step is required.
+Then run `python3 rankedstats/page_data.py` and open `/rankedstats/stats.html` on the local site
+(`npm run dev` in `web/`). It needs a server; opening the file directly from disk doesn't work.
 
 ## Lobble (daily puzzle)
 
@@ -159,7 +162,8 @@ A brawler pick and rank tier are constant for an entire best-of-3 set — the dr
 before the first game, and does not change between games 2 and 3. Because of that, all stats and
 aggregation (wins/losses/draws, winrate, per-map, per-brawler, per-teammate) live at the
 `ranked_sets` / `set_participants` level, not per individual game. The `battles` table exists
-purely as a raw, per-game record; no stat is ever derived from it directly — every `v_player_*`
+as a raw, per-game record. The exceptions are the in-game stats (`battle_player_stats`: kills,
+damage and so on) and star player, which the page counts per game — every `v_player_*`
 view in `003_views.sql` reads from `ranked_sets` and `set_participants` only.
 
 ## `battleTime` is the battle's END time

@@ -35,6 +35,14 @@ if [ ! -f "$REPO_DIR/web/.env.local" ]; then
     exit 1
 fi
 
+# The Ranked Stats page is empty without its data. auto_pull.sh keeps it fresh; this makes the first
+# copy on a new clone (takes a couple of minutes).
+if [ ! -f "$REPO_DIR/docs/rankedstats/data.json" ]; then
+    log "Building the Ranked Stats data..."
+    timeout 900 python3 "$REPO_DIR/rankedstats/page_data.py" >>"$LOG_FILE" 2>&1 \
+        || log "ERROR: page_data.py failed (see $LOG_FILE); auto_pull.sh tries again on its next run"
+fi
+
 cd "$REPO_DIR/web"
 log "Building $(git -C "$REPO_DIR" rev-parse --short HEAD)..."
 

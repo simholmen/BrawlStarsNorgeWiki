@@ -10,6 +10,8 @@
 # - Fast-forward only: never creates merge commits or rewrites history.
 # - Throws away local changes in rankedstats/fetchresult/ first, since ingest.py
 #   rewrites those debug dumps on every run and they would otherwise block the pull.
+# - In the site clone, also refreshes the Ranked Stats page data on every run, new commits or not
+#   (rankedstats/page_data.py). A failure there is logged and never blocks the pull.
 # - Any OTHER local change aborts the pull and is logged, so nothing is lost silently.
 
 set -euo pipefail
@@ -29,6 +31,20 @@ exec 9>"$LOCK_FILE"
 flock -n 9 || exit 0
 
 cd "$REPO_DIR"
+
+# Only the clone the bsnorge-web service runs from (the wiki user's /srv clone) is the site; root's
+# ingest clone has no web/.env.local and must not build the site or its data.
+SERVICE_DIR="$(systemctl show -p WorkingDirectory --value bsnorge-web 2>/dev/null || true)"
+IS_SITE_CLONE=false
+[ "$SERVICE_DIR" = "$REPO_DIR/web" ] && IS_SITE_CLONE=true
+
+refresh_page_data() {
+    local output
+    output="$(timeout 900 python3 rankedstats/page_data.py 2>&1)" \
+        || log "ERROR: page_data.py failed: $(tail -n 3 <<<"$output")"
+}
+
+if $IS_SITE_CLONE; then refresh_page_data; fi
 
 if ! git fetch --quiet origin "$BRANCH" 2>>"$LOG_FILE"; then
     log "ERROR: git fetch failed"
@@ -58,11 +74,11 @@ else
 fi
 
 # --- Wiki (Next.js): keep it in step with what was just pulled. -----------------------------------
-# Only in the clone the bsnorge-web service actually runs from (the wiki user's /srv clone), not
-# in root's ingest clone, which has no web/.env.local and must not build the site.
-SERVICE_DIR="$(systemctl show -p WorkingDirectory --value bsnorge-web 2>/dev/null || true)"
-if [ "$SERVICE_DIR" = "$REPO_DIR/web" ]; then
+if $IS_SITE_CLONE; then
     changed() { [ -n "$(git diff --name-only "$LOCAL" "$REMOTE" -- "$@")" ]; }
+
+    # New builder: rebuild now, so the page and its data always match.
+    if changed rankedstats/page_data.py; then refresh_page_data; fi
 
     # People/clubs content lives in Supabase and is edited on the site; nothing to import here.
 
