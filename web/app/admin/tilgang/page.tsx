@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { getCurrentUser, getRole, type AccessRequest } from "@/lib/auth";
+import { getCurrentUser, getRole, type AccessRequest, type PlayerRequest } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { SITE_TITLE } from "@/lib/slug";
 import { Avatar, formatDate } from "@/components/AuthBits";
 import ActionButton from "./ActionButton";
-import { approveRequest, denyRequest, revokeEditor } from "./actions";
+import { approvePlayerRequest, approveRequest, denyPlayerRequest, denyRequest, revokeEditor } from "./actions";
 
 export const metadata: Metadata = { title: `Tilgang - ${SITE_TITLE}`, robots: { index: false } };
 
@@ -15,7 +16,7 @@ type Editor = { user_id: string; role: "admin" | "editor"; display_name: string 
 export default function AccessAdminPage() {
   return (
     <div className="auth-panel wide">
-      <h2>Redigeringstilgang</h2>
+      <h2>Forespørsler og tilgang</h2>
       <Suspense fallback={<p className="auth-small">Laster …</p>}>
         <AccessAdmin />
       </Suspense>
@@ -31,7 +32,7 @@ async function AccessAdmin() {
   if ((await getRole(user.id)) !== "admin") notFound();
 
   const supabase = await createClient();
-  const [pendingRes, recentRes, editorsRes] = await Promise.all([
+  const [pendingRes, recentRes, editorsRes, playersRes] = await Promise.all([
     supabase.from("access_requests").select("*").eq("status", "pending").order("created_at"),
     supabase
       .from("access_requests")
@@ -40,7 +41,9 @@ async function AccessAdmin() {
       .order("reviewed_at", { ascending: false })
       .limit(20),
     supabase.from("editors").select("user_id,role,display_name,added_at").order("added_at"),
+    supabase.from("player_requests").select("*").eq("status", "pending").order("created_at"),
   ]);
+  const players = (playersRes.data ?? []) as PlayerRequest[];
   const pending = (pendingRes.data ?? []) as AccessRequest[];
   const recent = (recentRes.data ?? []) as AccessRequest[];
   const editors = (editorsRes.data ?? []) as Editor[];
@@ -64,6 +67,33 @@ async function AccessAdmin() {
             <div className="auth-actions">
               <ActionButton action={approveRequest} fields={{ id: r.id }} label="Godkjenn" />
               <ActionButton action={denyRequest} fields={{ id: r.id }} label="Avslå" variant="secondary" />
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <h3 id="spillere">Spillere som vil bli lagt til ({players.length})</h3>
+      <p className="auth-small">
+        Fra «Mangler du?» på <Link href="/diverse/oversikt/#mangler">Sideoversikt</Link>. Godkjent kommer spilleren på Topplister og får en spillerside.
+      </p>
+      {players.length === 0 && <p className="auth-small">Ingen forespørsler venter.</p>}
+      <ul className="auth-list">
+        {players.map((r) => (
+          <li key={r.id}>
+            <div>
+              <strong>{r.name}</strong>{" "}
+              <a className="auth-small" href={`https://brawlace.com/players/%23${r.tag.slice(1)}`}>
+                {r.tag}
+              </a>
+            </div>
+            <div className="auth-small">
+              Spurt av {r.display_name ?? "Ukjent"}
+              {r.discord_username && ` (@${r.discord_username})`} · {formatDate(r.created_at)}
+            </div>
+            {r.message && <p className="auth-message">{r.message}</p>}
+            <div className="auth-actions">
+              <ActionButton action={approvePlayerRequest} fields={{ id: r.id }} label="Godkjenn" />
+              <ActionButton action={denyPlayerRequest} fields={{ id: r.id }} label="Avslå" variant="secondary" />
             </div>
           </li>
         ))}

@@ -1,3 +1,4 @@
+import { entryHref } from "@/lib/playerPages";
 import { findPlayers } from "@/lib/toplistSearch";
 import { formatNumber, type Toplist } from "@/lib/toplistsBuild";
 import { listIcon } from "./anchors";
@@ -21,7 +22,7 @@ export default function PlayerResults({
       {players.slice(0, MAX).map(({ entry, placings }) => (
         <article key={entry.tag} className="toplist-player">
           <h3>
-            {entry.href ? <a href={entry.href}>{entry.name}</a> : entry.name}
+            <a href={entryHref(entry)}>{entry.name}</a>
             {entry.inGameName && <span className="toplist-ingame"> ({entry.inGameName})</span>}
           </h3>
           <div className="toplist-sub">

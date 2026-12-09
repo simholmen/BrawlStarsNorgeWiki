@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAllBadges } from "@/lib/allBadges";
 import { badgeOverview } from "@/lib/badgeOverview";
-import { powerLeagueBest } from "@/lib/badges";
+import { badgeKey, lookupFirst, playerIds, powerLeagueBest } from "@/lib/badges";
 import { getClubs, getInGameInfo, getMinisByMain, getPeople, getPerson } from "@/lib/data";
 import { imageAvailable } from "@/lib/images";
 import { legacyPortrait, profileImages } from "@/lib/profileImages";
 import { getLobbleStats } from "@/lib/lobbleStats";
+import { profileIconUrl } from "@/lib/playerPages";
 import { getPlayerStats } from "@/lib/playerStats";
-import { renderInline, renderMarkdown, withoutLeadingBakgrunn } from "@/lib/markdown";
+import { getPlayerProfiles } from "@/lib/sitePlayers";
+import { hasText, renderInline, renderMarkdown, withoutLeadingBakgrunn } from "@/lib/markdown";
+import { tagOf } from "@/lib/rankedTag";
 import { normalizeSlug, pageTitle } from "@/lib/slug";
 import { Badges } from "@/components/Badges";
 import { Html } from "@/components/Html";
@@ -38,14 +41,15 @@ export default async function PersonPage(props: PageProps<"/personer/[slug]">) {
   const person = await getPerson(normalizeSlug((await props.params).slug));
   if (!person) notFound();
 
-  const tag = person.bsid ? `#${person.bsid.trim().toUpperCase()}` : null;
-  const [minisByMain, inGameByTag, clubs, statsByTag, badgesByPerson, lobbleByPerson] = await Promise.all([
+  const tag = tagOf(person.bsid);
+  const [minisByMain, inGameByTag, clubs, statsByTag, badgesByPlayer, lobbleByPerson, profilesByTag] = await Promise.all([
     getMinisByMain(),
     getInGameInfo(),
     getClubs(),
     getPlayerStats(),
     getAllBadges(),
     getLobbleStats(),
+    getPlayerProfiles(),
   ]);
   const minis = tag ? (minisByMain[tag] ?? []) : [];
   const inGame = tag ? inGameByTag[tag] : undefined;
@@ -75,22 +79,24 @@ export default async function PersonPage(props: PageProps<"/personer/[slug]">) {
   ];
 
   const highestRank = inGame?.highestRank ?? null;
-  const badges = badgesByPerson[person.slug] ?? [];
-  const overview = badgeOverview(badges, Object.values(badgesByPerson), stats?.placings ?? [], lobbleByPerson[person.slug]);
+  // Without a picture of their own: their Brawl Stars profile icon.
+  const iconId = tag ? profilesByTag[tag]?.iconId : null;
+  const badges = badgesByPlayer[badgeKey(tag, person.slug)] ?? [];
+  const overview = badgeOverview(badges, Object.values(badgesByPlayer), stats?.placings ?? [], lookupFirst(lobbleByPerson, playerIds(tag, person.slug)));
 
-  const tabs: PersonTab[] = [
-    {
-      id: "om",
-      label: "Om",
-      content: <Html html={renderMarkdown(withoutLeadingBakgrunn(person.body_md), { keepImage: imageAvailable })} />,
-    },
-  ];
-  tabs.push({
+  const about: PersonTab = {
+    id: "om",
+    label: "Om",
+    content: <Html html={renderMarkdown(withoutLeadingBakgrunn(person.body_md), { keepImage: imageAvailable })} />,
+  };
+  const badgeTab: PersonTab = {
     id: "badges",
     label: "Badges",
     count: badges.length,
     content: <Badges badges={badges} overview={overview} name={person.name} />,
-  });
+  };
+  // Nothing written yet (only the headings, or "..."): open on the badges instead.
+  const tabs: PersonTab[] = hasText(person.body_md) ? [about, badgeTab] : [badgeTab, about];
   if (stats) {
     tabs.push({
       id: "statistikk",
@@ -139,7 +145,13 @@ export default async function PersonPage(props: PageProps<"/personer/[slug]">) {
           )}
         </>
       }
-      image={imageAvailable(portrait) ? { src: portrait, alt: `${person.name} profilbilde` } : null}
+      image={
+        imageAvailable(portrait)
+          ? { src: portrait, alt: `${person.name} profilbilde` }
+          : iconId
+            ? { src: profileIconUrl(iconId), alt: `${person.name} profilikon`, icon: true }
+            : null
+      }
       rows={[
         ...fields.filter(([, value]) => value?.trim()).map(([label, value]) => ({ label, value: inline(value) })),
         ...(person.bsid
@@ -173,7 +185,7 @@ export default async function PersonPage(props: PageProps<"/personer/[slug]">) {
               <PlayerHighlights
                 stats={stats}
                 highestRank={highestRank}
-                powerLeague={powerLeagueBest(person.slug)}
+                powerLeague={powerLeagueBest(playerIds(tag, person.slug))}
               />
             )}
           </>

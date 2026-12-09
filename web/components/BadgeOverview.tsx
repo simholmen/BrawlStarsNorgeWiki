@@ -48,7 +48,7 @@ export default function BadgeOverview({ items, name }: { items: OverviewItem[]; 
     <BadgeDialog title="Alle badges">
       <p className="bo-intro">
         {name} har {items.filter((i) => i.has).length} av {items.length} typer. Nivåene med farge og ✓ er nådd. «Har» er
-        hvor mange med egen side på wikien som har nådd nivået.
+        hvor mange av spillerne på siden som har nådd nivået.
       </p>
       {SECTIONS.map((section) => (
         <section key={section.title}>

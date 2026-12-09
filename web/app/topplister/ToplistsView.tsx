@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { entryHref } from "@/lib/playerPages";
 import { formatNumber, type Toplist, type ToplistEntry, type TotalPlace } from "@/lib/toplistsBuild";
 import { placesOf, totalList } from "@/lib/toplistTotal";
 import { setHash, subscribeHash, useHash } from "@/lib/useHash";
@@ -117,7 +118,7 @@ function Rows({ entries, marked }: { entries: ToplistEntry[]; marked: string | n
             <tr id={e.tag === marked ? MARKED_ID : undefined} className={e.tag === marked ? "toplist-marked" : undefined}>
               <td className="toplist-pos">{pos <= 3 ? <span className={`toplist-medal-${pos}`}>{pos}</span> : pos}</td>
               <td>
-                {e.href ? <a href={e.href}>{e.name}</a> : <span>{e.name}</span>}
+                <a href={entryHref(e)}>{e.name}</a>
                 {e.inGameName && <span className="toplist-ingame"> ({e.inGameName})</span>}
                 <div className="toplist-sub">
                   <a href={`https://brawlace.com/players/%23${e.tag.slice(1)}`} className="toplist-tag">

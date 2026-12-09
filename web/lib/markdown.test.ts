@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expandWikiLinks, renderInline, renderMarkdown } from "./markdown";
+import { expandWikiLinks, hasText, renderInline, renderMarkdown } from "./markdown";
 
 describe("expandWikiLinks", () => {
   it("expands person and club links", () => {
@@ -90,5 +90,18 @@ describe("renderInline", () => {
     expect(renderInline("[[person:zimma|Zimma]]")).toBe('<a href="/personer/zimma/">Zimma</a>');
     expect(renderInline("Nei")).toBe("Nei");
     expect(renderInline(null)).toBe("");
+  });
+});
+
+describe("hasText", () => {
+  it("is false for headings only or placeholders", () => {
+    expect(hasText("## Bakgrunn\n\n\n## Karriere\n\n\n## Prestasjoner\n\n")).toBe(false);
+    expect(hasText("## Bakgrunn\n...\n## Karriere\n…\n## Prestasjoner\n- \n")).toBe(false);
+    expect(hasText(null)).toBe(false);
+  });
+
+  it("is true with any real text", () => {
+    expect(hasText("## Bakgrunn\nSpilte mye i 2019.\n")).toBe(true);
+    expect(hasText("## Prestasjoner\n- 1. plass\n")).toBe(true);
   });
 });

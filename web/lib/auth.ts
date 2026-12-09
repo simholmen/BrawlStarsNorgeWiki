@@ -15,6 +15,9 @@ export type CurrentUser = {
 
 export type Role = "admin" | "editor" | null;
 
+/** "Mangler du?" on /spiller/ (migration 049). */
+export type PlayerRequest = Omit<AccessRequest, "message"> & { tag: string; name: string; message: string | null };
+
 export type AccessRequest = {
   id: string;
   user_id: string;

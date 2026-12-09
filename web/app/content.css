@@ -1497,3 +1497,406 @@ a.pm-name {
 .pm-undo-close:hover {
   background: rgba(255, 255, 255, 0.1);
 }
+
+/* Sideoversikt (app/diverse/oversikt/): page tiles and the player directory. */
+.pd-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  margin: 0 0 1.2em;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-tiles a {
+  display: block;
+  height: 100%;
+  padding: 9px 12px;
+  border: 1px solid #a2a9b1;
+  border-radius: 6px;
+  background: #f9f9f9;
+  text-decoration: none;
+}
+
+.pd-tiles a:hover,
+.pd-tiles a:focus-visible,
+.pd-list a:hover,
+.pd-list a:focus-visible {
+  border-color: #0645ad;
+  background: #eaf3ff;
+}
+
+.pd-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 10px;
+}
+
+.pd-search {
+  flex: 1 1 260px;
+  padding: 8px 10px;
+  border: 1px solid #a2a9b1;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.pd-filter {
+  display: inline-flex;
+  border: 1px solid #a2a9b1;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.pd-filter button {
+  padding: 7px 12px;
+  border: 0;
+  background: #fff;
+  color: #202122;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pd-filter button + button {
+  border-left: 1px solid #a2a9b1;
+}
+
+.pd-filter button[aria-pressed="true"] {
+  background: #0645ad;
+  color: #fff;
+}
+
+.pd-filter button span {
+  margin-left: 4px;
+  opacity: 0.75;
+  font-size: 0.85em;
+}
+
+/* Stays at the top while scrolling the list. */
+.pd-letters {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0 0 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid #a2a9b1;
+  background: #fff;
+}
+
+.pd-letters a,
+.pd-letters span {
+  min-width: 26px;
+  padding: 3px 0;
+  border-radius: 4px;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.pd-letters a:hover {
+  background: #eaf3ff;
+}
+
+.pd-letters span {
+  color: #c8ccd1;
+}
+
+.pd-count {
+  color: #54595d;
+}
+
+.pd-group h3 {
+  margin: 14px 0 6px;
+  scroll-margin-top: 48px;
+}
+
+.pd-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-list a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 6px 10px;
+  border: 1px solid #c8ccd1;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.pd-list img,
+.pd-icon-none {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+}
+
+.pd-icon-none {
+  display: grid;
+  place-items: center;
+  background: #eaecf0;
+  color: #54595d;
+  font-weight: 600;
+}
+
+.pd-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pd-name {
+  color: #0645ad;
+  font-weight: 600;
+}
+
+.pd-sub {
+  overflow: hidden;
+  color: #72777d;
+  font-size: 0.8em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pd-wiki {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid #a2a9b1;
+  border-radius: 3px;
+  color: #54595d;
+  font-size: 0.7em;
+  font-weight: 400;
+  vertical-align: 1px;
+}
+
+/* "Gjør om til wiki-side" on player pages (editors only). */
+.make-wiki {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0.5em 0 1em;
+}
+
+.make-wiki .auth-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* Honeypot on "Mangler du?" (components/players/RequestPlayer.tsx): off screen, not display:none, which some bots skip. */
+.request-trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+/* MZ Turneringer (app/diverse/mz-turneringer/). Stat cards reuse .bt-card from Brawler-trofeer. */
+.mz-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+  margin: 12px 0 20px;
+}
+
+.mz-card li:first-child {
+  font-weight: normal;
+}
+
+.mz-card-info {
+  margin: -2px 0 6px;
+  color: #54595d;
+  font-size: 0.85em;
+}
+
+.mz-card-sub,
+.mz-muted {
+  color: #72777d;
+  font-size: 0.85em;
+}
+
+.mz-place {
+  display: inline-block;
+  min-width: 1.6em;
+  color: #72777d;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The site's tables are fixed at 50 % wide (wiki.css), for two side by side; these size to their content. */
+.mz-table {
+  width: 100%;
+  table-layout: auto;
+}
+
+.mz-table.mz-compact {
+  width: auto;
+  min-width: min(100%, 420px);
+}
+
+.mz-table th,
+.mz-table td {
+  padding: 6px 10px;
+  vertical-align: top;
+}
+
+.mz-table th:first-child,
+.mz-table td:first-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.mz-nowrap {
+  white-space: nowrap;
+}
+
+.mz-rivals .mz-ahead {
+  font-weight: 600;
+}
+
+.mz-history {
+  margin: 0 0 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #eaecf0;
+}
+
+.mz-history h3 {
+  margin-bottom: 2px;
+  scroll-margin-top: 80px;
+}
+
+/* The tournament a badge or table link jumped to. */
+.mz-history:has(h3:target) {
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  background: #fff8dc;
+}
+
+.mz-date {
+  margin-left: 6px;
+  color: #72777d;
+  font-size: 0.8em;
+  font-weight: normal;
+}
+
+.mz-facts {
+  margin: 0 0 8px;
+  color: #54595d;
+  font-size: 0.9em;
+}
+
+.mz-podium {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.mz-podium li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.mz-bracket summary {
+  color: #0645ad;
+  cursor: pointer;
+}
+
+.mz-bracket iframe {
+  margin-top: 8px;
+  border: 1px solid #a2a9b1;
+  border-radius: 6px;
+}
+
+.mz-podium [class^="toplist-medal-"] {
+  flex: none;
+  margin-left: 0;
+}
+
+/* "Alle turneringene": its own clean table, not the bordered .type2 one. */
+.mz-overview {
+  overflow-x: auto;
+  margin: 12px 0 20px;
+  border: 1px solid #c8ccd1;
+  border-radius: 8px;
+}
+
+.mz-list {
+  width: 100% !important;
+  margin: 0;
+  table-layout: auto;
+  border-collapse: collapse;
+}
+
+.mz-list th {
+  padding: 8px 12px;
+  background: #f4f4f4;
+  border-bottom: 1px solid #c8ccd1;
+  color: #54595d;
+  font-size: 0.85em;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.mz-list td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #eaecf0;
+  vertical-align: top;
+}
+
+.mz-list tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.mz-list .mz-when {
+  white-space: nowrap;
+}
+
+.mz-list .mz-when > a {
+  font-weight: 700;
+}
+
+.mz-list .mz-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mz-list .mz-team {
+  min-width: 170px;
+}
+
+.mz-list .mz-team-1 {
+  border-left: 3px solid #f5c842;
+}
+
+.mz-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e8eefc;
+  color: #2a4b8d;
+  font-size: 0.75em;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+.mz-list .mz-muted {
+  font-size: 0.8em;
+}

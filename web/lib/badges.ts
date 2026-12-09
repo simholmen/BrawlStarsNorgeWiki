@@ -2,39 +2,53 @@ import { listHref, listIcon } from "../app/topplister/anchors";
 import { PERSON_PAGES, RECORDS } from "./brawlerTrophies";
 import { describeContributions, type ContributorRank } from "./contributorRanks";
 import { lobbleBadges, type LobbleStats } from "./lobbleBadges";
+import { mzWinnerIds } from "./mzTournaments";
 import type { Placing } from "./toplistSearch";
 import { formatNumber, type CategoryKey } from "./toplistsBuild";
 
-// Badges on person pages. Events (tournaments, "first to", Power League, special ones) are the lists right below:
-// add a line to give someone a badge, with the slug from their page's address. The rest is worked
-// out from the person's Brawl Stars numbers. A new kind of badge also goes in lib/badgeOverview.ts.
+// Badges on person and player pages. Events (tournaments, "first to", Power League, special ones) are the lists
+// right below: add a line to give someone a badge, with the slug from their wiki page's address ("zimma") or,
+// for a player without one, their tag ("#9V2C9C8"). The rest is worked out from the player's Brawl Stars
+// numbers. A new kind of badge also goes in lib/badgeOverview.ts.
+
+/** Who a player is in the lists below: their wiki slug and/or tag. */
+export type PlayerIds = string[];
+
+/** A player's ids: wiki slug first, then tag. */
+export function playerIds(tag: string | null, slug: string | null | undefined): PlayerIds {
+  return [slug, tag].filter((id): id is string => Boolean(id));
+}
+
+/** The first entry for any of the player's ids. */
+export function lookupFirst<T>(map: Record<string, T>, ids: PlayerIds): T | undefined {
+  for (const id of ids) if (map[id] !== undefined) return map[id];
+  return undefined;
+}
+
+const anyOf = (list: string[], ids: PlayerIds) => ids.some((id) => list.includes(id));
 
 export const MZ_ICON = "/images/klubber/klubb_profilbilde/midnight_zephyr.jpg";
 
-/** Winners of each MZ tournament, as on /diverse/mz-turneringer/ (those with a page). */
-export const MZ_WINNERS: Array<{ number: number; year: number; winners: string[] }> = [
-  { number: 1, year: 2022, winners: ["erik"] },
-  { number: 2, year: 2022, winners: ["jo", "mantas", "lord-fire"] },
-  { number: 4, year: 2023, winners: ["erik", "groven"] },
-  { number: 5, year: 2024, winners: ["joss"] },
-  { number: 6, year: 2024, winners: ["daniel"] },
-  { number: 7, year: 2025, winners: ["zimma", "erik"] },
-  { number: 8, year: 2025, winners: ["mantas"] },
-  { number: 9, year: 2026, winners: ["zimma", "scaresquad"] },
-  { number: 10, year: 2026, winners: ["yaarrf", "daniel"] },
-];
+/** Winners of each MZ tournament who are on the site (data: lib/mzTournaments.ts). */
+export const MZ_WINNERS: Array<{ number: number; year: number; winners: string[] }> = mzWinnerIds();
 
 /** First in Norway to these trophies, as on the wiki's front page. */
 const FIRST_TO_TROPHIES: Record<string, number[]> = {
+  "#9V2C9C8": [4_000, 5_000], // Jesper
+  "admiral-aase": [6_000, 10_000],
   zimma: [7_000, 13_000, 14_000],
+  "#YJ09J9Q": [8_000], // MusicMaster
+  "#2PVR2QGU": [9_000], // Sigurd H.S
   cursed: [15_000, 20_000, 30_000, 40_000, 50_000],
   waterflame: [60_000, 70_000],
   lobb: [80_000, 90_000],
+  "#9RGQJGRP": [100_000], // Blasting
+  "#PQ8QYL2R0": [150_000], // Nightmare
   nathan: [200_000],
 };
 
 /**
- * Highest rank reached in Power League, as on /diverse/rankedhistorie/ (those with a page). The
+ * Highest rank reached in Power League, as on /diverse/rankedhistorie/ (wiki slug, or tag for players without a page). The
  * Brawl Stars API has nothing from Power League. `date`: when they got there.
  */
 const POWER_LEAGUE: Record<string, { rank: PowerLeagueRank; date: string }> = {
@@ -137,8 +151,8 @@ export const SPECIAL: Array<{ person: string; title: string; description: string
 
 type PowerLeagueRank = "Legendary I" | "Legendary II" | "Legendary III" | "Masters";
 
-export function powerLeagueBest(slug: string): PowerLeagueRank | null {
-  return POWER_LEAGUE[slug]?.rank ?? null;
+export function powerLeagueBest(ids: PlayerIds): PowerLeagueRank | null {
+  return lookupFirst(POWER_LEAGUE, ids)?.rank ?? null;
 }
 
 /** Ring colour, lowest to highest; "event" is for badges that aren't about a number. */
@@ -210,8 +224,8 @@ export function tournamentBadges(played: TournamentPlayed[]): Badge[] {
   });
 }
 
-function eventBadges(slug: string): Badge[] {
-  const badges: Badge[] = SPECIAL.filter((s) => s.person === slug).map(({ title, description, icon }) => ({
+function eventBadges(ids: PlayerIds): Badge[] {
+  const badges: Badge[] = SPECIAL.filter((s) => ids.includes(s.person)).map(({ title, description, icon }) => ({
     id: title,
     group: "event",
     title,
@@ -221,7 +235,7 @@ function eventBadges(slug: string): Badge[] {
     fill: icon !== "/images/bsnorge.svg",
   }));
   for (const { year, people, icon } of WORLDS) {
-    if (!people.includes(slug)) continue;
+    if (!anyOf(people, ids)) continue;
     badges.push({
       id: `worlds-${year}`,
       group: "tournament",
@@ -233,9 +247,9 @@ function eventBadges(slug: string): Badge[] {
       fill: true,
     });
   }
-  badges.push(...tournamentBadges(TOURNAMENTS[slug] ?? []));
+  badges.push(...tournamentBadges(lookupFirst(TOURNAMENTS, ids) ?? []));
   for (const t of MZ_WINNERS) {
-    if (!t.winners.includes(slug)) continue;
+    if (!anyOf(t.winners, ids)) continue;
     badges.push({
       id: `mz-${t.number}`,
       group: "norwegian",
@@ -244,11 +258,11 @@ function eventBadges(slug: string): Badge[] {
       icon: MZ_ICON,
       tier: "event",
       chip: `#${t.number}`,
-      href: "/diverse/mz-turneringer/",
+      href: `/diverse/mz-turneringer/#mz-${t.number}`,
       fill: true,
     });
   }
-  const firsts = FIRST_TO_TROPHIES[slug];
+  const firsts = lookupFirst(FIRST_TO_TROPHIES, ids);
   if (firsts) {
     badges.push({
       id: "first-trophies",
@@ -261,7 +275,7 @@ function eventBadges(slug: string): Badge[] {
       href: "/wiki/#Prestasjoner",
     });
   }
-  const rank35 = RECORDS.filter((r) => r.first && PERSON_PAGES[r.first] === slug);
+  const rank35 = RECORDS.filter((r) => r.first && ids.includes(PERSON_PAGES[r.first]));
   if (rank35.length > 0) {
     const brawlers = rank35.map((r) => r.brawler);
     const page = "/diverse/brawler-trofeer/";
@@ -281,9 +295,26 @@ function eventBadges(slug: string): Badge[] {
   return badges;
 }
 
+/** Where a player's badges are in getAllBadges: the tag, or the wiki page for a person without one. */
+export function badgeKey(tag: string | null, slug: string): string {
+  return tag ?? `wiki:${slug}`;
+}
+
+/**
+ * Highest rank from the ranked list on Topplister, for players the ranked page doesn't track:
+ * the sticker is the tier ("masters"), the detail starts with the label ("Masters I · justert fra …").
+ */
+export function rankFromPlacings(placings: Placing[]): { label: string; tier: string } | null {
+  const entry = placings.find((p) => p.key === "ranked")?.entry;
+  if (!entry?.rankIcon || !entry.detail) return null;
+  const label = entry.detail.split(" · ")[0];
+  return label ? { label, tier: entry.rankIcon[0].toUpperCase() + entry.rankIcon.slice(1) } : null;
+}
+
 /** A person's badges: events, Lobble, then top 3 places on Topplister, then numbers with the highest first. */
 export function badgesFor(
-  slug: string,
+  /** The player's wiki slug and/or tag (playerIds), for the hand-kept lists (events, Power League). */
+  ids: PlayerIds,
   placings: Placing[],
   highestRank: { label: string; tier: string } | null,
   contributor?: ContributorRank,
@@ -330,7 +361,7 @@ export function badgesFor(
       href: ranked && listHref("ranked", ranked.entry.tag),
     });
   }
-  const powerLeague = POWER_LEAGUE[slug];
+  const powerLeague = lookupFirst(POWER_LEAGUE, ids);
   if (powerLeague) {
     const { rank, date } = powerLeague;
     numbers.push({
@@ -359,5 +390,5 @@ export function badgesFor(
     });
   }
   numbers.sort((a, b) => STEP_TIERS.indexOf(b.tier) - STEP_TIERS.indexOf(a.tier));
-  return [...contributions, ...eventBadges(slug), ...(lobble ? lobbleBadges(lobble) : []), ...places, ...numbers];
+  return [...contributions, ...eventBadges(ids), ...(lobble ? lobbleBadges(lobble) : []), ...places, ...numbers];
 }

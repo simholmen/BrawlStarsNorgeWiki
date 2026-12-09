@@ -1,18 +1,28 @@
 import "server-only";
 import { getClubs, getPeople } from "./data";
 import { getDiversePages } from "./diverse";
+import { nicknamesOf } from "./nicknames";
+import { playerPageHref } from "./playerPages";
+import { getPlayerProfiles, getSitePlayers } from "./sitePlayers";
 
 // Every page on the wiki, for the Sideoversikt and the search field in the page bar
 // (components/PageNav.tsx, via /api/sider/). Built from the cached people/clubs/diverse lists, so
 // it refreshes when those do.
 
-export type PageEntry = { name: string; href: string; kind: "person" | "klubb" | "side" };
+export type PageEntry = {
+  name: string;
+  href: string;
+  kind: "person" | "klubb" | "side" | "spiller";
+  /** Other names the search finds it by: in-game name, tag without "#". */
+  also?: string[];
+};
 
 // Pages with their own route, not found by listing docs/diverse/ (Ranked Stats is static, from docs/).
 const OTHER: PageEntry[] = [
   { name: "Wiki forside", href: "/wiki/", kind: "side" },
   { name: "Ranked Stats", href: "/rankedstats/stats.html", kind: "side" },
   { name: "Brawler-trofeer", href: "/diverse/brawler-trofeer/", kind: "side" },
+  { name: "MZ Turneringer", href: "/diverse/mz-turneringer/", kind: "side" },
   { name: "Topplister", href: "/topplister/", kind: "side" },
   { name: "Topplister-arkiv", href: "/topplister/arkiv/", kind: "side" },
 ];
@@ -44,8 +54,51 @@ export async function getPageIndex() {
   return { entries, people: people.length, clubs: clubs.length, diverse: diverse.length };
 }
 
-/** What the search field can find: every listed page, plus the front page and the Sideoversikt. */
+export type PlayerListEntry = {
+  tag: string;
+  name: string;
+  href: string;
+  inGameName: string | null;
+  club: string | null;
+  iconId: number | null;
+  /** lib/nicknames.ts */
+  nicknames: string[];
+  hasWiki: boolean;
+};
+
+/** Every player on the site (lib/sitePlayers.ts), A-Å, linked to their wiki page or player page. */
+export async function getPlayerIndex(): Promise<PlayerListEntry[]> {
+  const [players, profiles] = await Promise.all([getSitePlayers(), getPlayerProfiles()]);
+  return players.map((p) => ({
+    tag: p.tag,
+    name: p.name,
+    href: p.wiki ? `/personer/${p.wiki.slug}/` : playerPageHref(p.tag),
+    inGameName: profiles[p.tag]?.name ?? null,
+    club: profiles[p.tag]?.club ?? null,
+    iconId: profiles[p.tag]?.iconId ?? null,
+    nicknames: nicknamesOf(p.tag),
+    hasWiki: Boolean(p.wiki),
+  }));
+}
+
+/**
+ * What the search field can find: every listed page, the front page and the Sideoversikt, and every
+ * player. Wiki people are found by their tag and in-game name too.
+ */
 export async function getSearchIndex(): Promise<PageEntry[]> {
-  const { entries } = await getPageIndex();
-  return [...entries, OTHER[0], { name: "Sideoversikt", href: "/diverse/oversikt/", kind: "side" }];
+  const [{ entries }, players] = await Promise.all([getPageIndex(), getPlayerIndex()]);
+  const also = new Map(
+    players.map((p) => [
+      p.href,
+      [p.inGameName, ...p.nicknames, p.tag.slice(1)].filter((n): n is string => Boolean(n && n !== p.name)),
+    ]),
+  );
+  return [
+    ...entries.map((e) => (e.kind === "person" && also.get(e.href)?.length ? { ...e, also: also.get(e.href) } : e)),
+    ...players
+      .filter((p) => !p.hasWiki)
+      .map((p): PageEntry => ({ name: p.name, href: p.href, kind: "spiller", also: also.get(p.href) })),
+    OTHER[0],
+    { name: "Sideoversikt", href: "/diverse/oversikt/", kind: "side" },
+  ];
 }

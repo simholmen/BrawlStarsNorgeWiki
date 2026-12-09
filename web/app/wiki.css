@@ -380,3 +380,11 @@ tr:hover {
         padding-right: 10px;
     }
 }
+/* In-game profile icon instead of a picture (components/Infobox.tsx `icon`): 200 px source, so not stretched. */
+.infobox img.infobox-icon {
+    display: block;
+    width: 160px;
+    max-width: 100%;
+    margin: 0 auto 10px;
+    border-radius: 12px;
+}

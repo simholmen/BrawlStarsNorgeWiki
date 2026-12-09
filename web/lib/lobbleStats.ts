@@ -7,7 +7,7 @@ import { PERSON_BY_ACCOUNT } from "./accounts";
 import { supabaseEnv } from "./env";
 import type { LobbleStats } from "./lobbleBadges";
 
-/** Lobble points, #1 days and months won, per person slug (migration 047). Finished days only. */
+/** Lobble points, #1 days and months won, per player (wiki slug or tag, lib/accounts.ts; migration 047). Finished days only. */
 export async function getLobbleStats(): Promise<Record<string, LobbleStats>> {
   cacheLife("hours");
   const { url, key } = supabaseEnv();

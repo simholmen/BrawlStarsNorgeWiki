@@ -227,7 +227,7 @@ function progress(kind: Kind, value: number): string {
   return `Har ${format(has)}. Mangler ${format(needs[next] - has)} til ${TIER_NAME[STEP_TIERS[next]]}.`;
 }
 
-/** `own`: the person's badges. `everyone`: a list of badges per person with a page, for the counts. */
+/** `own`: the player's badges. `everyone`: a list of badges per player on the site, for the counts. */
 export function badgeOverview(own: Badge[], everyone: Badge[][], placings: Placing[], lobble?: LobbleStats): OverviewItem[] {
   return KINDS.map((kind) => {
     const { id, group, title, info, icon, fill, closed } = kind;

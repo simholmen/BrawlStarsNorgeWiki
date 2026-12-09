@@ -11,9 +11,10 @@ export type BrawlerRecord = {
   holder: string;
 };
 
-/** Name in RECORDS -> slug of the person's page (/personer/<slug>/). */
+/** Name in RECORDS -> the player's wiki slug (/personer/<slug>/), or tag ("#9V2C9C8") for their player page. */
 export const PERSON_PAGES: Record<string, string> = {
   Aambakk: "aambakk",
+  Alex2: "#VRJ2R8G2",
   Angus: "angus",
   Cursed: "cursed",
   Daniel: "daniel",

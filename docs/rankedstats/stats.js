@@ -597,7 +597,7 @@ function playerPage(p) {
   }[S.playerTab];
   return `<section class="hero"><div class="id">${playerIcon(p, "")}<div><h1>${esc(P.name)}</h1>
       <span class="elo">${tierIcon(P.rank)}${D.tiers[P.rank - 1]?.label ?? "Ukjent rank"}${elo ? `, ${N0.format(elo)} elo` : ""}</span>
-      <p>${P.tag}${P.main != null ? `, mini til <a class="link" href="${playerHref(P.main)}">${esc(nameOf(P.main))}</a>` : ""}${minis.length ? `<br>${S.minis ? "Inkluderer" : "Minis"}: ${esc(minis.join(", "))}` : ""}</p></div></div>${eloChart(p)}</section>
+      <p>${P.tag}${P.main != null ? `, mini til <a class="link" href="${playerHref(P.main)}">${esc(nameOf(P.main))}</a>` : ` · <a class="link" href="/spiller/${P.tag.slice(1)}/">Spillerside og badges</a>`}${minis.length ? `<br>${S.minis ? "Inkluderer" : "Minis"}: ${esc(minis.join(", "))}` : ""}</p></div></div>${eloChart(p)}</section>
     <div class="kpis">${["wr", "sets", "kd", "k", "dmg", "heal", "share", "star"].map(kpi).join("")}</div>
     ${best.length ? `<div class="best"><h2>${S.unit === "set" ? "Beste sett" : "Beste enkeltkamper"}</h2>${best.map(([k, x]) => `<button data-act="best" data-v="${k}">${brawlerIcon(x.r.b)}<div><span>${MATCH_SORTS[k][0]}</span><strong>${N0.format(x.v)}</strong></div></button>`).join("")}</div>` : `<br>`}
     ${coverage()}

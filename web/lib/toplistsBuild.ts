@@ -180,7 +180,7 @@ export type ToplistEntry = {
   name: string;
   /** In-game name when it differs from `name`. */
   inGameName: string | null;
-  /** Wiki page, when the account belongs to one. */
+  /** Wiki page, when the account belongs to one; links use lib/playerPages.ts entryHref. */
   href: string | null;
   club: string | null;
   value: number;

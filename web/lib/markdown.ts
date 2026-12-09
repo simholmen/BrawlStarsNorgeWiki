@@ -127,3 +127,12 @@ export function renderInline(md: string | null | undefined): string {
 export function withoutLeadingBakgrunn(md: string): string {
   return md.replace(/^\s*##[ \t]+Bakgrunn[ \t]*(\{#bakgrunn\})?[ \t]*(\r?\n|$)/i, "");
 }
+
+/**
+ * Whether a page's text says anything: not just the headings a new page starts with, nor
+ * placeholders like "..." under them. Person pages without it open on Badges instead.
+ */
+export function hasText(md: string | null): boolean {
+  const withoutHeadings = (md ?? "").replace(/^[ \t]*#{1,6}[ \t].*$/gm, "");
+  return /[\p{L}\p{N}]/u.test(withoutHeadings);
+}

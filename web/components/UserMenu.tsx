@@ -24,11 +24,11 @@ export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburg
 
   useEffect(() => {
     if (!isAdmin) return;
-    getBrowserClient()
-      .from("access_requests")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "pending")
-      .then(({ count }) => setPending(count ?? 0));
+    // Editor access and players to add (/admin/tilgang/), counted together.
+    const db = getBrowserClient();
+    const count = (table: string) =>
+      db.from(table).select("id", { count: "exact", head: true }).eq("status", "pending").then(({ count }) => count ?? 0);
+    Promise.all([count("access_requests"), count("player_requests")]).then(([a, b]) => setPending(a + b));
   }, [isAdmin]);
 
   // Close on outside click and Escape (menu links close it themselves via onClick).

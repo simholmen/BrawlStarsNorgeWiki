@@ -1,7 +1,7 @@
-// Whose login is whose: logins are Discord accounts, so the link to a person's page is kept here.
+// Whose login is whose: logins are Discord accounts, so the link to a player is kept here.
 // Used for contributor and Lobble badges. Add a line to give a new editor or Lobble player theirs.
 
-/** Login (auth user id) -> slug of the person's page. The comment is the Discord name. */
+/** Login (auth user id) -> the player's wiki slug, or tag ("#9V2C9C8") without a wiki page. The comment is the Discord name. */
 export const PERSON_BY_ACCOUNT: Record<string, string> = {
   "bfd63d0b-8ddd-47c9-bff3-851348b4963a": "zimma", // zimma2832
   "2ef26de0-4b3b-4430-8213-1804e7af21ad": "zimma", // zimmav2_43488

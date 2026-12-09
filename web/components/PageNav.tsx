@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEditActions } from "@/components/editor/EditContext";
 import type { PageEntry } from "@/lib/pageIndex";
+import { searchPages } from "@/lib/pageSearch";
 
 // The links under the site title (root layout, every page): back, Hjem, Topplister, Sideoversikt, and on
 // person/club pages for editors "Rediger" / "Historikk" on the right. The page search sits beside the
@@ -25,26 +26,7 @@ function loadIndex(): Promise<PageEntry[]> {
   return index;
 }
 
-const KIND_LABEL: Record<PageEntry["kind"], string> = { person: "Person", klubb: "Klubb", side: "Side" };
-const MAX_RESULTS = 8;
-
-function norm(s: string): string {
-  return s.toLocaleLowerCase("nb").trim();
-}
-
-function search(pages: PageEntry[], query: string): PageEntry[] {
-  const q = norm(query);
-  if (!q) return [];
-  const starts: PageEntry[] = [];
-  const contains: PageEntry[] = [];
-  for (const p of pages) {
-    const name = norm(p.name);
-    if (name.startsWith(q)) starts.push(p);
-    else if (name.includes(q)) contains.push(p);
-  }
-  return [...starts, ...contains].slice(0, MAX_RESULTS);
-}
-
+const KIND_LABEL: Record<PageEntry["kind"], string> = { person: "Person", klubb: "Klubb", side: "Side", spiller: "Spiller" };
 export function PageSearch() {
   const router = useRouter();
   const listId = useId();
@@ -55,7 +37,7 @@ export function PageSearch() {
   const [active, setActive] = useState(0);
   const box = useRef<HTMLDivElement>(null);
 
-  const results = search(pages, query);
+  const results = searchPages(pages, query);
 
   useEffect(() => {
     function onClick(e: MouseEvent) {
@@ -77,8 +59,8 @@ export function PageSearch() {
     <div className="page-nav-search" ref={box}>
       <input
         type="search"
-        placeholder="Søk etter side …"
-        aria-label="Søk etter side"
+        placeholder="Søk etter side eller spiller …"
+        aria-label="Søk etter side eller spiller"
         role="combobox"
         aria-expanded={open && results.length > 0}
         aria-controls={listId}
@@ -130,7 +112,20 @@ export function PageSearch() {
               </a>
             </li>
           ))}
-          {results.length === 0 && <li className="page-nav-empty">{loaded ? "Ingen treff" : "Laster …"}</li>}
+          {results.length === 0 && (
+            <li className="page-nav-empty">
+              {loaded ? (
+                <>
+                  Ingen treff.{" "}
+                  <Link href="/diverse/oversikt/#mangler" onClick={() => setOpen(false)}>
+                    Mangler en spiller?
+                  </Link>
+                </>
+              ) : (
+                "Laster …"
+              )}
+            </li>
+          )}
         </ul>
       )}
     </div>

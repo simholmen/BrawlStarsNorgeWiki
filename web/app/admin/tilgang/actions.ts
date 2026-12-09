@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 // Each action just calls the database function as the logged-in user. The functions check
@@ -29,6 +29,17 @@ export async function approveRequest(_prev: AdminState, formData: FormData) {
 
 export async function denyRequest(_prev: AdminState, formData: FormData) {
   return call("deny_access_request", { request_id: id(formData, "id") }, "Avslått.");
+}
+
+/** Adds the player to the toplists (migration 049), so the lists and player pages need refreshing. */
+export async function approvePlayerRequest(_prev: AdminState, formData: FormData) {
+  const result = await call("approve_player_request", { request_id: id(formData, "id") }, "Godkjent. Spilleren er lagt til.");
+  if (result?.ok) updateTag("toplists");
+  return result;
+}
+
+export async function denyPlayerRequest(_prev: AdminState, formData: FormData) {
+  return call("deny_player_request", { request_id: id(formData, "id") }, "Avslått.");
 }
 
 export async function revokeEditor(_prev: AdminState, formData: FormData) {

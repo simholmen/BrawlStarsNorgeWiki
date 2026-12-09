@@ -15,7 +15,8 @@ export function Infobox({
   children,
 }: {
   title: ReactNode;
-  image: { src: string; alt: string } | null;
+  /** `icon`: a small square in-game profile icon, not a photo: shown smaller, centred. */
+  image: { src: string; alt: string; icon?: boolean } | null;
   rows: InfoRow[];
   facts: Fact[];
   /** Extra blocks under the table (e.g. <MiniAccounts>). */
@@ -26,7 +27,7 @@ export function Infobox({
       <div className="infobox-title">{title}</div>
       {image && (
         // eslint-disable-next-line @next/next/no-img-element -- static file served by Caddy
-        <img src={image.src} alt={image.alt} />
+        <img src={image.src} alt={image.alt} className={image.icon ? "infobox-icon" : undefined} />
       )}
       <table>
         <tbody>

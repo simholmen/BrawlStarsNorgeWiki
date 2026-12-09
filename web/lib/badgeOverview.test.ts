@@ -16,8 +16,8 @@ const placing = (key: CategoryKey, value: number, place = 50): Placing => ({
 describe("badgeOverview", () => {
   it("counts a level for everyone who has reached it, and says what's missing", () => {
     const placings = [placing("wins3v3", 26_000)];
-    const own = badgesFor("a", placings, null);
-    const other = badgesFor("b", [placing("wins3v3", 60_000)], null);
+    const own = badgesFor(["a"], placings, null);
+    const other = badgesFor(["b"], [placing("wins3v3", 60_000)], null);
     const item = badgeOverview(own, [own, other], placings).find((i) => i.id === "wins3v3")!;
     expect(item.levels.map((l) => [l.count, l.has])).toEqual([[2, true], [2, true], [1, false], [1, false]]);
     expect(item.status).toBe("Har 26 000. Mangler 14 000 til gull.");
@@ -30,7 +30,7 @@ describe("badgeOverview", () => {
   });
 
   it("only marks the place someone has", () => {
-    const own = badgesFor("a", [placing("fame", 1, 2)], null);
+    const own = badgesFor(["a"], [placing("fame", 1, 2)], null);
     const item = badgeOverview(own, [own], []).find((i) => i.id === "place")!;
     expect(item.levels.map((l) => l.has)).toEqual([false, true, false]);
   });
@@ -38,7 +38,7 @@ describe("badgeOverview", () => {
   it("has every kind of badge", () => {
     const all = [
       ...["zimma", "cursed", "erik", "jo", "joss", "daniel", "mantas", "yaarrf", "lobb"].flatMap((slug) =>
-        badgesFor(slug, [placing("trophies", 200_000, 1)], { label: "Pro", tier: "Pro" }, { place: 1, edits: 1, players: 0, images: 0 }),
+        badgesFor([slug], [placing("trophies", 200_000, 1)], { label: "Pro", tier: "Pro" }, { place: 1, edits: 1, players: 0, images: 0 }),
       ),
       ...tournamentBadges([{ tier: "B", name: "X" }]),
       ...lobbleBadges({ points: 100_000, wins: 50, months: [{ month: "2026-12", points: 1 }] }),
