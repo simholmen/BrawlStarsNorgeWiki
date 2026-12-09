@@ -34,7 +34,7 @@ const STATS_FROM = Date.UTC(2026, 10, 30) / 1000;
 let D, ROWS, BASELINE;
 let older = null; // null: not asked for, then "loading", "done" or "failed"
 const S = {
-  period: "season", from: "", to: "", mode: "", rank: "", brawler: "", minis: false,
+  period: "season", from: "", to: "", mode: "", rank: "", brawler: "", minis: false, pick: null, rankHow: "up",
   min: { spillere: 10, brawlere: 10, maps: 10, spiller: 3 },
   cols: "oversikt", rate: "game", scope: "ours", matchSort: "new", unit: "set", playerTab: "kamper",
   sort: {}, showLow: false, limit: 30, open: null, openGame: null,
@@ -134,6 +134,8 @@ function start(file) {
     players: file.players.map((p) => ({ ...p, main: ids.get(p.main) ?? null })),
     others: [], maps: [], brawlers: {}, sets: [],
   };
+  // Live classes from BrawlAPI; brawler_classes.js covers the ones it doesn't know yet.
+  Object.assign(BRAWLER_CLASSES, file.classes);
   BASELINE = file.baseline;
   ROWS = [];
   addSets(file);
@@ -249,18 +251,62 @@ const clock = (t) => new Date(t * 1000).toLocaleTimeString("nb-NO", { hour: "2-d
 
 /* ---------- Filters ---------- */
 
-function renderFilters() {
-  const classes = BRAWLER_CLASS_ORDER.map((c) => {
+// Rank tiers by name, best first: [{name, min, max}].
+function tierList() {
+  const by = {};
+  for (const t of D.tiers) (by[t.tier_name] ||= { name: t.tier_name, min: t.value, max: t.value }).max = t.value;
+  return Object.values(by).sort((a, b) => b.min - a.min);
+}
+const topRank = () => Math.max(...D.tiers.map((t) => t.value));
+const tierImg = (name) => img(`images/ranks/icon_rank_sticker_${name.toLowerCase()}.png`, "", "");
+const portrait = (b) => img(`https://cdn.brawlify.com/brawlers/borders/${b}.png`, "", "");
+
+// The rank filter as {tier, how}; how is "up" (this tier and better) or "only".
+function rankChoice() {
+  if (!S.rank) return null;
+  const [lo, hi] = S.rank.split("-").map(Number);
+  const tier = tierList().find((t) => t.min === lo);
+  if (!tier) return null;
+  return { tier, how: hi === tier.max && (hi !== topRank() || S.rankHow === "only") ? "only" : "up" };
+}
+const rankValue = (tier, how) => `${tier.min}-${how === "only" ? tier.max : topRank()}`;
+const rankText = (c) => !c ? "Alle ranks" : c.tier.max === topRank() ? c.tier.name : c.how === "only" ? `Bare ${c.tier.name}` : `${c.tier.name} og opp`;
+
+function rankPanel() {
+  const c = rankChoice(), how = c?.how ?? S.rankHow;
+  return `<div class="pick-top">${seg("rankHow", [["up", "Og opp"], ["only", "Bare denne"]], how, "", "Hvilke ranks")}
+      <button class="tile-all" data-act="rank" data-v="" aria-pressed="${!c}">Alle ranks</button></div>
+    <div class="pick-grid ranks">${tierList().map((t) => `<button class="tile" data-act="rank" data-v="${rankValue(t, how)}" aria-pressed="${c?.tier.name === t.name}">${tierImg(t.name)}<span>${t.name}</span></button>`).join("")}</div>`;
+}
+
+function brawlerPanel() {
+  const sections = BRAWLER_CLASS_ORDER.map((c) => {
     const ids = Object.keys(D.brawlers).filter((b) => (BRAWLER_CLASSES[b] || "Unclassified") === c)
       .sort((a, b) => brawlerName(a).localeCompare(brawlerName(b)));
-    return ids.length ? `<optgroup label="${c}">${options([["c:" + c, `Alle ${c}`], ...ids.map((b) => [b, brawlerName(b)])], S.brawler)}</optgroup>` : "";
+    return ids.length ? `<section class="pick-sec"><div class="pick-head"><h3>${c}</h3><button class="link" data-act="brawler" data-v="c:${esc(c)}" aria-pressed="${S.brawler === "c:" + c}">Alle ${c}</button></div>
+      <div class="pick-grid">${ids.map((b) => `<button class="tile" data-act="brawler" data-v="${b}" data-name="${esc(brawlerName(b).toLowerCase())}" aria-pressed="${S.brawler === b}">${portrait(b)}<span>${esc(brawlerName(b))}</span></button>`).join("")}</div></section>` : "";
   }).join("");
-  const tierNames = [...new Set(D.tiers.map((t) => t.tier_name))].reverse();
-  const range = (name) => { const v = D.tiers.filter((t) => t.tier_name === name).map((t) => t.value); return `${Math.min(...v)}-${Math.max(...v)}`; };
+  return `<div class="pick-top"><input type="search" id="pick-q" placeholder="Søk etter brawler" aria-label="Søk etter brawler" autocomplete="off">
+      <button class="tile-all" data-act="brawler" data-v="" aria-pressed="${!S.brawler}">Alle brawlere</button></div>
+    <div class="pick-scroll">${sections}<p class="note" id="pick-none" hidden>Ingen brawlere med det navnet.</p></div>`;
+}
+
+function brawlerText() {
+  if (!S.brawler) return "Alle brawlere";
+  if (S.brawler.startsWith("c:")) return `Alle ${esc(S.brawler.slice(2))}`;
+  return `${portrait(S.brawler)}${esc(brawlerName(S.brawler))}`;
+}
+
+const picker = (key, label, current, panel) => `<div class="field opt picker"><span id="pick-l-${key}">${label}</span>
+  <button class="pick-btn" id="pick-${key}" data-act="pick" data-v="${key}" aria-expanded="${S.pick === key}" aria-labelledby="pick-l-${key} pick-${key}"><span class="cur">${current}</span><i aria-hidden="true">▾</i></button>
+  ${S.pick === key ? `<div class="pick-panel ${key}" role="dialog" aria-label="Velg ${label.toLowerCase()}">${panel()}</div>` : ""}</div>`;
+
+function renderFilters() {
   const page = route().page;
   const periods = [["season", "Denne sesongen"], ["7", "Siste 7 dager"], ["30", "Siste 30 dager"], ["stats", `Siden kampstats (${date(STATS_FROM)})`],
     ...D.seasons.slice(0, -1).reverse().map((s) => ["s" + s.id, `Sesong ${s.id} (fra ${date(s.start)})`]), ["all", "All time"], ["custom", "Egendefinert"]];
   const dirty = S.period !== "season" || S.mode || S.rank || S.brawler || S.minis;
+  const rc = rankChoice();
   $("filters").innerHTML = `
     <div class="modes" role="group" aria-label="Modus">
       <button data-act="mode" data-v="" aria-pressed="${!S.mode}">Alle</button>
@@ -269,11 +315,25 @@ function renderFilters() {
     <label class="field">Periode<select id="f-period" data-f="period">${options(periods, S.period)}</select></label>
     ${S.period === "custom" ? `<label class="field">Fra<input type="date" id="f-from" data-f="from" value="${S.from}"></label><label class="field">Til<input type="date" id="f-to" data-f="to" value="${S.to}"></label>` : ""}
     <button class="link filter-toggle" data-act="filters">Flere filtre</button>
-    <label class="field opt">Rank<select id="f-rank" data-f="rank">${options([["", "Alle ranks"], ["19-22", "Masters og opp"], ["16-22", "Legendary og opp"], ["13-22", "Mythic og opp"], ...tierNames.map((t) => [range(t), "Bare " + t])].filter((x, i, all) => all.findIndex((y) => y[0] === x[0]) === i), S.rank)}</select></label>
-    <label class="field opt">Brawler<select id="f-brawler" data-f="brawler"><option value="">Alle brawlere</option>${classes}</select></label>
+    ${picker("rank", "Rank", `${rc ? tierImg(rc.tier.name) : ""}${rankText(rc)}`, rankPanel)}
+    ${picker("brawler", "Brawler", brawlerText(), brawlerPanel)}
     ${page in S.min ? `<label class="field opt">Minimum<select id="f-min" data-f="min">${options([1, 3, 5, 10, 20, 50].map((n) => [n, `${n} sett`]), S.min[page])}</select></label>` : ""}
     <label class="check opt"><input type="checkbox" id="f-minis" data-f="minis"${S.minis ? " checked" : ""}>Slå sammen med minis</label>
     ${dirty ? `<button class="link" data-act="reset">Nullstill</button>` : ""}`;
+  // Keep a desktop panel on screen when its button is far to the right.
+  const panel = document.querySelector(".pick-panel");
+  if (panel && getComputedStyle(panel).position === "absolute") {
+    const over = panel.getBoundingClientRect().right - (innerWidth - 12);
+    if (over > 0) panel.style.left = `${-over}px`;
+  }
+}
+
+function closePicker(focusButton) {
+  if (!S.pick) return;
+  const key = S.pick;
+  S.pick = null;
+  renderFilters();
+  if (focusButton) $("pick-" + key)?.focus({ preventScroll: true });
 }
 
 /* ---------- Sortable table ---------- */
@@ -581,7 +641,11 @@ function render() {
 const ACTIONS = {
   retry: () => { older = null; },
   mode: (v) => { S.mode = v; S.limit = 30; S.open = null; },
-  reset: () => Object.assign(S, { period: "season", mode: "", rank: "", brawler: "", minis: false, from: "", to: "" }),
+  reset: () => Object.assign(S, { period: "season", mode: "", rank: "", brawler: "", minis: false, from: "", to: "", pick: null }),
+  pick: (v) => { S.pick = S.pick === v ? null : v; },
+  rank: (v) => { S.rank = v; S.pick = null; S.limit = 30; S.open = null; },
+  rankHow: (v) => { S.rankHow = v; const c = rankChoice(); if (c) S.rank = rankValue(c.tier, v); S.limit = 30; S.open = null; },
+  brawler: (v) => { S.brawler = v; S.pick = null; S.limit = 30; S.open = null; },
   cols: (v) => { S.cols = v; }, rate: (v) => { S.rate = v; }, scope: (v) => { S.scope = v; },
   low: () => { S.showLow = !S.showLow; }, more: () => { S.limit += 30; },
   open: (v) => { S.open = S.open === v ? null : v; },
@@ -606,8 +670,30 @@ document.addEventListener("click", (e) => {
   if (!ACTIONS[act] || ACTIONS[act](v, el) === false) return;
   const again = el.matches("button") ? `[data-act="${act}"][data-v="${CSS.escape(v ?? "")}"]` : null;
   render();
-  if (again && act !== "record") document.querySelector(again)?.focus({ preventScroll: true });
+  if (act === "rank" || act === "brawler") $("pick-" + act)?.focus({ preventScroll: true });
+  else if (act === "pick" && S.pick === "brawler" && matchMedia("(hover: hover)").matches) $("pick-q")?.focus();
+  else if (again && act !== "record") document.querySelector(again)?.focus({ preventScroll: true });
 });
+
+// Brawler picker search: hides tiles in place, so typing keeps focus.
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "pick-q") return;
+  const q = e.target.value.trim().toLowerCase();
+  let any = false;
+  for (const sec of document.querySelectorAll(".pick-sec")) {
+    let n = 0;
+    for (const t of sec.querySelectorAll(".tile")) { const hit = t.dataset.name.includes(q); t.hidden = !hit; n += hit; }
+    sec.querySelector(".pick-head").hidden = !!q;
+    sec.hidden = !n; any ||= !!n;
+  }
+  $("pick-none").hidden = any;
+});
+document.addEventListener("keydown", (e) => {
+  if (!S.pick) return;
+  if (e.key === "Escape") { e.preventDefault(); closePicker(true); }
+  if (e.key === "Enter" && e.target.id === "pick-q") document.querySelector(".pick-sec .tile:not([hidden])")?.click();
+});
+document.addEventListener("pointerdown", (e) => { if (S.pick && !e.target.closest(".picker")) closePicker(false); });
 
 document.addEventListener("change", (e) => {
   const { f, id } = e.target.dataset;

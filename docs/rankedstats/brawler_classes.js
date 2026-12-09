@@ -112,6 +112,7 @@ const BRAWLER_CLASSES = {
   16000108: "Support",
   16000109: "Controller",
   16000110: "Damage Dealer",
+  16000111: "Artillery",
 };
 
 const BRAWLER_CLASS_ORDER = ["Damage Dealer", "Marksman", "Assassin", "Support", "Controller", "Artillery", "Tank", "Unclassified"];

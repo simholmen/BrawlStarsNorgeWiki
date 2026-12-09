@@ -460,9 +460,7 @@ export function ClosestRound({ view, receivedAt, busy, error, onGuess }: RoundPr
 
 // ---------------------------------------------------------------- Gjett brawleren
 
-const CLUE_LABELS = ["Beste mode", "Beste map", "Class", "Rarity"];
-// Older puzzles with one player: the hints were about that player.
-const OLD_CLUE_LABELS = ["Mest spilte mode", "Mest spilte map", "Class", "Rarity"];
+const CLUE_LABELS = ["Mest spilte mode", "Mest spilte map", "Class", "Rarity"];
 
 export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundProps) {
   const p = view.prompt as BrawlerPrompt;
@@ -479,7 +477,7 @@ export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundPr
 
       <p className="lb-clues-title">Hint:</p>
       <ol className="lb-clues">
-        {(p.players ? CLUE_LABELS : OLD_CLUE_LABELS).map((label, i) => {
+        {CLUE_LABELS.map((label, i) => {
           const clue = clues[i];
           return (
             <li key={label} data-open={clue ? "" : undefined}>

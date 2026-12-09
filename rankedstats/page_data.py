@@ -32,6 +32,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = REPO_ROOT / "docs" / "rankedstats"
 CACHE_PATH = REPO_ROOT / "rankedstats" / "cache" / "page_data.sqlite"
+CLASSES_CACHE = REPO_ROOT / "rankedstats" / "cache" / "brawler_classes.json"
+BRAWLAPI_URL = "https://api.brawlapi.com/v1/brawlers"
+CLASSES_MAX_AGE = 6 * 3600
 
 # Publishable key: public by design, row-level security only lets it read.
 SUPABASE_URL = "https://pojzifcfobmsnsvrnvob.supabase.co"
@@ -283,6 +286,34 @@ def build_sets(db: sqlite3.Connection, where: str, args: tuple, tracked: set, ba
     return {"tracked": tags, "others": others, "brawlers": brawlers, "maps": list(maps), "sets": sets}
 
 
+def class_map(brawlers: list) -> dict:
+    """{brawler_id (str): class} from BrawlAPI's list, leaving out the classes it doesn't know yet."""
+    return {str(b["id"]): b["class"]["name"] for b in brawlers
+            if b.get("id") and (b.get("class") or {}).get("name") not in (None, "", "Unknown")}
+
+
+def brawler_classes() -> dict:
+    """Brawler classes from BrawlAPI, so new brawlers get theirs without a code change. Fetched at
+    most every CLASSES_MAX_AGE; when BrawlAPI is down, the last copy is used, and with none at all
+    the page falls back to brawler_classes.js."""
+    cached = {}
+    if CLASSES_CACHE.exists():
+        cached = json.loads(CLASSES_CACHE.read_text(encoding="utf-8"))
+        if time.time() - CLASSES_CACHE.stat().st_mtime < CLASSES_MAX_AGE:
+            return cached
+    try:
+        request = urllib.request.Request(BRAWLAPI_URL, headers={"User-Agent": "bsnorge-rankedstats"})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            classes = class_map(json.load(response).get("list", []))
+    except (urllib.error.URLError, OSError, ValueError, AttributeError) as e:
+        print(f"WARNING: BrawlAPI unavailable ({e}); using the last brawler classes")
+        return cached
+    if classes:
+        CLASSES_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        CLASSES_CACHE.write_text(json.dumps(classes, sort_keys=True), encoding="utf-8")
+    return classes or cached
+
+
 def write_json(path: Path, payload: dict, chunk: dict) -> None:
     """Write payload + chunk as one JSON object. Atomic, and leaves an unchanged file alone so
     browsers can keep their copy."""
@@ -335,6 +366,7 @@ def main() -> int:
         {
             "generated": int(time.time()),
             "tiers": tiers,
+            "classes": brawler_classes(),
             "seasons": [{"id": season, "start": start} for season, start in seasons],
             "players": players,
             "baseline": {mode: [round(v / acc[6], 4) for v in acc[:6]] for mode, acc in sums.items()},

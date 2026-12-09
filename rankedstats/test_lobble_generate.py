@@ -16,7 +16,7 @@ from rankedstats.lobble_generate import (  # noqa: E402
     BEST_MIN_SETS,
     ROUND_TYPES,
     best_categories,
-    best_place,
+    top_place,
     brawler_groups,
     fourth_clue,
     build_puzzle,
@@ -202,15 +202,20 @@ def test_brawler_groups_min_sets_and_players():
     assert groups[1]["#A"] == {"sets": 16, "wins": 10}
 
 
-def test_best_place_is_the_brawlers_not_luck():
+def test_top_place_is_the_most_played():
     rows = [
-        {"tag": "#A", "brawler_id": 1, "mode": "heist", "map": "N", "sets": 60, "wins": 30},
-        {"tag": "#B", "brawler_id": 1, "mode": "bounty", "map": "O", "sets": 40, "wins": 30},
-        {"tag": "#C", "brawler_id": 1, "mode": "gemGrab", "map": "P", "sets": 1, "wins": 1},  # 100 %, one set
-        {"tag": "#C", "brawler_id": 2, "mode": "heist", "map": "N", "sets": 90, "wins": 90},  # another brawler
+        {"tag": "#A", "brawler_id": 1, "mode": "heist", "map": "N", "sets": 60, "wins": 20},
+        {"tag": "#B", "brawler_id": 1, "mode": "bounty", "map": "O", "sets": 40, "wins": 35},  # better win rate
+        {"tag": "#B", "brawler_id": 1, "mode": "bounty", "map": "Q", "sets": 30, "wins": 10},
+        {"tag": "#C", "brawler_id": 2, "mode": "gemGrab", "map": "P", "sets": 900, "wins": 9},  # another brawler
     ]
-    assert best_place(rows, 1, "mode") == "bounty"
-    assert best_place(rows, 1, "map") == "O"
+    assert top_place(rows, 1, "mode") == "bounty"  # 70 sets over two maps
+    assert top_place(rows, 1, "map") == "N"
+    tie = [
+        {"tag": "#A", "brawler_id": 1, "mode": "heist", "map": "N", "sets": 10, "wins": 4},
+        {"tag": "#B", "brawler_id": 1, "mode": "bounty", "map": "O", "sets": 10, "wins": 6},
+    ]
+    assert top_place(tie, 1, "mode") == "bounty"  # same sets: higher win rate
 
 
 def test_xp_hint():

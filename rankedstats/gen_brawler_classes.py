@@ -1,8 +1,10 @@
 """Generate docs/rankedstats/brawler_classes.js from the live BrawlAPI brawler list.
 
 This is a maintainer-run, build-time generator — it is never invoked from the
-browser at page load. Run it manually whenever Supercell ships new brawlers
-(or whenever BrawlAPI backfills a previously-"Unknown" class), and commit the
+browser at page load. The file is only the fallback: page_data.py and
+lobble_generate.py read classes from BrawlAPI on every run, so a new brawler
+gets its class as soon as BrawlAPI has one. Run this when BrawlAPI is late with
+a new brawler (add it to MANUAL_CLASS_OVERRIDES first), and commit the
 regenerated `brawler_classes.js` alongside this script:
 
     python3 rankedstats/gen_brawler_classes.py
@@ -75,6 +77,7 @@ MANUAL_CLASS_OVERRIDES = {
     16000106: "Tank",          # Bolt
     16000107: "Assassin",      # Nori
     16000108: "Support",       # Wendy
+    16000111: "Artillery",     # Thunderfrogs
 }
 
 
@@ -141,6 +144,7 @@ def build_class_map(brawlers: list) -> dict:
     back to `MANUAL_CLASS_OVERRIDES`, and only normalize to the literal
     string "Unclassified" if there's no override either — so stats.html
     always has a bucket to group untagged brawlers into instead of erroring.
+    Overrides for brawlers BrawlAPI doesn't list at all are added too.
 
     Args:
         brawlers: the raw list of brawler dicts from `fetch_brawlers()`.
@@ -164,7 +168,11 @@ def build_class_map(brawlers: list) -> dict:
 
         class_map[brawler_id] = class_name
 
-    return class_map
+    # Brawlers BrawlAPI doesn't list at all yet.
+    for brawler_id, class_name in MANUAL_CLASS_OVERRIDES.items():
+        class_map.setdefault(brawler_id, class_name)
+
+    return dict(sorted(class_map.items()))
 
 
 def write_output_file(class_map: dict):

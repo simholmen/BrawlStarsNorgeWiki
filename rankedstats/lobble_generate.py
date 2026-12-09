@@ -24,8 +24,8 @@ database once round i is over):
                       href}] (top 3), subject}
     brawler  round:  {type, players: [{tag, name, icon, sets, winrate}] x3, max_guesses,
                       options: [{id, name, class}]}
-             answer: {brawler: {id, name, class}, clues: [{kind, label, value}] x4 (best mode
-                      and map for the brawler, class, rarity), shown: [tag], brawler_id}
+             answer: {brawler: {id, name, class}, clues: [{kind, label, value}] x4 (most played
+                      mode and map for the brawler, class, rarity), shown: [tag], brawler_id}
 
 Scoring lives in the database (lobble_guess); closest_score / rank_score below mirror it for the
 generator's own choices and the tests.
@@ -62,7 +62,6 @@ BEST_MIN_SETS = 10          # sets in the category to be eligible for Hvem er be
 BEST_MIN_ELIGIBLE = 5       # categories with fewer eligible players aren't used
 BRAWLER_MIN_SETS = 15       # sets on the brawler to be shown in Gjett brawleren
 BRAWLER_PLAYERS = 3         # players shown in Gjett brawleren
-BEST_PLACE_PRIOR = 10       # see best_place
 BRAWLER_MAX_GUESSES = 5
 CATEGORY_COOLDOWN_DAYS = 14  # two brawlers a day, out of about 40 with enough players
 SUBJECT_COOLDOWN_DAYS = 7
@@ -445,22 +444,15 @@ def brawler_groups(rows: list, players: dict) -> dict:
     return out
 
 
-def best_place(rows: list, bid, field: str) -> str:
-    """The brawler's best mode or map (`field`): highest win rate over everyone's sets. Each place
-    is weighed with BEST_PLACE_PRIOR sets at the brawler's overall win rate, so one with a few
-    lucky sets doesn't win."""
+def top_place(rows: list, bid, field: str) -> str:
+    """The brawler's most played mode or map (`field`): most sets over everyone's sets; ties go
+    to the higher win rate, then the name."""
     places = defaultdict(lambda: [0, 0])
     for r in rows:
         if r["brawler_id"] == bid:
             places[r[field]][0] += r["sets"]
             places[r[field]][1] += r["wins"]
-    overall = sum(w for _, w in places.values()) / sum(s for s, _ in places.values())
-
-    def rate(place):
-        sets, wins = places[place]
-        return (wins + BEST_PLACE_PRIOR * overall) / (sets + BEST_PLACE_PRIOR)
-
-    return max(sorted(places), key=rate)
+    return min(places, key=lambda p: (-places[p][0], -places[p][1] / places[p][0], p))
 
 
 def brawler_player_counts(rows: list, players: dict) -> dict:
@@ -500,7 +492,7 @@ def build_brawler_round(rng, groups, rows, players, icons, options, avoid_player
     if opt is None:  # not in the catalogue (yet): add it so it can be guessed
         opt = {"id": bid, "name": pretty_brawler(brawler_names.get(bid, str(bid))), "class": "Unclassified"}
         options = sorted(options + [opt], key=lambda o: o["name"].lower())
-    top_mode = best_place(rows, bid, "mode")
+    top_mode = top_place(rows, bid, "mode")
     rnd = {
         "type": "brawler",
         "players": [{"tag": t, "name": players[t], "icon": profile_icon(icons.get(t)), "sets": group[t]["sets"],
@@ -511,8 +503,8 @@ def build_brawler_round(rng, groups, rows, players, icons, options, avoid_player
     ans = {
         "brawler": {"id": bid, "name": opt["name"], "class": opt["class"], "icon": brawler_icon(bid)},
         "clues": [
-            {"kind": "mode", "label": "Beste mode", "value": pretty_mode(top_mode), "icon": mode_icon(top_mode)},
-            {"kind": "map", "label": "Beste map", "value": best_place(rows, bid, "map")},
+            {"kind": "mode", "label": "Mest spilte mode", "value": pretty_mode(top_mode), "icon": mode_icon(top_mode)},
+            {"kind": "map", "label": "Mest spilte map", "value": top_place(rows, bid, "map")},
             {"kind": "class", "label": "Class", "value": opt["class"]},
             fourth_clue(bid, rarities or {}, player_counts or {}),
         ],
@@ -622,17 +614,21 @@ def describe(rounds: list, answers: list) -> str:
 
 # ---------------------------------------------------------------- database
 
-def fetch_rarities() -> dict:
-    """{brawler_id: rarity name} from BrawlAPI (keyless, same source as brawler_classes.js).
-    Empty when it can't be reached: the brawler round then uses the fallback 4th clue."""
+def fetch_brawlapi() -> tuple:
+    """({brawler_id: rarity name}, {brawler_id: class}) from BrawlAPI (keyless). Classes it
+    doesn't know yet ("Unknown") are left out, so brawler_classes.js fills them in. Both empty
+    when it can't be reached: the brawler round then uses the fallback 4th clue."""
     try:
         resp = requests.get(BRAWLAPI_URL, timeout=15)
         resp.raise_for_status()
-        return {b["id"]: b["rarity"]["name"] for b in resp.json().get("list", [])
-                if b.get("id") and (b.get("rarity") or {}).get("name")}
+        brawlers = [b for b in resp.json().get("list", []) if b.get("id")]
     except Exception as e:  # noqa: BLE001 - any failure just means no rarity clue
         print(f"BrawlAPI utilgjengelig ({e}); bruker reserve-hint i stedet for rarity")
-        return {}
+        return {}, {}
+    rarities = {b["id"]: b["rarity"]["name"] for b in brawlers if (b.get("rarity") or {}).get("name")}
+    classes = {b["id"]: b["class"]["name"] for b in brawlers
+               if (b.get("class") or {}).get("name") not in (None, "", "Unknown")}
+    return rarities, classes
 
 
 def brawler_options(catalogue: list, classes: dict, rarities: dict) -> list:
@@ -665,7 +661,8 @@ def load_data() -> dict:
     brawler_names = {b["brawler_id"]: b["name"] for b in catalogue}
     for r in rows:
         brawler_names.setdefault(r["brawler_id"], r.get("brawler_name") or str(r["brawler_id"]))
-    rarities = fetch_rarities()
+    rarities, live_classes = fetch_brawlapi()
+    classes.update(live_classes)
     options = brawler_options(catalogue, classes, rarities)
     icons = {r["tag"]: r["icon_id"] for r in icons_ranked if r.get("icon_id")}
     icons.update({s["tag"]: s["icon_id"] for s in stats if s.get("icon_id")})

@@ -40,6 +40,36 @@ input[type=search], input[type=date], select { height: 36px; padding: 0 10px; ba
 .modes button:hover img, .modes [aria-pressed=true] img { opacity: 1; }
 .modes [aria-pressed=true] { background: var(--gold); color: var(--bg); font-weight: 700; }
 .modes button:focus-visible { outline-offset: -3px; }
+/* Rank and brawler pickers: a button that opens a panel of icons. */
+.picker { position: relative; }
+.pick-btn { display: flex; align-items: center; gap: 8px; height: 36px; min-width: 160px; max-width: 220px; padding: 0 10px; background: var(--bg); border: 1px solid var(--input); border-radius: 8px; color: var(--text); font-size: 14px; }
+.pick-btn:hover, .pick-btn[aria-expanded=true] { border-color: var(--text-3); }
+.pick-btn .cur { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; }
+.pick-btn img { width: 24px; height: 24px; object-fit: contain; border-radius: 4px; flex: none; }
+.pick-btn i { font-style: normal; color: var(--text-3); font-size: 11px; }
+.pick-panel { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: min(560px, calc(100vw - 24px)); background: var(--raised); border: 1px solid var(--input); border-radius: 10px; padding: 12px; box-shadow: 0 16px 40px #000a; color: var(--text); font-size: 14px; }
+.pick-panel.rank { width: min(400px, calc(100vw - 24px)); }
+.pick-top { display: flex; gap: 8px; margin-bottom: 10px; }
+.pick-top input { flex: 1; min-width: 0; color: var(--text); }
+.tile-all { height: 36px; padding: 0 12px; border: 1px solid var(--input); border-radius: 8px; color: var(--text-2); font-weight: 600; white-space: nowrap; }
+.tile-all:hover { color: var(--text); background: var(--panel); }
+.tile-all[aria-pressed=true] { border-color: var(--gold); color: var(--text); }
+.pick-scroll { max-height: min(420px, 60vh); overflow-y: auto; margin: 0 -6px; padding: 0 6px; overscroll-behavior: contain; }
+.pick-sec + .pick-sec { margin-top: 10px; }
+.pick-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 6px; }
+.pick-head h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
+.pick-head .link { height: auto; font-size: 12px; }
+.pick-head .link[aria-pressed=true] { text-decoration: underline; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px; }
+.pick-grid.ranks { grid-template-columns: repeat(4, 1fr); }
+.tile { display: grid; justify-items: center; gap: 4px; padding: 6px 4px; border: 1px solid transparent; border-radius: 8px; color: var(--text-2); font-size: 11px; font-weight: 600; text-align: center; min-width: 0; }
+.tile img { width: 46px; height: 46px; object-fit: contain; border-radius: 6px; }
+.ranks .tile img { width: 52px; height: 52px; }
+.tile span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile:hover { background: var(--panel); color: var(--text); }
+.tile[aria-pressed=true] { border-color: var(--gold); background: var(--panel); color: var(--text); }
+.tile:focus-visible { outline-offset: -2px; }
+.pick-panel .seg { flex: 1; } .pick-panel .seg button { flex: 1; text-align: center; }
 .check { display: flex; align-items: center; gap: 7px; height: 36px; color: var(--text-2); cursor: pointer; }
 .check input { accent-color: var(--gold); width: 16px; height: 16px; }
 .link { color: var(--gold); font-weight: 600; }
@@ -169,6 +199,10 @@ dialog .close { margin-left: auto; width: 36px; height: 36px; text-align: center
   .filters { padding: 10px 14px; } main { padding: 4px 14px 48px; } .foot { padding: 0 14px 32px; }
   .filter-toggle { display: block; }
   .filters:not(.open) .opt { display: none; }
+  .picker { position: static; } .pick-btn { max-width: none; width: 100%; } .filters .picker { flex: 1 1 100%; }
+  .pick-panel, .pick-panel.rank { position: fixed; top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 80vh; display: flex; flex-direction: column; }
+  .pick-scroll { max-height: none; flex: 1; }
+  .pick-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
   .modes { width: 100%; } .modes button { flex: 1; justify-content: center; padding: 0 4px; }
   .bar h1 { width: 100%; } .bar .seg { max-width: 100%; overflow-x: auto; }
   .bar .cols, .note.cols { display: none; }

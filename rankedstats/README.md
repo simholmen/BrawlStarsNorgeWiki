@@ -48,6 +48,9 @@ database the viewer reads from.
   into sets, and writes it to Supabase.
 - `gen_brawler_classes.py` — maintainer-run generator that writes
   `docs/rankedstats/brawler_classes.js` from the live BrawlAPI brawler list (see its own docstring).
+  New brawlers normally need nothing: `page_data.py` and `lobble_generate.py` read classes from
+  BrawlAPI themselves. The file is the fallback, and its `MANUAL_CLASS_OVERRIDES` is the place for a
+  brawler BrawlAPI doesn't have a class for yet (add it there, rerun the script and commit).
 - `page_data.py` — builds `docs/rankedstats/data.json` and `older.json`, the files the page reads,
   from Supabase (public key, no `.env` needed). Run every 30 minutes by `deploy/auto_pull.sh` in the
   droplet's site clone. Keeps a local cache so each run only fetches what is new; see its docstring.

@@ -7,12 +7,12 @@
 <!--
   Ranked Stats: a static page Caddy serves as-is. stats.js draws everything from data.json (this
   season) and older.json (earlier seasons), which rankedstats/page_data.py rebuilds every 30 minutes.
-  Bump ?v= when stats.css or stats.js changes, so nobody gets a cached old one with the new page.
+  Bump ?v= when stats.css, stats.js or brawler_classes.js changes, so nobody gets a cached old one with the new page.
 -->
 <link rel="icon" href="../images/bsnorge.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="stats.css?v=2">
+<link rel="stylesheet" href="stats.css?v=3">
 <script src="/analytics.js" async></script>
 </head>
 <body>
@@ -61,8 +61,8 @@
 </footer>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <div id="tip" class="tip" hidden></div>
-<script src="brawler_classes.js"></script>
-<script src="stats.js?v=2"></script>
+<script src="brawler_classes.js?v=3"></script>
+<script src="stats.js?v=3"></script>
 <script src="site-menu.js"></script>
 </body>
 </html>
