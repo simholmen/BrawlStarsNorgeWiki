@@ -2050,3 +2050,314 @@ a.pm-name {
   gap: 2px;
   font-size: 0.9em;
 }
+
+.shot-field textarea {
+  padding: 10px 12px;
+  border: 1px solid #a2a9b1;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.shot-edit {
+  margin: 8px 0 0;
+  padding: 10px;
+  border: 1px solid #c8ccd1;
+  border-radius: 8px;
+  background: #f8f9fa;
+}
+
+.shot-list li:has(.shot-edit) {
+  grid-column: 1 / -1;
+}
+
+/* ---------------------------------------------------------------- /topplister/historie/ */
+.lh-muted {
+  color: #72777d;
+  font-size: 0.88em;
+}
+
+.lh-throne {
+  margin: 16px 0 24px;
+  padding: 14px 16px 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1d2333 0%, #2a3350 100%);
+  color: #e8ebf3;
+}
+
+.lh-throne h3 {
+  margin-top: 0;
+  color: #fff;
+}
+
+.lh-throne a {
+  color: #fff;
+}
+
+.lh-throne .lh-muted {
+  color: #b7bfd3;
+}
+
+/* One segment per #1, as long as they held it (by the screenshots). */
+.lh-band {
+  display: flex;
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.lh-reign {
+  flex-basis: 0;
+  min-width: 64px;
+}
+
+.lh-reign > a,
+.lh-reign > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 64px;
+  padding: 0 10px;
+  overflow: hidden;
+  background: #f5c842;
+  color: #1d2333 !important;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lh-reign:nth-child(even) > a,
+.lh-reign:nth-child(even) > span {
+  background: #e0a92e;
+}
+
+.lh-reign > a:hover {
+  filter: brightness(1.08);
+}
+
+.lh-reign b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lh-reign small {
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+.lh-band-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 2px 10px;
+  color: #8f98ad;
+  font-size: 0.8em;
+}
+
+.lh-kings {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.lh-kings li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 3px 0;
+}
+
+.lh-kings a,
+.lh-kings span:not(.lh-muted):not(.lh-crown) {
+  font-weight: 700;
+}
+
+.lh-faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.lh-faces li {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px;
+  border: 1px solid #eaecf0;
+  border-radius: 10px;
+  background: #f8f9fa;
+}
+
+.lh-faces li > :first-child {
+  font-weight: 700;
+}
+
+/* The story: a vertical line down the page, a node per screenshot. */
+.lh-line {
+  position: relative;
+  margin: 8px 0 24px;
+  padding-left: 28px;
+}
+
+.lh-line::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f5c842, #e0a92e);
+}
+
+.lh-year {
+  position: relative;
+  display: inline-block;
+  margin: 18px 0 10px -28px;
+  scroll-margin-top: 70px;
+  border: 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #f5c842;
+  color: #1d2333;
+  font-size: 1.25em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.lh-shot {
+  position: relative;
+  margin: 0 0 22px;
+  scroll-margin-top: 70px;
+}
+
+.lh-node {
+  position: absolute;
+  top: 5px;
+  left: -26px;
+  width: 14px;
+  height: 14px;
+  border: 3px solid #f5c842;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.lh-shot header {
+  margin-bottom: 8px;
+}
+
+.lh-shot time {
+  font-size: 1.1em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.lh-shot header p {
+  margin: 2px 0 0;
+  color: #54595d;
+}
+
+.lh-shot-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.lh-shot-img {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.lh-shot-img img {
+  display: block;
+  max-width: 100%;
+  max-height: 440px;
+  width: auto;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+  transition: transform 0.15s ease;
+}
+
+.lh-shot-img:hover img {
+  transform: translateY(-3px);
+}
+
+.lh-entries {
+  flex: 1 1 260px;
+  max-width: 460px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid #eaecf0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.lh-entries li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid #eaecf0;
+}
+
+.lh-entries li:last-child {
+  border-bottom: 0;
+}
+
+.lh-entries li:nth-child(even) {
+  background: #f8f9fa;
+}
+
+.lh-rank {
+  flex: none;
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 50%;
+  background: #eaecf0;
+  font-weight: 700;
+  line-height: 1.8em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.lh-entries li[data-top="1"] .lh-rank { background: #f5c842; }
+.lh-entries li[data-top="2"] .lh-rank { background: #c9ced4; }
+.lh-entries li[data-top="3"] .lh-rank { background: #dfa373; }
+
+.lh-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lh-who > :first-child {
+  font-weight: 600;
+}
+
+.lh-who small {
+  color: #72777d;
+}
+
+.lh-trophies {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .lh-reign {
+    min-width: 52px;
+  }
+
+  .lh-reign > a,
+  .lh-reign > span {
+    height: 54px;
+    padding: 0 6px;
+  }
+}
