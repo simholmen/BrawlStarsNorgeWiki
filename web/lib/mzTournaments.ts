@@ -207,6 +207,7 @@ const PLAYER_LINKS: Record<string, string> = {
   sjur: "daniel",
   skilpaddenub: "#20VJGQ0GJ",
   sleepyhenn: "#U9QQYCUP",
+  sofie: "#8L2QR9LYC",
   soulzz: "soulzz",
   susram: "sus-ram",
   svens: "#80V80VJL",

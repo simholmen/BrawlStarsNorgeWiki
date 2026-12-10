@@ -12,7 +12,8 @@ describe("MZ tournaments", () => {
     expect(nameKey("Lord|Fire")).toBe("lordfire");
     expect(playerHrefOf("Lord|Fire")).toBe("/personer/lord-fire/");
     expect(playerHrefOf("Skilpaddenub")).toBe("/spiller/20VJGQ0GJ/");
-    expect(playerHrefOf("Sofie")).toBeNull();
+    expect(playerHrefOf("Sofie")).toBe("/spiller/8L2QR9LYC/");
+    expect(playerHrefOf("Tullemafia")).toBeNull();
     expect(playerHrefOf("Denniz")).toBe(playerHrefOf("Dennis"));
     expect(playerHrefOf("Lybx")).toBe("/personer/yaarrf/");
     expect(playerHrefOf("Ådne")).toBe("/personer/yaarrf/");
