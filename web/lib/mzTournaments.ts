@@ -154,6 +154,7 @@ export const MZ_TOURNAMENTS: MzTournament[] = [
  */
 const PLAYER_LINKS: Record<string, string> = {
   al3x: "#VRJ2R8G2",
+  bella: "#PVG0JQY0Y",
   bennyrash: "#9G8QPUPR",
   bindel: "bindel",
   braganio: "#VG0YGYCY",
