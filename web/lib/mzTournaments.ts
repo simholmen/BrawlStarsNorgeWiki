@@ -173,6 +173,7 @@ const PLAYER_LINKS: Record<string, string> = {
   dokulenteber69: "#9GG8U220L",
   domii: "#8R2202CPY",
   duggesmugg: "#829080VUV",
+  emil05: "#9YG2QYL0",
   erik: "erik",
   ez: "ez",
   frieren: "#PCUVUJ2QU",

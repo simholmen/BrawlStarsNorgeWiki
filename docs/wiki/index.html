@@ -28,7 +28,10 @@ title: Brawl Stars Norge Wiki
             </p>
         </li>
         <li>
-            <a href="#Historie">2. Historie</a>
+            <a href="#Leaderboardet gjennom årene">2. Leaderboardet gjennom årene</a>
+        </li>
+        <li>
+            <a href="#Historie">3. Historie</a>
             <p class="indented">
                 <a href="#Facebook-gruppe epoken">- Facebook-gruppe epoken</a>
             </p>
@@ -92,15 +95,15 @@ title: Brawl Stars Norge Wiki
         <tbody>
             <tr>
                 <td>1.000 Trofeer</td>
-                <td>Bootramp</td>
+                <td><a href="/personer/bootramp/">Bootramp</a></td>
             </tr>
             <tr>
                 <td>2.000 Trofeer</td>
-                <td>Bootramp</td>
+                <td><a href="/personer/bootramp/">Bootramp</a></td>
             </tr>
             <tr>
                 <td>3.000 Trofeer</td>
-                <td>Bootramp</td>
+                <td><a href="/personer/bootramp/">Bootramp</a></td>
             </tr>
             <tr>
                 <td>4.000 Trofeer</td>
@@ -201,6 +204,61 @@ title: Brawl Stars Norge Wiki
     Se også <a href="/diverse/brawler-trofeer/">Brawler-trofeer</a> for første rank 35 og høyeste trofeer på hver brawler.
 </p>
 
+<h2 id="Leaderboardet gjennom årene">Leaderboardet gjennom årene</h2>
+{% assign shots = site.data.leaderboard_screenshots %}
+<section class="lbt" id="lbt">
+    <p class="lbt-intro">
+        Skjermbilder av det norske leaderboardet i spillet, fra de første dagene i 2017 til i dag.
+        Bla sideveis, eller trykk på et bilde for å se det i full størrelse.
+    </p>
+    {% assign years = "" %}
+    {% for s in shots %}{% assign d = s.date | append: "" %}{% assign y = d | slice: 0, 4 %}{% assign years = years | append: y | append: "," %}{% endfor %}
+    {% assign years = years | split: "," | uniq %}
+    <nav class="lbt-years" aria-label="Hopp til år">
+        {% for y in years %}<a href="#lbt-{{ y }}">{{ y }}</a>{% endfor %}
+    </nav>
+    <div class="lbt-track" tabindex="0" aria-label="Tidslinje med skjermbilder av leaderboardet">
+        <ol class="lbt-list">
+            {% assign prev_year = "" %}
+            {% for s in shots %}
+            {% assign d = s.date | append: "" %}
+            {% assign y = d | slice: 0, 4 %}
+            {% assign p = d | split: "-" %}
+            {% capture when %}{% if s.label %}{{ s.label }}{% elsif p.size == 3 %}{{ p[2] }}.{{ p[1] }}.{{ p[0] }}{% elsif p.size == 2 %}{{ p[1] }}.{{ p[0] }}{% else %}{{ d }}{% endif %}{% endcapture %}
+            {% if y != prev_year %}
+            <li class="lbt-year" id="lbt-{{ y }}"><span>{{ y }}</span></li>
+            {% assign prev_year = y %}
+            {% endif %}
+            <li class="lbt-item">
+                <a class="lbt-card" href="#lbt-shot-{{ forloop.index }}">
+                    <img src="{{ s.image }}" alt="Leaderboardet {{ when }}" loading="lazy">
+                </a>
+                <span class="lbt-dot" aria-hidden="true"></span>
+                <time datetime="{{ d }}">{{ when }}</time>
+                {% if s.caption %}<span class="lbt-cap">{{ s.caption }}</span>{% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+    </div>
+    {% for s in shots %}
+    {% assign d = s.date | append: "" %}
+    {% assign p = d | split: "-" %}
+    {% capture when %}{% if s.label %}{{ s.label }}{% elsif p.size == 3 %}{{ p[2] }}.{{ p[1] }}.{{ p[0] }}{% elsif p.size == 2 %}{{ p[1] }}.{{ p[0] }}{% else %}{{ d }}{% endif %}{% endcapture %}
+    <div class="lbt-box" id="lbt-shot-{{ forloop.index }}" role="dialog" aria-label="Leaderboardet {{ when }}">
+        <a class="lbt-backdrop" href="#lbt" aria-label="Lukk"></a>
+        <figure>
+            <img src="{{ s.image }}" alt="Leaderboardet {{ when }}" loading="lazy">
+            <figcaption><b>{{ when }}</b>{% if s.caption %} · {{ s.caption }}{% endif %}
+                <span class="lbt-count">{{ forloop.index }} / {{ forloop.length }}</span></figcaption>
+        </figure>
+        {% unless forloop.first %}<a class="lbt-nav lbt-prev" href="#lbt-shot-{{ forloop.index | minus: 1 }}" aria-label="Forrige">‹</a>{% endunless %}
+        {% unless forloop.last %}<a class="lbt-nav lbt-next" href="#lbt-shot-{{ forloop.index | plus: 1 }}" aria-label="Neste">›</a>{% endunless %}
+        <a class="lbt-close" href="#lbt" aria-label="Lukk">×</a>
+    </div>
+    {% endfor %}
+    <p class="lbt-add">Har du et gammelt skjermbilde av leaderboardet? <a href="/wiki/skjermbilder/">Legg det til</a>.</p>
+</section>
+
 <h2 id="Historie">Historie</h2>
 <h3 id="Facebook-gruppe epoken">Facebook-gruppe epoken (juni 2017 - juni 2018)</h3>
 <p>
@@ -219,7 +277,7 @@ title: Brawl Stars Norge Wiki
     hvor Unity Scndnavia tok over. Den gikk etterhvert under en renovasjon, og ble til Team Liquid SCN. Dette
     var samme klubben bare under nytt navn og styre.
     <br> <br>
-    Det norske leaderboardet ble dominert av den norske Youtuberen Bootramp helt fra begynnelsen, grunnet at han
+    Det norske leaderboardet ble dominert av den norske Youtuberen <a href="/personer/bootramp/">Bootramp</a> helt fra begynnelsen, grunnet at han
     brukte hele årslønna si på å gemme alle brawlersa slik
     han kunne være på førsteplassen. Han pushet fra 0 til nesten 4000 trofeer, hvor han stoppet å spille for
     alltid. Det var ikke før et par måneder senere at <a href="/spiller/9V2C9C8/">Jesper</a> tok

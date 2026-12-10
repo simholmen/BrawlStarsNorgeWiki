@@ -6,6 +6,7 @@ import path from "node:path";
 import { cacheLife } from "next/cache";
 import { Liquid } from "liquidjs";
 import YAML from "yaml";
+import { getLeaderboardShots } from "./leaderboardShots";
 import { DOCS_DIR } from "./paths";
 
 // Renders the hand-written Jekyll pages (docs/wiki/index.html, docs/diverse/*/index.html)
@@ -44,6 +45,8 @@ async function loadSiteData(): Promise<Record<string, unknown>> {
     if (ext !== ".yml" && ext !== ".yaml") continue;
     data[path.basename(file, ext)] = YAML.parse(await readFile(path.join(dir, file), "utf8"));
   }
+  // From the database, not docs/_data: editors add these on the site (/wiki/skjermbilder/).
+  data.leaderboard_screenshots = await getLeaderboardShots();
   return data;
 }
 

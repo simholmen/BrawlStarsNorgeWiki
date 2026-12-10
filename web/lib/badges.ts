@@ -34,6 +34,7 @@ export const MZ_WINNERS: Array<{ number: number; year: number; winners: string[]
 
 /** First in Norway to these trophies, as on the wiki's front page. */
 const FIRST_TO_TROPHIES: Record<string, number[]> = {
+  bootramp: [1_000, 2_000, 3_000],
   "#9V2C9C8": [4_000, 5_000], // Jesper
   "admiral-aase": [6_000, 10_000],
   zimma: [7_000, 13_000, 14_000],

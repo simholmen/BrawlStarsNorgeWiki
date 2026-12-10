@@ -388,3 +388,274 @@ tr:hover {
     margin: 0 auto 10px;
     border-radius: 12px;
 }
+
+/* ---------------------------------------------------------------------------------------------
+   "Leaderboardet gjennom årene" on /wiki/: a sideways timeline of leaderboard screenshots
+   (docs/_data/leaderboard_screenshots.yml). No JavaScript: the lightbox opens with :target. */
+.lbt {
+    clear: both;
+    margin: 8px 0 24px;
+}
+
+.lbt-intro {
+    margin: 0 0 10px;
+}
+
+.lbt-years {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.lbt-years a {
+    padding: 3px 12px;
+    border: 1px solid #c8ccd1;
+    border-radius: 999px;
+    background: #fff;
+    color: #202122;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+}
+
+.lbt-years a:hover {
+    border-color: #36c;
+    color: #36c;
+}
+
+.lbt-track {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px;
+    padding: 6px 0 14px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #1d2333 0%, #2a3350 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+}
+
+.lbt-track:focus-visible {
+    outline: 2px solid #36c;
+    outline-offset: 2px;
+}
+
+.lbt-list {
+    --lbt-h: 340px;
+    --lbt-line: calc(var(--lbt-h) + 28px);
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 22px;
+    width: max-content;
+    margin: 0;
+    padding: 12px 24px 0;
+    list-style: none;
+}
+
+/* The line through every dot. */
+.lbt-list::before {
+    content: "";
+    position: absolute;
+    top: var(--lbt-line);
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(245, 200, 66, 0.2), #f5c842 8%, #f5c842 92%, rgba(245, 200, 66, 0.2));
+}
+
+.lbt-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min-content;
+    scroll-snap-align: start;
+    color: #e8ebf3;
+    text-align: center;
+}
+
+.lbt-card {
+    display: flex;
+    align-items: flex-end;
+    height: var(--lbt-h);
+    border-radius: 10px;
+    transition: transform 0.15s ease;
+}
+
+.lbt-card:hover,
+.lbt-card:focus-visible {
+    transform: translateY(-4px);
+}
+
+.lbt-card img {
+    display: block;
+    height: var(--lbt-h);
+    width: auto;
+    max-width: none;
+    /* Portrait until the image loads, then its own shape: wide for the horizontal screenshots. */
+    aspect-ratio: auto 9 / 16;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    background: #11151f;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    object-fit: cover;
+}
+
+.lbt-card:hover img {
+    border-color: #f5c842;
+}
+
+.lbt-dot {
+    position: relative;
+    z-index: 1;
+    width: 14px;
+    height: 14px;
+    margin: 21px 0 8px;
+    border: 3px solid #f5c842;
+    border-radius: 50%;
+    background: #1d2333;
+}
+
+.lbt-item time {
+    min-width: 100%;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.lbt-cap {
+    min-width: 100%;
+    margin-top: 2px;
+    color: #b7bfd3;
+    font-size: 0.85em;
+    line-height: 1.3;
+}
+
+/* A new year: a big label standing on the line. */
+.lbt-year {
+    display: flex;
+    align-items: flex-end;
+    height: calc(var(--lbt-line) + 8px);
+    scroll-snap-align: start;
+    scroll-margin-left: 16px;
+}
+
+.lbt-year span {
+    padding: 6px 12px 10px;
+    border-radius: 10px 10px 0 0;
+    background: #f5c842;
+    color: #1d2333;
+    font-size: 1.5em;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+}
+
+/* The lightbox. */
+.lbt-box {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 64px;
+}
+
+.lbt-box:target {
+    display: flex;
+}
+
+.lbt-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 12, 20, 0.9);
+}
+
+.lbt-box figure {
+    position: relative;
+    margin: 0;
+    text-align: center;
+}
+
+.lbt-box img {
+    display: block;
+    max-width: calc(100vw - 140px);
+    max-height: calc(100vh - 110px);
+    margin: 0 auto;
+    border-radius: 10px;
+}
+
+.lbt-box figcaption {
+    margin-top: 10px;
+    color: #e8ebf3;
+}
+
+.lbt-count {
+    margin-left: 10px;
+    color: #8f98ad;
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+}
+
+.lbt-nav,
+.lbt-close {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 30px;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.lbt-nav:hover,
+.lbt-close:hover {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+}
+
+.lbt-prev { left: 12px; top: 50%; transform: translateY(-50%); }
+.lbt-next { right: 12px; top: 50%; transform: translateY(-50%); }
+.lbt-close { top: 12px; right: 12px; }
+
+@media (max-width: 767px) {
+    .lbt-list {
+        --lbt-h: 260px;
+        gap: 16px;
+        padding-inline: 16px;
+    }
+
+    .lbt-box {
+        padding: 56px 8px;
+    }
+
+    .lbt-box img {
+        max-width: calc(100vw - 16px);
+        max-height: calc(100vh - 150px);
+    }
+
+    .lbt-prev,
+    .lbt-next {
+        top: auto;
+        bottom: 12px;
+        transform: none;
+    }
+}
+
+.lbt-add {
+    margin: 8px 0 0;
+    color: #54595d;
+    font-size: 0.9em;
+}
