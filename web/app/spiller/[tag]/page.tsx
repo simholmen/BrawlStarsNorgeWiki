@@ -22,9 +22,16 @@ import MakeWikiPage from "@/components/players/MakeWikiPage";
 
 type Props = PageProps<"/spiller/[tag]">;
 
+// Only a few are built ahead: the rest render on their first visit and are cached from then on.
+// Building all ~300 ran the droplet's build out of memory (458 MB RAM).
+const PRERENDERED = 5;
+
 export async function generateStaticParams() {
   const players = await getSitePlayers();
-  return players.filter((p) => !p.wiki).map((p) => ({ tag: p.tag.slice(1) }));
+  return players
+    .filter((p) => !p.wiki)
+    .slice(0, PRERENDERED)
+    .map((p) => ({ tag: p.tag.slice(1) }));
 }
 
 async function findPlayer(param: string) {
