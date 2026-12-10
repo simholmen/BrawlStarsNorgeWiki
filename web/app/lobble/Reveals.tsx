@@ -17,6 +17,7 @@ import {
   type RoundView,
 } from "@/lib/lobble";
 import BrawlerPlayers from "./BrawlerPlayers";
+import { SkippedGuess } from "./Rounds";
 
 // What's shown after a round: the score popping in, the answer counting up, and every player
 // linked to their wiki / ranked / Topplister page.
@@ -187,16 +188,20 @@ function BrawlerReveal({ prompt, r }: { prompt: BrawlerPrompt; r: BrawlerResult 
       <BrawlerPlayers prompt={prompt} />
       {r.guesses.length > 0 && (
         <ul className="lb-guesses">
-          {r.guesses.map((g) => (
-            <li key={g.id} data-correct={g.correct || undefined} data-wrong={g.correct ? undefined : ""}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN */}
-              <img src={brawlerIcon(g.id)} alt="" width={32} height={32} />
-              <span className="lb-guess-name">{g.name}</span>
-              <span className="lb-tag" data-tone={g.correct ? "good" : "bad"}>
-                {g.correct ? "✓ Riktig!" : "✗ Feil"}
-              </span>
-            </li>
-          ))}
+          {r.guesses.map((g, i) =>
+            g.skipped ? (
+              <SkippedGuess key={`skip-${i}`} />
+            ) : (
+              <li key={g.id} data-correct={g.correct || undefined} data-wrong={g.correct ? undefined : ""}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN */}
+                <img src={brawlerIcon(g.id)} alt="" width={32} height={32} />
+                <span className="lb-guess-name">{g.name}</span>
+                <span className="lb-tag" data-tone={g.correct ? "good" : "bad"}>
+                  {g.correct ? "✓ Riktig!" : "✗ Feil"}
+                </span>
+              </li>
+            ),
+          )}
         </ul>
       )}
       <ol className="lb-clues">

@@ -369,14 +369,35 @@ function GiveUp({ onGuess, busy, label = "Gi opp" }: { onGuess: (g: null) => voi
   );
 }
 
-function RoundTimer({ view, receivedAt, onGuess }: Pick<RoundProps, "view" | "receivedAt" | "onGuess">) {
+/** `onExpire` defaults to giving up; Gjett brawleren skips to the next hint instead. */
+function RoundTimer({
+  view,
+  receivedAt,
+  onGuess,
+  onExpire,
+}: Pick<RoundProps, "view" | "receivedAt" | "onGuess"> & { onExpire?: () => void }) {
   return (
     <Timer
       remainingMs={view.remaining_ms ?? 0}
       limitMs={view.limit_ms ?? 45000}
       receivedAt={receivedAt}
-      onExpire={() => onGuess(null)}
+      onExpire={onExpire ?? (() => onGuess(null))}
     />
+  );
+}
+
+/** A turn where the clock ran out, in the list of guesses. */
+export function SkippedGuess() {
+  return (
+    <li data-wrong="">
+      <span className="lb-guess-skip" aria-hidden>
+        ⏱
+      </span>
+      <span className="lb-guess-name">Tiden gikk ut</span>
+      <span className="lb-tag" data-tone="bad">
+        Nytt hint
+      </span>
+    </li>
   );
 }
 
@@ -466,10 +487,10 @@ export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundPr
   const p = view.prompt as BrawlerPrompt;
   const guesses = view.guesses ?? [];
   const clues = view.clues ?? [];
-  const exclude = new Set(guesses.map((g) => g.id));
+  const exclude = new Set(guesses.flatMap((g) => (g.skipped ? [] : [g.id])));
   return (
     <>
-      <RoundTimer view={view} receivedAt={receivedAt} onGuess={onGuess} />
+      <RoundTimer view={view} receivedAt={receivedAt} onGuess={onGuess} onExpire={() => onGuess("skip")} />
       <div className="lb-question">
         <p>Hvilken brawler er dette i ranked?</p>
         <BrawlerPlayers prompt={p} />
@@ -502,16 +523,20 @@ export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundPr
 
       {guesses.length > 0 && (
         <ul className="lb-guesses">
-          {guesses.map((g) => (
-            <li key={g.id} data-wrong="">
-              {/* eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN */}
-              <img src={brawlerIcon(g.id)} alt="" width={32} height={32} />
-              <span className="lb-guess-name">{g.name}</span>
-              <span className="lb-tag" data-tone="bad">
-                ✗ Feil
-              </span>
-            </li>
-          ))}
+          {guesses.map((g, i) =>
+            g.skipped ? (
+              <SkippedGuess key={`skip-${i}`} />
+            ) : (
+              <li key={g.id} data-wrong="">
+                {/* eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN */}
+                <img src={brawlerIcon(g.id)} alt="" width={32} height={32} />
+                <span className="lb-guess-name">{g.name}</span>
+                <span className="lb-tag" data-tone="bad">
+                  ✗ Feil
+                </span>
+              </li>
+            ),
+          )}
         </ul>
       )}
 

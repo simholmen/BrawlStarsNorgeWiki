@@ -1512,3 +1512,13 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
   font-size: 14px;
   font-weight: 700;
 }
+
+/* A turn where the clock ran out in Gjett brawleren, in place of a brawler icon. */
+.lb-guess-skip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+}

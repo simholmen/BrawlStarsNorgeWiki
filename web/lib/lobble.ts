@@ -52,7 +52,10 @@ export type RankedEntry = {
 
 export type Clue = { kind: string; label: string; value: string; icon?: string | null };
 
-export type BrawlerGuess = BrawlerOption & { correct: boolean; class_match: boolean };
+/** A guess in Gjett brawleren, or a turn where the clock ran out (`skipped`: counts as a wrong guess). */
+export type BrawlerGuess =
+  | (BrawlerOption & { correct: boolean; class_match: boolean; skipped?: undefined })
+  | { skipped: true; id?: undefined; correct?: undefined };
 
 export type BestResult = {
   type: "best";
