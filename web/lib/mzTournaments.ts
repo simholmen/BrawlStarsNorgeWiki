@@ -223,6 +223,7 @@ const PLAYER_LINKS: Record<string, string> = {
   waterflame: "waterflame",
   yaarrf: "yaarrf",
   zimma: "zimma",
+  zlizy: "#9PPGVY0CQ",
   ådne: "yaarrf",
 };
 
