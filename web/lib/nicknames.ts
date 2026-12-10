@@ -4,6 +4,7 @@
 
 export const NICKNAMES: Record<string, string[]> = {
   "#VRJ2R8G2": ["Alex 2"], // Al3x; "Alex2" on Brawler-trofeer
+  "#8RRLPQJ88": ["Noahgod"], // LG | Nonium; Noahgod in the MZ tournaments
 };
 
 export function nicknamesOf(tag: string): string[] {

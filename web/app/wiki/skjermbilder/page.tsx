@@ -18,7 +18,7 @@ export default async function LeaderboardShots() {
     <>
       <h2 id="skjermbilder">Skjermbilder av leaderboardet</h2>
       <p>
-        Bildene havner på <Link href="/topplister/historie/">Leaderboard-historien</Link> og{" "}
+        Bildene havner på <Link href="/topplister/historie/">Leaderboard-historie</Link> og{" "}
         <a href="/wiki/#lbt">tidslinja på forsiden</a>, sortert etter dato. Både stående og liggende skjermbilder går
         fint.
       </p>
@@ -36,11 +36,8 @@ export default async function LeaderboardShots() {
               <div>
                 <b>{shownDate(s.date, s.label)}</b>
                 {s.caption && <span>{s.caption}</span>}
-                <span className="shot-note">
-                  {s.entries.length ? `${s.entries.length} spillere, nr. 1: ${s.entries[0].name}` : "Ingen spillere skrevet inn"}
-                </span>
                 <span>
-                  <EditShot id={s.id} date={s.date} label={s.label} caption={s.caption} entries={s.entries} />{" "}
+                  <EditShot id={s.id} date={s.date} label={s.label} caption={s.caption} />{" "}
                   <DeleteShot id={s.id} />
                 </span>
               </div>

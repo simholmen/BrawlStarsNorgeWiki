@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { uploadImage } from "@/components/editor/uploadImage";
 import { track } from "@/lib/analytics";
 import { isEditor, useViewer } from "@/lib/useViewer";
-import { formatEntries, parseEntries, type ShotEntry } from "@/lib/leaderboardHistory";
 import { addLeaderboardShot, deleteLeaderboardShot, updateLeaderboardShot } from "./actions";
 
 // Adding a leaderboard screenshot from a phone: pick it from the camera roll, set the date, done.
@@ -42,7 +41,6 @@ export function ShotUploader() {
   const [date, setDate] = useState("");
   const [label, setLabel] = useState("");
   const [caption, setCaption] = useState("");
-  const [entries, setEntries] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
@@ -72,7 +70,7 @@ export function ShotUploader() {
     start(async () => {
       const uploaded = await uploadImage(await shrink(file));
       if (!uploaded.ok) return setMessage({ ok: false, text: uploaded.message });
-      const r = await addLeaderboardShot({ date, label, caption, entries, image: uploaded.url });
+      const r = await addLeaderboardShot({ date, label, caption, image: uploaded.url });
       setMessage({ ok: r.ok, text: r.message });
       if (!r.ok) return;
       track("leaderboard_shot_added", { year: Number(date.slice(0, 4)) });
@@ -80,7 +78,6 @@ export function ShotUploader() {
       setDate("");
       setLabel("");
       setCaption("");
-      setEntries("");
       if (input.current) input.current.value = "";
       router.refresh();
     });
@@ -125,7 +122,6 @@ export function ShotUploader() {
           onChange={(e) => setCaption(e.target.value)}
         />
       </label>
-      <EntriesField value={entries} onChange={setEntries} />
       <details className="shot-more">
         <summary>Vet ikke den eksakte datoen?</summary>
         <label className="shot-field">
@@ -159,41 +155,17 @@ export function ShotUploader() {
   );
 }
 
-/** The players on the screenshot, one per line, with a live count of what was understood. */
-function EntriesField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const read = value.trim() ? parseEntries(value) : [];
-  return (
-    <label className="shot-field">
-      <span>
-        Spillerne på bildet <i>(valgfritt, kan fylles inn senere)</i>
-      </span>
-      <textarea
-        rows={6}
-        value={value}
-        placeholder={"1 Zimma, 328, Alt for Norge\n2 Baan, 327, Canadian\n3 Falchen, 237"}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      <small className="shot-note">
-        Én per linje: plass, navn, trofeer, klubb. Navn som finnes på siden blir lenket.
-        {read.length > 0 && ` Leste ${read.length} spiller${read.length === 1 ? "" : "e"}, nr. 1: ${read[0].name}.`}
-      </small>
-    </label>
-  );
-}
-
-/** Change a screenshot's date, texts and players (editors). */
+/** Change a screenshot's date and texts (editors). */
 export function EditShot({
   id,
   date: date0,
   label: label0,
   caption: caption0,
-  entries: entries0,
 }: {
   id: number;
   date: string;
   label: string | null;
   caption: string | null;
-  entries: ShotEntry[];
 }) {
   const viewer = useViewer();
   const router = useRouter();
@@ -201,14 +173,13 @@ export function EditShot({
   const [date, setDate] = useState(date0);
   const [label, setLabel] = useState(label0 ?? "");
   const [caption, setCaption] = useState(caption0 ?? "");
-  const [entries, setEntries] = useState(() => formatEntries(entries0));
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   if (!isEditor(viewer)) return null;
   if (!open) {
     return (
       <button type="button" className="shot-link" onClick={() => setOpen(true)}>
-        Rediger{entries0.length === 0 ? " / legg til spillere" : ""}
+        Rediger
       </button>
     );
   }
@@ -218,7 +189,7 @@ export function EditShot({
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const r = await updateLeaderboardShot(id, { date, label, caption, entries });
+          const r = await updateLeaderboardShot(id, { date, label, caption });
           setMessage({ ok: r.ok, text: r.message });
           if (r.ok) {
             setOpen(false);
@@ -239,7 +210,6 @@ export function EditShot({
         <span>Tekst i stedet for datoen</span>
         <input type="text" value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} />
       </label>
-      <EntriesField value={entries} onChange={setEntries} />
       <span>
         <button type="submit" className="shot-submit" disabled={pending}>
           {pending ? "Lagrer …" : "Lagre"}

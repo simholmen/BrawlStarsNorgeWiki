@@ -33,8 +33,3 @@ export async function getLeaderboardShots(): Promise<LeaderboardShot[]> {
   return data.map((r) => ({ id: r.id, date: r.taken_on, label: r.label, caption: r.caption, image: r.image_url, entries: (r.entries ?? []) as ShotEntry[] }));
 }
 
-/** Today ("2026-12-10"), where the #1 band ends. Cached so the page can be prerendered. */
-export async function getToday(): Promise<string> {
-  cacheLife("hours");
-  return new Date().toISOString().slice(0, 10);
-}

@@ -30,7 +30,8 @@ function row(input: ShotFields) {
     taken_on: input.date,
     label: clean(input.label, 40),
     caption: clean(input.caption, 200),
-    entries: parseEntries(String(input.entries ?? "")).slice(0, 200),
+    // Only when given: the forms don't show the players for now, and editing must keep them.
+    ...(input.entries !== undefined && { entries: parseEntries(input.entries).slice(0, 200) }),
   };
 }
 
@@ -54,7 +55,7 @@ export async function addLeaderboardShot(input: ShotFields & { image: string }):
   return { ok: true, message: "Lagt til på tidslinja." };
 }
 
-/** Change a screenshot's date, texts and players (not the picture). */
+/** Change a screenshot's date and texts (not the picture). Its players stay unless given. */
 export async function updateLeaderboardShot(id: number, input: ShotFields): Promise<ShotResult> {
   const bad = checkDate(input.date);
   if (bad) return { ok: false, message: bad };

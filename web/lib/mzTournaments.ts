@@ -197,6 +197,7 @@ const PLAYER_LINKS: Record<string, string> = {
   movind: "movind",
   mrblack: "#CL9LQ29C",
   mzocean: "#2QQQ2YCJ9",
+  noahgod: "#8RRLPQJ88",
   nono: "nono",
   nussi: "nussi",
   obdo: "obdo",

@@ -39,6 +39,7 @@ const FIRST_TO_TROPHIES: Record<string, number[]> = {
   "admiral-aase": [6_000, 10_000],
   zimma: [7_000, 13_000, 14_000],
   "#YJ09J9Q": [8_000], // MusicMaster
+  "#CY9QGRJ": [11_000, 12_000], // Manber
   "#2PVR2QGU": [9_000], // Sigurd H.S
   cursed: [15_000, 20_000, 30_000, 40_000, 50_000],
   waterflame: [60_000, 70_000],
