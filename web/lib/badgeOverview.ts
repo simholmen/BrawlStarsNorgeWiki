@@ -227,14 +227,24 @@ function progress(kind: Kind, value: number): string {
   return `Har ${format(has)}. Mangler ${format(needs[next] - has)} til ${TIER_NAME[STEP_TIERS[next]]}.`;
 }
 
-/** `own`: the player's badges. `everyone`: a list of badges per player on the site, for the counts. */
-export function badgeOverview(own: Badge[], everyone: Badge[][], placings: Placing[], lobble?: LobbleStats): OverviewItem[] {
+/** How many have each level, per kind of badge. */
+export type BadgeCounts = Record<string, number[]>;
+
+/** `everyone`: a list of badges per player on the site. */
+export function badgeCounts(everyone: Badge[][]): BadgeCounts {
+  return Object.fromEntries(
+    KINDS.map(({ id, levels }) => [id, levels.map(({ test }) => everyone.filter((badges) => badges.some(test)).length)]),
+  );
+}
+
+/** `own`: the player's badges. */
+export function badgeOverview(own: Badge[], counts: BadgeCounts, placings: Placing[], lobble?: LobbleStats): OverviewItem[] {
   return KINDS.map((kind) => {
     const { id, group, title, info, icon, fill, closed } = kind;
-    const levels = kind.levels.map(({ label, tier, test }) => ({
+    const levels = kind.levels.map(({ label, tier, test }, i) => ({
       label,
       tier,
-      count: everyone.filter((badges) => badges.some(test)).length,
+      count: counts[id]?.[i] ?? 0,
       has: own.some(test),
     }));
     const mine = own.filter((b) => kind.levels.some((l) => l.test(b)));

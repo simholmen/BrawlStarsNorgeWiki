@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getAllBadges } from "@/lib/allBadges";
 import { badgeOverview } from "@/lib/badgeOverview";
-import { badgeKey, lookupFirst, playerIds, powerLeagueBest } from "@/lib/badges";
-import { getClubs, getInGameInfo, getMinisByMain, getPeople, getPerson } from "@/lib/data";
+import { playerIds, powerLeagueBest } from "@/lib/badges";
+import { getClubs, getMinisByMain, getPeople, getPerson } from "@/lib/data";
 import { imageAvailable } from "@/lib/images";
 import { legacyPortrait, profileImages } from "@/lib/profileImages";
-import { getLobbleStats } from "@/lib/lobbleStats";
+import { getBadgeCounts, getPlayerNumbers } from "@/lib/playerPage";
 import { profileIconUrl } from "@/lib/playerPages";
-import { getPlayerStats } from "@/lib/playerStats";
-import { getPlayerProfiles } from "@/lib/sitePlayers";
 import { hasText, renderInline, renderMarkdown, withoutLeadingBakgrunn } from "@/lib/markdown";
 import { tagOf } from "@/lib/rankedTag";
 import { normalizeSlug, pageTitle } from "@/lib/slug";
@@ -42,18 +39,13 @@ export default async function PersonPage(props: PageProps<"/personer/[slug]">) {
   if (!person) notFound();
 
   const tag = tagOf(person.bsid);
-  const [minisByMain, inGameByTag, clubs, statsByTag, badgesByPlayer, lobbleByPerson, profilesByTag] = await Promise.all([
+  const [{ stats, inGame, profile, badges, lobble }, minisByMain, clubs, counts] = await Promise.all([
+    getPlayerNumbers(tag, person.slug),
     getMinisByMain(),
-    getInGameInfo(),
     getClubs(),
-    getPlayerStats(),
-    getAllBadges(),
-    getLobbleStats(),
-    getPlayerProfiles(),
+    getBadgeCounts(),
   ]);
   const minis = tag ? (minisByMain[tag] ?? []) : [];
-  const inGame = tag ? inGameByTag[tag] : undefined;
-  const stats = tag ? statsByTag[tag] : undefined;
   const club = inGame?.clubName
     ? clubs.find((c) => c.name.toLowerCase() === inGame.clubName!.toLowerCase())
     : undefined;
@@ -80,9 +72,8 @@ export default async function PersonPage(props: PageProps<"/personer/[slug]">) {
 
   const highestRank = inGame?.highestRank ?? null;
   // Without a picture of their own: their Brawl Stars profile icon.
-  const iconId = tag ? profilesByTag[tag]?.iconId : null;
-  const badges = badgesByPlayer[badgeKey(tag, person.slug)] ?? [];
-  const overview = badgeOverview(badges, Object.values(badgesByPlayer), stats?.placings ?? [], lookupFirst(lobbleByPerson, playerIds(tag, person.slug)));
+  const iconId = profile?.iconId;
+  const overview = badgeOverview(badges, counts, stats?.placings ?? [], lobble ?? undefined);
 
   const about: PersonTab = {
     id: "om",

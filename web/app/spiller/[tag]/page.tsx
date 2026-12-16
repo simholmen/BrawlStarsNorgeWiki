@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { getAllBadges } from "@/lib/allBadges";
 import { badgeOverview } from "@/lib/badgeOverview";
 import { powerLeagueBest, rankFromPlacings } from "@/lib/badges";
-import { getClubs, getInGameInfo } from "@/lib/data";
+import { getClubs } from "@/lib/data";
+import { findSitePlayer, getBadgeCounts, getPlayerNumbers } from "@/lib/playerPage";
 import { playerPageHref, profileIconUrl } from "@/lib/playerPages";
-import { getLobbleStats } from "@/lib/lobbleStats";
 import { nicknamesOf } from "@/lib/nicknames";
-import { getPlayerStats } from "@/lib/playerStats";
 import { tagOf } from "@/lib/rankedTag";
-import { getPlayerProfiles, getSitePlayers } from "@/lib/sitePlayers";
+import { getSitePlayers } from "@/lib/sitePlayers";
 import { pageTitle } from "@/lib/slug";
 import { Badges } from "@/components/Badges";
 import { Infobox, MiniAccounts, type InfoRow } from "@/components/Infobox";
@@ -37,17 +35,14 @@ export async function generateStaticParams() {
 async function findPlayer(param: string) {
   const tag = tagOf(decodeURIComponent(param));
   if (!tag) return null;
-  const players = await getSitePlayers();
-  const player = players.find((p) => p.tag === tag);
-  if (player) return { player, tag };
-  const main = players.find((p) => p.minis.some((m) => m.tag === tag));
-  return main ? { player: main, tag: main.tag } : null;
+  const player = await findSitePlayer(tag);
+  return player && { player, tag: player.tag };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const found = await findPlayer((await props.params).tag);
   if (!found) return { title: "Fant ikke siden" };
-  const stats = (await getPlayerStats())[found.tag];
+  const { stats } = await getPlayerNumbers(found.tag, found.player.wiki?.slug ?? null);
   // Nothing to show yet (added today): keep it out of search engines until there is.
   return { title: pageTitle(found.player.name), robots: stats ? undefined : { index: false } };
 }
@@ -60,21 +55,14 @@ export default async function PlayerPage(props: Props) {
   if (player.wiki) redirect(`/personer/${player.wiki.slug}/`);
   if (param !== tag.slice(1)) redirect(playerPageHref(tag));
 
-  const [statsByTag, profiles, inGameByTag, clubs, badgesByPlayer, lobbleByPlayer] = await Promise.all([
-    getPlayerStats(),
-    getPlayerProfiles(),
-    getInGameInfo(),
+  const [{ stats, profile, inGame, badges, lobble }, clubs, counts] = await Promise.all([
+    getPlayerNumbers(tag, null),
     getClubs(),
-    getAllBadges(),
-    getLobbleStats(),
+    getBadgeCounts(),
   ]);
-  const stats = statsByTag[tag];
-  const profile = profiles[tag];
-  const inGame = inGameByTag[tag];
   const placings = stats?.placings ?? [];
   const highestRank = inGame?.highestRank ?? rankFromPlacings(placings);
-  const badges = badgesByPlayer[tag] ?? [];
-  const overview = badgeOverview(badges, Object.values(badgesByPlayer), placings, lobbleByPlayer[tag]);
+  const overview = badgeOverview(badges, counts, placings, lobble ?? undefined);
 
   const inGameName = profile?.name ?? inGame?.name ?? null;
   const clubName = profile?.club ?? inGame?.clubName ?? null;
