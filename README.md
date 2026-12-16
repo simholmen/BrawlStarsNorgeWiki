@@ -22,6 +22,7 @@ Dette er et fritidsprosjekt for å samle og vise statistikk, historie og profile
 - **supabase/** – Databasemigreringer og SQL-tester.
 - **rankedstats/** – Python-skript som henter data fra Brawl Stars API til Supabase:
   `ingest.py` (ranked-kamper, hver halvtime), `page_data.py` (dataene til Ranked Stats-siden) og `toplists.py` (topplistene, daglig).
+- **ladder/** – Python-skript som lagrer trofékamper i en egen Postgres-database på dropleten (se `ladder/README.md`).
 - **docs/** – Statiske filer: forsiden (`index.html`), bilder, Ranked Stats-siden, og de håndskrevne
   wikisidene i `wiki/` og `diverse/` (med data i `_data/`), som Next.js-appen leser.
 - **tournamentfetching/** – Skript som oppdaterer turneringsstatistikken i `docs/_data/`.
