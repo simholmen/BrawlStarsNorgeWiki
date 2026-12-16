@@ -41,7 +41,8 @@ a no-op.
     9. Sweep: mark any `is_complete = false` set whose `ended_at` is more than 2 hours old
        as complete.
 
-A single player's failure is caught, logged, and does not stop the run; `main()` returns a
+A player the API has no battlelog for (404) is logged as "no battles yet" and is not an error.
+Any other single player's failure is caught, logged, and does not stop the run; `main()` returns a
 non-zero exit code if any player errored, 0 otherwise.
 """
 
@@ -55,7 +56,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from rankedstats import supa  # noqa: E402
-from rankedstats.bs_api import fetch_battlelog, fetch_player_profile  # noqa: E402
+from rankedstats.bs_api import NoBattlelogError, fetch_battlelog, fetch_player_profile  # noqa: E402
 from rankedstats.roster import load_roster  # noqa: E402
 from rankedstats.toplists import stats_row  # noqa: E402
 from rankedstats.sets import (  # noqa: E402
@@ -84,6 +85,7 @@ def main() -> int:
 
     totals = {
         "players_processed": 0,
+        "players_no_battles": 0,
         "players_errored": 0,
         "sets_seen": 0,
         "sets_new": 0,
@@ -98,6 +100,10 @@ def main() -> int:
 
         try:
             player_summary = ingest_player(tag, roster_tags, roster_name_by_tag)
+        except NoBattlelogError:
+            totals["players_no_battles"] += 1
+            print(f"{name} ({tag}): no battles yet")
+            continue
         except Exception as exc:
             totals["players_errored"] += 1
             print(f"ERROR processing {name} ({tag}): {exc}")
@@ -117,6 +123,7 @@ def main() -> int:
     print(
         "TOTALS: "
         f"players_processed={totals['players_processed']} "
+        f"players_no_battles={totals['players_no_battles']} "
         f"players_errored={totals['players_errored']} "
         f"sets_seen={totals['sets_seen']} sets_new={totals['sets_new']} "
         f"sets_updated={totals['sets_updated']} games_inserted={totals['games_inserted']} "

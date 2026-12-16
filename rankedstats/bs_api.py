@@ -23,6 +23,10 @@ PLAYER_URL_TEMPLATE = "https://api.brawlstars.com/v1/players/{encoded_tag}"
 RETRY_STATUS_CODES = {429, 502, 503, 504, 520}
 
 
+class NoBattlelogError(Exception):
+    """The API has no battlelog for this player (404): nothing played since it was last cleared."""
+
+
 def load_api_key():
     """Load BRAWLSTARS_API_KEY from the environment, falling back to .env.
 
@@ -64,6 +68,7 @@ def fetch_battlelog(tag: str) -> list:
 
     Raises:
         RuntimeError: if no API key is configured, or the API returns 403.
+        NoBattlelogError: if the API returns 404. An unknown tag gives the same 404.
         requests.HTTPError: for any other non-retryable HTTP error.
         requests.RequestException: for network errors that persist through
             all retry attempts.
@@ -105,6 +110,9 @@ def fetch_battlelog(tag: str) -> list:
                 "that this machine's IP is allow-listed for the key (keys "
                 "are IP-bound)."
             )
+
+        if response.status_code == 404:
+            raise NoBattlelogError(f"No battlelog for {tag}")
 
         if response.status_code in RETRY_STATUS_CODES and attempt < attempts:
             time.sleep(2 ** (attempt - 1))
