@@ -12,6 +12,8 @@ counts are copied from Supabase once an hour.
 - `parse.py` – turns a battlelog entry into a row. No network or database. Tests: `test_parse.py`.
 - `migrations/` and `migrate.py` – the database tables. Never edit a file that has been applied; add
   a new one and run `python3 ladder/migrate.py`.
+- `page_data.py` – makes the files the page (`docs/ladder/`, `/ladder/`) reads. The files are public, so
+  they only say which day a game was played, never the time.
 - `backup.sh` – nightly backup. `setup_r2.sh` connects the droplet to Cloudflare R2, once.
 - `db.py` – the database connection.
 
@@ -35,6 +37,12 @@ Cron (root, UTC):
 ```cron
 14,29,44,59 * * * * cd /root/BrawlStarsNorgeWiki && /usr/bin/python3 ladder/collect.py >> /var/log/ladder-collect.log 2>&1
 50 4 * * * /root/BrawlStarsNorgeWiki/ladder/backup.sh >> /var/log/ladder-backup.log 2>&1
+```
+
+Cron (wiki, UTC), a minute after each `collect.py`, in the site clone:
+
+```cron
+0,15,30,45 * * * * cd /srv/bsnorge-wiki && nice /usr/bin/python3 ladder/page_data.py >> ladder/page_data.log 2>&1
 ```
 
 How the last runs went (`possible_gaps` should be 0, otherwise games may have been lost):

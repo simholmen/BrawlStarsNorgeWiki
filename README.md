@@ -12,6 +12,8 @@ Dette er et fritidsprosjekt for å samle og vise statistikk, historie og profile
   siden av godkjente redaktører (logg inn med Discord og be om tilgang under «Min konto»).
 - **Ranked Stats** (`docs/rankedstats/`) er en statisk side som leser `data.json` og `older.json`.
   `rankedstats/page_data.py` lager dem fra Supabase hver halvtime (filene er ikke i git).
+- **Ladder** (`docs/ladder/`) er en statisk side om trofékampene til alle på Topplister. `ladder/page_data.py`
+  lager dataene fra databasen på dropleten hvert kvarter (filene er ikke i git).
 - **Topplister** (`/topplister/`) henter profilene til alle spillerne én gang om dagen.
 - Alt kjører på en droplet: Caddy serverer de statiske filene i `docs/` og sender resten til Next.js,
   og cron kjører Python-skriptene i `rankedstats/`.
@@ -23,7 +25,7 @@ Dette er et fritidsprosjekt for å samle og vise statistikk, historie og profile
 - **rankedstats/** – Python-skript som henter data fra Brawl Stars API til Supabase:
   `ingest.py` (ranked-kamper, hver halvtime), `page_data.py` (dataene til Ranked Stats-siden) og `toplists.py` (topplistene, daglig).
 - **ladder/** – Python-skript som lagrer trofékamper i en egen Postgres-database på dropleten (se `ladder/README.md`).
-- **docs/** – Statiske filer: forsiden (`index.html`), bilder, Ranked Stats-siden, og de håndskrevne
+- **docs/** – Statiske filer: forsiden (`index.html`), bilder, Ranked Stats- og Ladder-siden, og de håndskrevne
   wikisidene i `wiki/` og `diverse/` (med data i `_data/`), som Next.js-appen leser.
 - **tournamentfetching/** – Skript som oppdaterer turneringsstatistikken i `docs/_data/`.
 - **deploy/** – Caddy-oppsett, systemd-tjeneste og skript som holder dropleten oppdatert.

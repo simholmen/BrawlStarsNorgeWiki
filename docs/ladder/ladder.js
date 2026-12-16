@@ -1,0 +1,406 @@
+// Ladder (index.html). Draws everything from data.json (all players, already added up per period) and
+// players/<TAG>.json (one player's games from the last 30 days); both are built by
+// ladder/page_data.py. No build step and no libraries.
+//
+// player.stats[period]:  [climbed, games, wins, games with a winner, average Showdown place, last 10]
+// brawler.stats[period]: [climbed, games, wins, games with a winner, players, highest trophies]
+// a player's games, oldest first: [day, map number, trophies, "w"/"l"/"d" or Showdown place,
+//                                  [[brawler, trophies before, trophies], ...]] (three in Duels)
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const nf = (digits) => new Intl.NumberFormat("nb-NO", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const [N0, N1] = [nf(0), nf(1)];
+const num = (v) => N0.format(v);
+const dec = (v) => N1.format(v);
+const signed = (v, format = num) => (v > 0 ? "+" : v < 0 ? "−" : "") + format(Math.abs(v));
+const pct = (v) => num(v * 100) + " %";
+const games = (n) => `${num(n)} ${n === 1 ? "kamp" : "kamper"}`;
+const sum = (list, get) => list.reduce((total, x) => total + get(x), 0);
+// Days are "2026-12-16": read and written as UTC, so no time zone can move them.
+const date = (day, options) => new Date(day + "T00:00:00Z").toLocaleDateString("nb-NO", { timeZone: "UTC", ...options });
+const shortDay = (day) => date(day, { day: "numeric", month: "short" });
+const longDay = (day) => { const t = date(day, { weekday: "long", day: "numeric", month: "long" }); return t[0].toUpperCase() + t.slice(1); };
+
+const ICONS = "/images/topplister/", MODE_ICONS = "/rankedstats/images/gamemodes/";
+const TROPHY = ICONS + "trophy.png", TEAM = ICONS + "3v3.png", SHOWDOWN = ICONS + "showdown.png", STREAK = ICONS + "win_streak.png";
+const PRESTIGE = ICONS + "prestige_3.png", STAR = MODE_ICONS + "bounty_icon.png";
+const MODES = {
+  gemGrab: "Gem Grab", brawlBall: "Brawl Ball", brawlBall5V5: "Brawl Ball 5v5", heist: "Heist", bounty: "Bounty", hotZone: "Hot Zone",
+  hotZone2v2: "Hot Zone 2v2", knockout: "Knockout", knockout2v2: "Knockout 2v2", knockout5V5: "Knockout 5v5", soloShowdown: "Solo Showdown",
+  duoShowdown: "Duo Showdown", trioShowdown: "Trio Showdown", megaShowdown: "Mega Showdown", megaDuoShowdown: "Mega Duo Showdown",
+  brawlArena: "Brawl Arena", airHockey: "Air Hockey", superHockey: "Super Hockey", basketBrawl: "Basket Brawl", tagTeam: "Duels",
+  deathmatch: "Deathmatch", deathmatch5v5: "Deathmatch 5v5", searchAndDestroy: "Search & Destroy",
+};
+// The icon of a mode and its variants, by the start of the name.
+const MODE_ICON = { brawlBall: "brawl_ball", gemGrab: "gem_grab", heist: "heist", hotZone: "hot_zone", knockout: "knock_out", bounty: "bounty" };
+// A mode we don't know yet: "wipeOut5v5" becomes "Wipe Out 5v5".
+const modeName = (m) => MODES[m] || m.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([a-z])(\dv\d)/i, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const modeIcon = (m) => {
+  if (/showdown/i.test(m)) return SHOWDOWN;
+  const key = Object.keys(MODE_ICON).find((k) => m.startsWith(k));
+  return key ? `${MODE_ICONS}${MODE_ICON[key]}_icon.png` : null;
+};
+const modeMap = (m, map) => modeName(m) + (map ? `, ${map}` : "");
+
+const PERIOD = { day: "I dag", week: "Siste 7 dager", month: "Siste 30 dager" };
+const FEW = 10; // games before a win rate says much
+const ROWS = 30, DAYS = 7;
+
+const S = { period: "week", sort: { players: ["trophies", false], brawlers: ["games", false] }, all: false, find: "", days: DAYS, game: null };
+let D = null, byTag = {};
+const files = {}; // tag: the player's file, "loading" or "failed"
+
+const getJson = (name) => fetch(name, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`); return r.json(); });
+
+/* ---------- Small pieces ---------- */
+
+const img = (src, size) => `<img src="${src}" alt="" width="${size}" height="${size}">`;
+const ico = (src, cls) => `<img class="ico ${cls}" src="${src}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/images/rankedstats/fallback.png'">`;
+const playerIcon = (p, cls = "") => ico(p.icon ? `https://cdn.brawlify.com/profile-icons/regular/${p.icon}.png` : "/images/rankedstats/fallback.png", cls);
+const brawlerIcon = (b, cls = "") => ico(`https://cdn.brawlify.com/brawlers/borders/${b}.png`, cls);
+// The API writes "MR. P" and "JAE-YONG".
+const brawlerName = (b) => (D.brawlers[b]?.name ?? "Ukjent").toLowerCase().replace(/(^|[^\p{L}])(\p{L})/gu, (_, before, c) => before + c.toUpperCase());
+const playerHref = (p) => `#/spiller/${p.tag.slice(1)}`;
+const seg = (periods) => `<div class="seg" role="group" aria-label="Periode">${periods.map((p) => `<button data-act="period" data-v="${p}" aria-pressed="${p === S.period}">${PERIOD[p]}</button>`).join("")}</div>`;
+const partly = () => `Kamper fra før ${date(D.since, { day: "numeric", month: "long", year: "numeric" })} er bare delvis med.`;
+
+/* ---------- Spillere and Brawlere ---------- */
+
+const winrate = (s) => (s && s[3] ? s[2] / s[3] : null);
+const TABLES = {
+  players: {
+    title: "Spillere", one: "Spiller", form: true,
+    rows: () => D.players.map((p) => ({ name: p.name, stats: p.stats, trophies: p.trophies, icon: () => playerIcon(p), href: playerHref(p) })),
+    cols: {
+      trophies: { label: "Trofeer", icon: TROPHY, get: (s, r) => r.trophies, show: num },
+      change: { label: "Klatret", get: (s) => s?.[0], show: signed },
+      games: { label: "Kamper", get: (s) => s?.[1], show: num },
+      winrate: { label: "Winrate", icon: TEAM, get: winrate, show: pct },
+      place: { label: "Plass i Showdown", icon: SHOWDOWN, get: (s) => s?.[4], show: dec, low: true },
+    },
+    note: () => `Klatret er trofeer vunnet og tapt i perioden. Winrate teller ikke Showdown, og tall i grått er fra under ${FEW} kamper. De fleste får trofeene sine oppdatert én gang i døgnet. ${partly()}`,
+  },
+  brawlers: {
+    title: "Brawlere", one: "Brawler",
+    rows: () => Object.entries(D.brawlers).map(([id, b]) => ({ name: brawlerName(id), stats: b.stats, icon: () => brawlerIcon(id) })),
+    cols: {
+      games: { label: "Kamper", get: (s) => s?.[1], show: num },
+      average: { label: "Per kamp", icon: TROPHY, get: (s) => s && s[0] / s[1], show: (v) => signed(v, dec) },
+      change: { label: "Klatret", get: (s) => s?.[0], show: signed },
+      winrate: { label: "Winrate", icon: TEAM, get: winrate, show: pct },
+      players: { label: "Spillere", get: (s) => s?.[4], show: num },
+      highest: { label: "Høyeste", icon: PRESTIGE, get: (s) => s?.[5], show: num },
+    },
+    note: () => `Høyeste er det meste noen av spillerne våre har hatt på brawleren i perioden. Winrate teller ikke Showdown, og tall i grått er fra under ${FEW} kamper. ${partly()}`,
+  },
+};
+
+function table(kind) {
+  const t = TABLES[kind], [key, ascending] = S.sort[kind], sorted = t.cols[key], keys = Object.keys(t.cols);
+  const few = (r) => (r.stats[S.period]?.[3] ?? 0) < FEW;
+  const rows = t.rows().map((r) => ({ ...r, value: sorted.get(r.stats[S.period], r) ?? null }))
+    .sort((a, b) => (a.value === null) - (b.value === null)
+      || (key === "winrate" ? few(a) - few(b) : 0)
+      || (ascending ? a.value - b.value : b.value - a.value)
+      || (b.trophies ?? 0) - (a.trophies ?? 0) || a.name.localeCompare(b.name, "nb"));
+  const most = Math.max(1e-9, ...rows.map((r) => Math.abs(r.value ?? 0)));
+  rows.forEach((r, i) => { r.n = i + 1; });
+  const q = kind === "brawlers" ? S.find.trim().toLowerCase() : "";
+  const found = q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows;
+  const shown = q || S.all ? found : found.slice(0, ROWS);
+  // Phones show the sorted column and one more.
+  const hide = (k) => (k === key || k === (key === keys[0] ? keys[1] : keys[0]) ? "" : "x");
+
+  const head = keys.map((k) => {
+    const c = t.cols[k], on = k === key;
+    return `<th scope="col" class="${hide(k)}"${on ? ` aria-sort="${ascending ? "ascending" : "descending"}"` : ""}><button data-act="sort" data-v="${k}">${c.icon ? img(c.icon, 20) : ""}<span>${c.label}${on ? (ascending ? " ↑" : " ↓") : ""}</span></button></th>`;
+  }).join("");
+  const cell = (r, k) => {
+    const c = t.cols[k], v = c.get(r.stats[S.period], r) ?? null, on = k === key;
+    const dim = v === null || (k === "winrate" && few(r));
+    const bar = on && v !== null ? `<span class="mag" style="width:${Math.max(2, (Math.abs(v) / most) * 60)}px"></span>` : "";
+    return `<td class="${hide(k)}${on ? " sorted" : ""}${dim ? " dim" : ""}">${v === null ? "–" : c.show(v)}${bar}</td>`;
+  };
+  const form = (r) => `<td class="x formcol"><span class="form" aria-hidden="true">${[...(r.stats[S.period]?.[5] ?? "")].map((x) => `<i class="${x}"></i>`).join("")}</span></td>`;
+  const name = (r) => (r.href ? `<a class="trunc" href="${r.href}">${esc(r.name)}</a>` : `<span class="trunc">${esc(r.name)}</span>`);
+
+  return `<div class="bar"><h1>${t.title}</h1>
+    <label class="sortby">Sorter etter<select data-act="sort">${keys.map((k) => `<option value="${k}"${k === key ? " selected" : ""}>${t.cols[k].label}</option>`).join("")}</select></label>
+    ${seg(Object.keys(D.periods))}</div>
+  ${shown.length ? `<div class="panel scroll"><table class="list"><thead><tr><th scope="col" class="who">${t.one}</th>${head}${t.form ? `<th scope="col" class="x formcol">Siste ${FEW}</th>` : ""}</tr></thead>
+    <tbody>${shown.map((r) => `<tr><th scope="row" class="who"><div><span class="n">${r.n}</span>${r.icon()}${name(r)}</div></th>${keys.map((k) => cell(r, k)).join("")}${t.form ? form(r) : ""}</tr>`).join("")}</tbody></table></div>`
+    : `<p class="note">Fant ingen brawler med det navnet.</p>`}
+  ${found.length > shown.length ? `<button class="more" data-act="all">Vis alle ${found.length}</button>` : ""}
+  <p class="note">${t.note()}</p>`;
+}
+
+/* ---------- Rekorder ---------- */
+
+const inGame = (r) => `${modeMap(r.mode, r.map)}, ${shortDay(r.day)}`;
+const withBrawler = (r) => `${r.brawler ? brawlerName(r.brawler) : "Duels"}, ${shortDay(r.day)}`;
+const NO_ARENA = "Uten Brawl Arena, der tallene er mye høyere.";
+const RECORDS = [
+  ["Klatring", {
+    dayClimb: { title: "Mest klatret på én dag", icon: TROPHY, value: (r) => signed(r.value), sub: (r) => `${games(r.n)}, ${shortDay(r.day)}` },
+    winStreak: { title: "Lengste seiersrekke", icon: STREAK, note: "I Showdown teller bare 1. plass.", sub: withBrawler },
+    topBrawler: { title: "Høyeste brawler", icon: PRESTIGE, sub: withBrawler },
+    dayGames: { title: "Flest kamper på én dag", sub: (r) => `${signed(r.change)} trofeer, ${shortDay(r.day)}` },
+    dayBrawlers: { title: "Flest brawlere på én dag", sub: (r) => `${games(r.n)}, ${shortDay(r.day)}` },
+    dayFall: { title: "Størst fall på én dag", value: (r) => signed(r.value), sub: (r) => `${games(r.n)}, ${shortDay(r.day)}` },
+  }],
+  ["Enkeltkamper", {
+    kills: { title: "Flest kills", sub: inGame },
+    kd: { title: "Beste K/D", value: (r) => `${r.kills}/${r.deaths}`, sub: inGame },
+    starStreak: { title: "Star player på rad", icon: STAR, note: "Showdown har ikke star player.", sub: withBrawler },
+    damage: { title: "Mest skade", note: NO_ARENA, sub: inGame },
+    healing: { title: "Mest healing", note: NO_ARENA, sub: inGame },
+    deaths: { title: "Flest deaths", sub: inGame },
+  }],
+];
+
+function recordCard(key, c) {
+  const list = (D.records[key] || []).filter((r) => byTag[r.tag]);
+  return `<section class="panel card"><header>${c.icon ? img(c.icon, 28) : ""}<h3>${c.title}</h3></header>
+    ${c.note ? `<p class="note">${c.note}</p>` : ""}
+    ${list.length ? `<ol>${list.map((r, i) => {
+      const p = byTag[r.tag], size = i ? "" : "l";
+      return `<li><span class="pic">${r.brawler ? brawlerIcon(r.brawler, size) : playerIcon(p, size)}</span>
+        <div class="text"><a class="trunc" href="${playerHref(p)}">${esc(p.name)}</a><small class="trunc">${esc(c.sub(r))}</small></div>
+        <strong>${c.value ? c.value(r) : num(r.value)}</strong></li>`;
+    }).join("")}</ol>` : `<p class="note">Ingen ennå.</p>`}</section>`;
+}
+
+const recordsPage = () => `<h1>Rekorder</h1><p class="note">Beste resultat per spiller. ${partly()}</p>
+  ${RECORDS.map(([title, cards]) => `<section class="group"><h2>${title}</h2><div class="cards">${Object.entries(cards).map(([key, c]) => recordCard(key, c)).join("")}</div></section>`).join("")}`;
+
+/* ---------- One player ---------- */
+
+function loadPlayer(tag) {
+  if (files[tag]) return;
+  files[tag] = "loading";
+  getJson(`players/${tag.slice(1)}.json`).then((file) => { files[tag] = file; }, (e) => { files[tag] = "failed"; console.error(e); })
+    .then(() => { if (route().tag === tag) render(); });
+}
+
+const resultText = (r) => (r === "w" ? "Seier" : r === "l" ? "Tap" : r === "d" ? "Uavgjort" : r ? `${r}. plass` : "");
+const namesOf = (brawlers) => brawlers.map(([b]) => brawlerName(b)).join(", ").replace(/, ([^,]*)$/, " og $1");
+
+// The trophies after each game, counted from 0, and where that lands in the chart (per cent).
+function stairs(list) {
+  const total = [0];
+  for (const g of list) total.push(total.at(-1) + g[2]);
+  const low = Math.min(...total), high = Math.max(...total);
+  const step = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((s) => (high - low) / s <= 6) ?? 10000;
+  const from = low, to = (Math.floor(high / step) + 1) * step;
+  const y = (v) => 100 - ((v - from) / (to - from)) * 100, x = (i) => (i / list.length) * 1000;
+  let line = `M0 ${y(0)}`, drops = "";
+  list.forEach((g, i) => {
+    line += `V${y(total[i + 1])}H${x(i + 1)}`;
+    if (g[2] < 0) drops += `M${x(i)} ${y(total[i])}V${y(total[i + 1])}H${x(i + 1)}`;
+  });
+  const ticks = [];
+  for (let v = Math.ceil(low / step) * step; v <= to; v += step) ticks.push(`<div class="tick" style="top:${y(v)}%"><span>${signed(v + 0)}</span></div>`);
+  return { total, y, line, drops, ticks: ticks.join("") };
+}
+
+let chart = null; // what the open chart shows: { list, maps, total, y }
+
+// The line above the chart, and the dot: the game at S.game.
+function showGame() {
+  const { list, maps, total, y } = chart, i = Math.max(0, Math.min(S.game ?? list.length - 1, list.length - 1));
+  const [, m, change, result, brawlers] = list[i], [mode, map] = maps[m];
+  const [first, before] = brawlers[0];
+  const title = brawlers.length > 1 ? namesOf(brawlers) : `${brawlerName(first)}${before === null ? "" : ` ${num(before)} → ${num(before + change)}`}`;
+  const sub = [resultText(result), modeMap(mode, map)].filter(Boolean).join(" i ");
+  $("now").innerHTML = `${brawlerIcon(first, "l")}<div><b>${esc(title)} <span>(${signed(change)})</span></b><small>${esc(sub)}</small></div><span class="no">Kamp ${i + 1} av ${list.length}</span>`;
+  const dot = $("dot"), box = $("chart");
+  dot.style.left = `${((i + 0.5) / list.length) * 100}%`;
+  dot.style.top = `${y(total[i + 1])}%`;
+  box.setAttribute("aria-valuenow", i + 1);
+  box.setAttribute("aria-valuetext", `Kamp ${i + 1}: ${title}, ${sub}, ${signed(change)} trofeer`);
+}
+
+function gameDays(list, maps) {
+  const days = [];
+  for (const g of list) {
+    if (days.at(-1)?.day !== g[0]) days.push({ day: g[0], list: [], runs: [] });
+    const day = days.at(-1), key = `${g[1]} ${g[4].map(([b]) => b)}`;
+    day.list.push(g);
+    if (day.runs.at(-1)?.key !== key) day.runs.push({ key, map: maps[g[1]], brawlers: g[4], list: [] });
+    day.runs.at(-1).list.push(g);
+  }
+  days.reverse();
+  const run = (r) => {
+    const icon = modeIcon(r.map[0]);
+    return `<div class="run">${r.brawlers.length > 1 ? `<span class="trio">${r.brawlers.map(([b]) => brawlerIcon(b)).join("")}</span>` : brawlerIcon(r.brawlers[0][0], "m")}
+      <div class="name">${esc(namesOf(r.brawlers))}<small>${icon ? img(icon, 18) : ""}<span>${esc(modeMap(...r.map))}</span></small></div>
+      <div class="chips">${r.list.map((g) => `<span class="${g[2] < 0 ? "l" : ""}">${signed(g[2])}${typeof g[3] === "number" ? `<small>${g[3]}. plass</small>` : ""}</span>`).join("")}</div>
+      <strong>${signed(sum(r.list, (g) => g[2]))}</strong></div>`;
+  };
+  return days.slice(0, S.days).map((d) => `<section><div class="dayhead"><h3>${longDay(d.day)}</h3><span>${games(d.list.length)}</span><strong>${signed(sum(d.list, (g) => g[2]))}</strong></div>${d.runs.reverse().map(run).join("")}</section>`).join("")
+    + (days.length > S.days ? `<button class="more" data-act="days">Vis eldre dager</button>` : "");
+}
+
+function brawlerTable(list) {
+  const by = new Map();
+  for (const g of list) {
+    for (const [b, before, change] of g[4]) {
+      const r = by.get(b) ?? { b, n: 0, change: 0 };
+      r.n++; r.change += change; r.now = before === null ? null : before + change;
+      by.set(b, r);
+    }
+  }
+  return `<table><thead><tr><th scope="col">Brawler</th><th scope="col">Kamper</th><th scope="col">Trofeer</th><th scope="col">Klatret</th></tr></thead><tbody>
+    ${[...by.values()].sort((a, b) => b.change - a.change || b.n - a.n).map((r) => `<tr><th scope="row"><div>${brawlerIcon(r.b)}<span>${esc(brawlerName(r.b))}</span></div></th><td>${r.n}</td><td>${r.now === null ? "–" : num(r.now)}</td><td>${signed(r.change)}</td></tr>`).join("")}
+  </tbody></table>`;
+}
+
+function kpis(list) {
+  const decided = list.filter((g) => typeof g[3] === "string"), places = list.filter((g) => typeof g[3] === "number");
+  let streak = 0, best = 0;
+  for (const g of list) { streak = g[3] === "w" || g[3] === 1 ? streak + 1 : 0; best = Math.max(best, streak); }
+  const items = [["Kamper", num(list.length)]];
+  if (decided.length) items.push(["Seiere", `${num(decided.filter((g) => g[3] === "w").length)} av ${num(decided.length)}`]);
+  if (places.length) items.push(["Snittplass i Showdown", dec(sum(places, (g) => g[3]) / places.length)]);
+  items.push(["Lengste seiersrekke", num(best)]);
+  return `<dl class="kpis">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+}
+
+function playerPage(tag) {
+  const p = byTag[tag];
+  if (!p) return `<h1>Fant ikke spilleren</h1><p class="note">Ladder følger alle på <a class="link" href="/topplister/">Topplister</a>.</p>`;
+  loadPlayer(tag);
+  const file = files[tag], ready = typeof file === "object", from = D.periods[S.period];
+  const list = ready ? file.games.filter((g) => g[0] >= from) : [];
+  const hero = `<div class="hero"><div class="id">${playerIcon(p, "xl")}<div><h1>${esc(p.name)}</h1>
+      ${p.trophies === null ? "" : `<p>${img(TROPHY, 22)}<span>${num(p.trophies)} trofeer totalt</span></p>`}
+      <p class="links"><a class="link" href="/spiller/${tag.slice(1)}/">Spillerside</a>${p.ranked ? `<a class="link" href="/rankedstats/stats.html?player=${encodeURIComponent(tag)}">Ranked</a>` : ""}</p></div></div>
+    ${list.length ? `<div class="sum"><strong>${signed(sum(list, (g) => g[2]))}</strong><p>${PERIOD[S.period].toLowerCase()}</p></div>` : ""}</div>`;
+  const periods = `<div class="bar">${seg(Object.keys(D.periods))}</div>`;
+  if (!list.length) {
+    const text = file === "failed" ? "Kampene er ikke tilgjengelige akkurat nå. Prøv igjen om noen minutter." : !ready ? "Laster kamper …"
+      : `Ingen trofékamper ${PERIOD[S.period].toLowerCase()}.${p.last ? ` Den siste vi har er fra ${date(p.last, { day: "numeric", month: "long", year: "numeric" })}.` : ""}`;
+    return `<div class="player">${hero}${periods}<p class="panel note">${text}</p></div>`;
+  }
+  const s = stairs(list);
+  chart = { list, maps: file.maps, ...s };
+  return `<div class="player">${hero}${periods}
+    <section class="panel" aria-label="Trofeer, kamp for kamp"><div class="now" id="now"></div>
+      <div class="chart" id="chart" tabindex="0" role="slider" aria-label="Velg kamp" aria-valuemin="1" aria-valuemax="${list.length}">${s.ticks}
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="${s.line}"/><path class="drop" d="${s.drops || "M0 0"}"/></svg><div class="dot" id="dot"></div></div>
+      ${kpis(list)}</section>
+    <div class="split"><section class="panel games"><h2>Kamper</h2>${gameDays(list, file.maps)}</section>
+      <section class="panel brawlers"><h2>Brawlere</h2>${brawlerTable(list)}</section></div>
+    <p class="note">${partly()}</p></div>`;
+}
+
+/* ---------- Pages ---------- */
+
+const TABS = { spillere: "Spillere", brawlere: "Brawlere", rekorder: "Rekorder" };
+function route() {
+  const [, page, tag] = location.hash.split("/");
+  if (page === "spiller" && tag) return { page, tag: "#" + decodeURIComponent(tag).toUpperCase() };
+  return { page: TABS[page] ? page : "spillere" };
+}
+
+function render() {
+  if (!D) return;
+  const { page, tag } = route();
+  const name = tag ? byTag[tag]?.name ?? "Spiller" : TABS[page];
+  document.title = `${name} – Ladder`;
+  $("tabs").innerHTML = Object.entries(TABS).map(([id, label]) => `<a href="#/${id}"${id === page || (tag && id === "spillere") ? ' aria-current="page"' : ""}>${label}</a>`).join("");
+  $("search").placeholder = page === "brawlere" ? "Finn brawler" : "Finn spiller";
+  $("search").setAttribute("aria-label", $("search").placeholder);
+  chart = null;
+  $("main").innerHTML = tag ? playerPage(tag) : page === "rekorder" ? recordsPage() : table(page === "brawlere" ? "brawlers" : "players");
+  if (chart) showGame();
+}
+
+// Redraw after a click, keeping the keyboard on the button that was used.
+function redraw(act, value) {
+  render();
+  const buttons = [...document.querySelectorAll(`[data-act="${act}"]`)].filter((b) => b.offsetParent);
+  (buttons.find((b) => b.dataset.v === value) ?? buttons[0])?.focus({ preventScroll: true });
+}
+
+function sortBy(key) {
+  const kind = route().page === "brawlere" ? "brawlers" : "players", [old, ascending] = S.sort[kind];
+  S.sort[kind] = [key, key === old ? !ascending : !!TABLES[kind].cols[key].low];
+}
+
+$("main").addEventListener("click", (e) => {
+  const button = e.target.closest("button[data-act]");
+  if (!button) return;
+  const { act, v } = button.dataset;
+  if (act === "period") { S.period = v; S.game = null; S.days = DAYS; }
+  if (act === "sort") sortBy(v);
+  if (act === "all") S.all = true;
+  if (act === "days") S.days += DAYS;
+  redraw(act, v);
+});
+$("main").addEventListener("change", (e) => { if (e.target.matches("select[data-act]")) { sortBy(e.target.value); redraw("sort"); } });
+
+// The chart: the game under the pointer, or the arrow keys.
+for (const type of ["pointermove", "pointerdown"]) {
+  $("main").addEventListener(type, (e) => {
+    const box = e.target.closest("#chart");
+    if (!box) return;
+    const r = box.getBoundingClientRect(), i = Math.floor(((e.clientX - r.left) / r.width) * chart.list.length);
+    const game = Math.max(0, Math.min(i, chart.list.length - 1));
+    if (game !== S.game) { S.game = game; showGame(); }
+  });
+}
+$("main").addEventListener("keydown", (e) => {
+  if (e.target.id !== "chart") return;
+  const last = chart.list.length - 1, now = S.game ?? last;
+  const to = { ArrowLeft: now - 1, ArrowDown: now - 1, ArrowRight: now + 1, ArrowUp: now + 1, PageDown: now - 10, PageUp: now + 10, Home: 0, End: last }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  S.game = Math.max(0, Math.min(to, last));
+  showGame();
+});
+
+/* ---------- Search: finds a player, or filters the brawler table ---------- */
+
+let hit = 0;
+function search() {
+  const q = $("search").value.trim().toLowerCase(), box = $("search-results");
+  if (route().page === "brawlere") { S.find = q; render(); return; }
+  const found = D.players.filter((p) => !q || [p.name, p.ingame, p.tag].some((x) => x?.toLowerCase().includes(q)))
+    .sort((a, b) => (b.trophies ?? 0) - (a.trophies ?? 0));
+  hit = Math.max(0, Math.min(hit, found.length - 1));
+  box.hidden = false;
+  box.innerHTML = found.slice(0, 50).map((p, i) => `<a href="${playerHref(p)}" class="${i === hit ? "on" : ""}">${playerIcon(p)}<span class="trunc">${esc(p.name)} <small>${esc(p.ingame)}</small></span></a>`).join("") || `<p class="note">Ingen treff</p>`;
+  box.querySelector(".on")?.scrollIntoView({ block: "nearest" });
+}
+$("search").addEventListener("input", () => { hit = 0; if (D) search(); });
+$("search").addEventListener("focus", () => { if (D && route().page !== "brawlere") search(); });
+$("search").addEventListener("keydown", (e) => {
+  if (!D || route().page === "brawlere") return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); hit += e.key === "ArrowDown" ? 1 : -1; search(); }
+  if (e.key === "Enter") $("search-results").querySelector(".on")?.click();
+  if (e.key === "Escape") $("search-results").hidden = true;
+});
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".search")) $("search-results").hidden = true; });
+
+/* ---------- Start ---------- */
+
+window.addEventListener("hashchange", () => {
+  $("search-results").hidden = true; $("search").value = ""; $("search").blur();
+  Object.assign(S, { all: false, find: "", days: DAYS, game: null });
+  render();
+  scrollTo(0, 0);
+});
+
+// Links from the wiki use ?player=#TAG.
+const linked = new URLSearchParams(location.search).get("player");
+if (linked) history.replaceState(null, "", location.pathname + (location.hash || `#/spiller/${linked.replace("#", "").toUpperCase()}`));
+
+getJson("data.json").then((data) => {
+  D = data;
+  byTag = Object.fromEntries(D.players.map((p) => [p.tag, p]));
+  $("updated").textContent = `Oppdatert ${new Date(D.generated * 1000).toLocaleString("nb-NO", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. Nye kamper hentes hvert kvarter.`;
+  render();
+}).catch((e) => { $("main").innerHTML = `<p class="note">Ladder er ikke tilgjengelig akkurat nå. Prøv igjen om noen minutter.</p>`; console.error(e); });

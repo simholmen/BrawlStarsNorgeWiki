@@ -1,0 +1,162 @@
+/* Hamburger menu (#rmenu, filled in by site-menu.js) on Ranked Stats and Ladder. Same contents as the
+   wiki header's menu. Colours come from the page: --panel, --line, --gold, --text, --loss ... */
+.rmenu {
+  position: relative;
+}
+
+.rmenu [hidden] {
+  display: none !important;
+}
+
+.rmenu-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.rmenu-button:hover,
+.rmenu-button[aria-expanded="true"] {
+  border-color: var(--gold);
+}
+
+.rmenu-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rmenu-bars span {
+  display: block;
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--gold);
+}
+
+.rmenu-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  z-index: 40;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.rmenu-section {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+}
+
+.rmenu-section + .rmenu-section {
+  border-top: 1px solid var(--line);
+}
+
+.rmenu-section a,
+.rmenu-logout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.rmenu-section a:hover,
+.rmenu-logout:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+}
+
+.rmenu-section a[aria-current="page"] {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* Small indented sub-link under a menu item (Sideoversikt under Wiki). */
+.rmenu-section a.rmenu-sub {
+  margin-top: -6px;
+  padding: 2px 16px 8px 30px;
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+
+.rmenu-section a.rmenu-sub::before {
+  content: "↳";
+  margin-right: -2px;
+  color: var(--text-3);
+}
+
+.rmenu-section a.rmenu-sub:hover {
+  background: none;
+  color: var(--gold);
+}
+
+.rmenu-login {
+  color: var(--gold) !important;
+  font-weight: 600;
+}
+
+.rmenu-user {
+  color: var(--text) !important;
+}
+
+.rmenu-user img,
+.rmenu-avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.rmenu-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--input);
+  font-weight: 700;
+}
+
+.rmenu-user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rmenu-user-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rmenu-muted {
+  color: var(--text-3);
+  font-size: 0.8rem;
+}
+
+.rmenu-section form {
+  margin: 0;
+}
+
+.rmenu-logout {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--loss);
+  cursor: pointer;
+  text-align: left;
+}

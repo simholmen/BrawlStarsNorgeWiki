@@ -9,7 +9,8 @@ players from day one, and the name "Ladder". Open: days or exact times (see "To 
 - **Database:** done. A backup restored into an empty database matched game for game.
 - **Backups outside the droplet:** done. A backup downloaded from R2 restored without differences.
 - **Collector:** done and tested, first 6,029 games saved. A run takes 10-20 seconds.
-- **Left in phase 1 and 2:** the cron jobs, then 3 days of watching the runs.
+- **Running by itself** since 16 December 2026, 13:29 UTC: collector every 15 minutes, backup every night.
+- **Left in phase 2:** 3 days of watching the runs, and checking a few players against the game.
 
 ## Goal
 
@@ -162,18 +163,24 @@ have played Mega Pig or another event without trophies, to check the sorting.
 
 ## Phase 3: the page
 
-- `ladder/page_data.py` makes the JSON files every 15 minutes. Caddy serves them directly.
-- First version:
-  - Biggest climbers this week and this month
-  - Per player: trophy graph, trophies won and lost, win rate, best brawlers, modes and maps
-  - Showdown on its own: average placing instead of win rate
-  - Link to and from the player's page and Ranked Stats
+Built 16 Dec 2026, not live yet. Design: light blue, chosen by Zimma. Days only, never times (decision 7).
+
+- `ladder/page_data.py` makes the JSON files every 15 minutes. Caddy serves them directly from `docs/ladder/`.
+- **Spillere**: everyone, sorted by trophies, climbed, games, win rate or Showdown place.
+- **Brawlere**: the same per brawler. **Rekorder**: 12 records, the best five players in each.
+- **One player**: trophies game by game, games per day, brawlers, links to the player page and Ranked.
+- Periods: today and 7 days. 30 days appears by itself a week after tracking started.
+- Showdown on its own: average place instead of win rate.
+- Duels (the API calls it `tagTeam`): one game gives trophies to all 3 brawlers used. It counts as one
+  game for the player, and each brawler gets its own change from `duel_brawlers`. `brawler_id` is empty
+  for these games, so a plain "per brawler" query would miss them.
 - The page says when tracking started, so nobody thinks their older games are missing.
 
-Design comes as its own step, with a draft to look at before it's built. Collecting already runs by
-then, so there is no rush.
+To go live, in this order: `migrate.py` on the droplet, push, reload Caddy with the new `Caddyfile`,
+run `page_data.py` once, add its cron line (`ladder/README.md`).
 
-Done when: it works on a phone, and the numbers for 5 players match the database.
+With a year of games (540,000) `page_data.py` takes about 30 seconds instead of one. If that gets in the
+way, keep the records per finished day instead of finding them again every time.
 
 ## Phase 4: ranked joins in
 
@@ -203,5 +210,3 @@ Done when: it works on a phone, and the numbers for 5 players match the database
 
 ## To decide
 
-- **Days or exact times on the page?** (Decision 7.) Doesn't affect what is collected, so it can wait
-  until phase 3.

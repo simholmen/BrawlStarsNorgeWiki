@@ -46,6 +46,13 @@ export default function PrivacyPage() {
         holde redaktørenes egne besøk utenfor tallene.
       </p>
 
+      <h3>Ladder</h3>
+      <p>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a static page from docs/ */}
+        <a href="/ladder/">Ladder</a> lagrer trofékampene til alle på <a href="/topplister/">Topplister</a>, hentet fra
+        Brawl Stars sitt åpne API. Siden viser hvilken dag en kamp ble spilt, men ikke klokkeslettet.
+      </p>
+
       <h3>Lobble</h3>
       <p>
         Spiller du <a href="/lobble/">Lobble</a> uten å logge inn, lagres en informasjonskapsel (

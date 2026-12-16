@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ladder</title>
+<meta name="description" content="Trofékampene til norske Brawl Stars-spillere: hvem klatrer mest, beste brawlere og rekorder.">
+<!--
+  Ladder: a static page Caddy serves as-is. ladder.js draws everything from data.json and
+  players/<TAG>.json, which ladder/page_data.py rebuilds every 15 minutes.
+  Bump ?v= when ladder.css or ladder.js changes, so nobody gets a cached old one with the new page.
+-->
+<link rel="icon" href="/images/topplister/trophy.png" type="image/png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/rankedstats/site-menu.css?v=1">
+<link rel="stylesheet" href="ladder.css?v=1">
+<script src="/analytics.js" async></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/spillere"><img src="/images/topplister/trophy.png" alt="" width="34" height="34"><span>Ladder</span></a>
+  <nav class="tabs" id="tabs" aria-label="Ladder"></nav>
+  <div class="search">
+    <input id="search" type="search" placeholder="Finn spiller" aria-label="Finn spiller" autocomplete="off">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <!-- Same menu as the wiki header; site-menu.js fills in the login part from /api/meg/. -->
+  <div class="rmenu" id="rmenu">
+    <button type="button" class="rmenu-button" id="rmenu-button" aria-label="Åpne meny" aria-expanded="false" aria-controls="rmenu-panel">
+      <span class="rmenu-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+    </button>
+    <div class="rmenu-panel" id="rmenu-panel" hidden>
+      <div class="rmenu-section" id="rmenu-account" hidden></div>
+      <div class="rmenu-section">
+        <a href="/wiki/">Wiki</a>
+        <a href="/diverse/oversikt/" class="rmenu-sub">Sideoversikt</a>
+        <a href="/topplister/" class="rmenu-sub">Topplister</a>
+        <a href="/rankedstats/stats.html">Ranked stats</a>
+        <a href="/ladder/" aria-current="page">Ladder</a>
+        <a href="/lobble/">Lobble</a>
+      </div>
+      <div class="rmenu-section" id="rmenu-editor" hidden>
+        <a href="/spillere/">Spillere</a>
+        <a href="/historikk/">Historikk</a>
+      </div>
+      <div class="rmenu-section">
+        <a href="/personvern/">Personvern</a>
+      </div>
+      <div class="rmenu-section" id="rmenu-logout" hidden>
+        <form method="post" action="/auth/logg-ut/">
+          <button type="submit" class="rmenu-logout">Logg ut</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</header>
+<main id="main"><p class="note">Laster kamper …</p></main>
+<footer class="foot">
+  <p id="updated"></p>
+  <p>Alle på <a href="/topplister/">Topplister</a> er med. Ta kontakt med @Zimma2832 på Discord om du vil bli lagt til.</p>
+</footer>
+<script src="ladder.js?v=1"></script>
+<script src="/rankedstats/site-menu.js"></script>
+</body>
+</html>

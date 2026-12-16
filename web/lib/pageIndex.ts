@@ -17,10 +17,11 @@ export type PageEntry = {
   also?: string[];
 };
 
-// Pages with their own route, not found by listing docs/diverse/ (Ranked Stats is static, from docs/).
+// Pages with their own route, not found by listing docs/diverse/ (Ranked Stats and Ladder are static, from docs/).
 const OTHER: PageEntry[] = [
   { name: "Wiki forside", href: "/wiki/", kind: "side" },
   { name: "Ranked Stats", href: "/rankedstats/stats.html", kind: "side" },
+  { name: "Ladder", href: "/ladder/", kind: "side" },
   { name: "Brawler-trofeer", href: "/diverse/brawler-trofeer/", kind: "side" },
   { name: "MZ Turneringer", href: "/diverse/mz-turneringer/", kind: "side" },
   { name: "Topplister", href: "/topplister/", kind: "side" },

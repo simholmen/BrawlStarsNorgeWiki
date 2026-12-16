@@ -45,3 +45,8 @@ docs/rankedstats/data.json
 docs/rankedstats/older.json
 docs/rankedstats/*.tmp
 rankedstats/cache/
+
+# Ladder page data, built by ladder/page_data.py
+docs/ladder/data.json
+docs/ladder/players/
+docs/ladder/*.tmp

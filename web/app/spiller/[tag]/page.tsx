@@ -86,6 +86,7 @@ export default async function PlayerPage(props: Props) {
       value: <a href={`/rankedstats/stats.html?player=${encodeURIComponent(tag)}`}>Se ranked-statistikken</a>,
     });
   }
+  rows.push({ label: "Ladder", value: <a href={`/ladder/?player=${encodeURIComponent(tag)}`}>Se trofékampene</a> });
 
   const tabs: PersonTab[] = [
     {

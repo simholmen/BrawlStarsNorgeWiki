@@ -96,12 +96,15 @@ export default async function PersonPage(props: PageProps<"/personer/[slug]">) {
         <>
           <p className="ps-note">
             Oppdateres automatisk fra Brawl Stars. # er plassen på <a href="/topplister/">Topplister</a>.
+            {" "}
+            Se også <a href={`/ladder/?player=${encodeURIComponent(tag!)}`}>trofékampene på Ladder</a>
             {inGame && (
               <>
                 {" "}
-                Se også <a href={`/rankedstats/stats.html?player=${encodeURIComponent(tag!)}`}>ranked-statistikken</a>.
+                og <a href={`/rankedstats/stats.html?player=${encodeURIComponent(tag!)}`}>ranked-statistikken</a>
               </>
             )}
+            .
           </p>
           <PlayerPlacings placings={stats.placings} />
         </>

@@ -50,8 +50,8 @@ export function PageSearch() {
   function go(p: PageEntry) {
     setOpen(false);
     setQuery("");
-    // Ranked Stats is a static file outside the Next.js app.
-    if (p.href.startsWith("/rankedstats/")) window.location.href = p.href;
+    // Ranked Stats and Ladder are static files outside the Next.js app.
+    if (p.href.startsWith("/rankedstats/") || p.href.startsWith("/ladder/")) window.location.href = p.href;
     else router.push(p.href);
   }
 

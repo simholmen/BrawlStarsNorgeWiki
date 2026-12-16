@@ -18,6 +18,7 @@ from __future__ import annotations
 import gzip
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -112,11 +113,11 @@ class Api:
 
 
 def sync_from_supabase(conn) -> None:
-    """Copy the player list, and everyone's trophies for trophy_days."""
+    """Copy the player list with names and icons, and everyone's trophies for trophy_days."""
     people = supa.select("people", {"select": "bsid,name", "bsid": "not.is.null"})
     ranked = supa.select("ranked_profiles", {"select": "tag,name,active"})
     extras = supa.select("toplist_players", {"select": "tag,name,active"})
-    stats = supa.select("toplist_stats", {"select": "tag,trophies,fetched_at", "trophies": "not.is.null"})
+    stats = supa.select("toplist_stats", {"select": "tag,profile_name,icon_id,trophies,fetched_at"})
     tags = collect_tags(people, ranked, extras)
     if not tags:
         raise RuntimeError("Supabase returned no players")
@@ -129,18 +130,27 @@ def sync_from_supabase(conn) -> None:
         + [(r["bsid"], r["name"]) for r in people]
     ):
         names[normalize_tag(tag)] = name
+    profiles = {row["tag"]: row for row in stats}
+    on_ranked = {normalize_tag(r["tag"]) for r in ranked if r["active"]}
+
+    def player_row(tag: str) -> tuple:
+        profile = profiles.get(tag, {})
+        # Names can hold colour codes: "<c8>VOiD</c>".
+        ingame = re.sub(r"</?c[^>]*>", "", profile.get("profile_name") or "") or None
+        return tag, names.get(tag) or ingame or tag, profile.get("icon_id"), ingame, tag in on_ranked
 
     with conn.transaction(), conn.cursor() as cur:
         cur.executemany(
-            "insert into ladder_players (tag, name) values (%s, %s) "
-            "on conflict (tag) do update set name = excluded.name, active = true",
-            [(tag, names.get(tag) or tag) for tag in tags],
+            "insert into ladder_players (tag, name, icon_id, ingame_name, on_ranked) values (%s, %s, %s, %s, %s) "
+            "on conflict (tag) do update set name = excluded.name, icon_id = excluded.icon_id, "
+            "ingame_name = excluded.ingame_name, on_ranked = excluded.on_ranked, active = true",
+            [player_row(tag) for tag in tags],
         )
         cur.execute("update ladder_players set active = false where active and not tag = any(%s)", (tags,))
         known = set(tags)
         rows = []
         for row in stats:
-            if row["tag"] in known:
+            if row["tag"] in known and row["trophies"] is not None:
                 fetched_at = datetime.fromisoformat(row["fetched_at"].replace("Z", "+00:00"))
                 rows.append((row["tag"], fetched_at.astimezone(OSLO).date(), row["trophies"], fetched_at))
         cur.executemany(

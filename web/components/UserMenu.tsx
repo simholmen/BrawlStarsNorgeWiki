@@ -150,8 +150,10 @@ export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburg
             >
               Topplister
             </Link>
-            {/* Static page (served from docs/ by Caddy), so a plain link, not next/link. */}
+            {/* Static pages (served from docs/ by Caddy), so plain links, not next/link. */}
             <a href="/rankedstats/stats.html">Ranked stats</a>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- static page, see above */}
+            <a href="/ladder/">Ladder</a>
             {/* Own look (app/lobble/), so a full page load like the ranked page. */}
             <a href="/lobble/" aria-current={pathname.startsWith("/lobble/") ? "page" : undefined}>
               Lobble

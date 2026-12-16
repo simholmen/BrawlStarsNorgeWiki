@@ -1,0 +1,255 @@
+"""Build the data files the Ladder page (docs/ladder/) reads.
+
+    python3 ladder/page_data.py
+
+Writes to docs/ladder/ (gitignored), or to the folder in LADDER_PAGE_DIR:
+
+    data.json            all players and brawlers, added up per period, and the records
+    players/<TAG>.json   one player's games from the last 30 days; loaded when their page is opened
+
+Run by cron in the droplet's site clone, a minute after each collect.py. Changes nothing in the database.
+
+The files are public, so they say which day a game was played and never the time.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+from collections import defaultdict
+from datetime import datetime, timedelta
+from itertools import groupby
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from ladder.db import connect  # noqa: E402
+
+OUT_DIR = Path(os.environ.get("LADDER_PAGE_DIR", Path(__file__).resolve().parent.parent / "docs" / "ladder"))
+OSLO = ZoneInfo("Europe/Oslo")
+# Norwegian calendar days, today included.
+PERIODS = {"day": 1, "week": 7, "month": 30}
+FORM_GAMES = 10
+TOP = 5
+
+DAY = "(battle_time at time zone 'Europe/Oslo')::date"
+
+# Read once into temporary tables, which is far quicker than going through all games for every record.
+PREPARE = f"""
+create temp table games on commit drop as
+  select g.player_tag, g.battle_time, {DAY} as day, g.mode, g.map, g.trophy_change, g.result, g.place,
+         g.is_star_player, g.brawler_id, g.brawler_name, g.brawler_trophies, g.duel_brawlers,
+         g.kills, g.deaths, g.damage_dealt, g.healing
+    from ladder_games g join ladder_players p on p.tag = g.player_tag
+   where p.active and g.kind <> 'none'
+   order by g.player_tag, g.battle_time;
+create temp table played on commit drop as  -- one row per brawler: three for a Duels game
+  select player_tag, battle_time, day, brawler_id, brawler_name, brawler_trophies + trophy_change as trophies
+    from games where brawler_id is not null
+  union all
+  select player_tag, battle_time, day, (b->>'id')::int, b->>'name',
+         (b->>'trophies')::int + coalesce((b->>'trophyChange')::int, 0)
+    from games, jsonb_array_elements(duel_brawlers) b where duel_brawlers is not null;
+create temp table days on commit drop as
+  select player_tag, day, sum(trophy_change)::int as change, count(*)::int as n from games group by 1, 2;
+analyze games; analyze played; analyze days;
+"""
+
+
+def streak(hit: str, among: str) -> str:
+    """Rows of games in a row where `hit` is true, looking only at the games in `among`."""
+    return f"""
+    with marked as (
+      select player_tag, battle_time, day, brawler_id, ({hit}) as hit from games where {among}
+    ), grouped as (
+      select *, count(*) filter (where not hit) over (partition by player_tag order by battle_time) as run from marked
+    ), runs as (
+      select player_tag, count(*)::int as value, max(day) as day, max(battle_time) as battle_time,
+             (array_agg(brawler_id order by battle_time desc))[1] as brawler
+        from grouped where hit group by player_tag, run
+    )
+    select player_tag as tag, value, day, brawler, battle_time as at from runs"""
+
+
+def single_game(column: str, where: str = "true") -> str:
+    return f"""
+    select player_tag as tag, {column} as value, day, brawler_id as brawler, mode, map, battle_time as at
+      from games where {column} is not null and brawler_id is not null and {where}"""
+
+
+# Brawl Arena has far higher damage and healing than every other mode.
+NORMAL = "mode <> 'brawlArena'"
+# name: (query giving tag, value, day and what else the page shows, best first)
+RECORDS = {
+    "dayClimb": ("select player_tag as tag, change as value, day, n, day as at from days where change > 0", "value desc"),
+    "winStreak": (streak("result is not distinct from 'win' or place is not distinct from 1", "true"), "value desc"),
+    "topBrawler": ("select player_tag as tag, trophies as value, day, brawler_id as brawler, battle_time as at from played", "value desc"),
+    "dayGames": ("select player_tag as tag, n as value, day, change, day as at from days", "value desc"),
+    "dayBrawlers": (
+        "select player_tag as tag, count(distinct brawler_id)::int as value, day, max(d.n) as n, day as at "
+        "from played join days d using (player_tag, day) group by player_tag, day", "value desc"),
+    "dayFall": ("select player_tag as tag, change as value, day, n, day as at from days where change < 0", "value"),
+    "kills": (single_game("kills"), "value desc"),
+    "kd": (
+        "select player_tag as tag, round(kills::numeric / greatest(deaths, 1), 4)::float as value, kills, deaths, day, "
+        "brawler_id as brawler, mode, map, battle_time as at from games "
+        "where kills is not null and deaths is not null and brawler_id is not null", "value desc, kills desc"),
+    "starStreak": (streak("is_star_player", "result is not null and is_star_player is not null"), "value desc"),
+    "damage": (single_game("damage_dealt", NORMAL), "value desc"),
+    "healing": (single_game("healing", f"{NORMAL} and healing > 0"), "value desc"),
+    "deaths": (single_game("deaths"), "value desc"),
+}
+
+
+def records(conn) -> dict:
+    """The best five players per record, each with their best result. Equal results: the first one wins."""
+    out = {}
+    for name, (query, order) in RECORDS.items():
+        cursor = conn.execute(
+            f"with found as ({query}), best as "
+            f"(select distinct on (tag) * from found order by tag, {order}, at) "
+            f"select * from best order by {order}, at, tag limit {TOP}"
+        )
+        names = [column.name for column in cursor.description]
+        rows = [dict(zip(names, row)) for row in cursor]
+        for row in rows:
+            del row["at"]
+            row["day"] = row["day"].isoformat()
+        out[name] = rows
+    return out
+
+
+def outcome(result: str | None, place: int | None) -> str | int | None:
+    """What a game ended with: "w", "l" or "d", or the place in Showdown."""
+    return place if result is None else result[0]
+
+
+def brawlers_of(brawler_id, trophies, change, duel) -> list:
+    """[[brawler, trophies before, change]]: one, or three in Duels."""
+    if duel:
+        return [[b["id"], b["trophies"], b.get("trophyChange") or 0] for b in duel]
+    return [[brawler_id, trophies, change]]
+
+
+def player_stats(games: list) -> list:
+    """[climbed, games, wins, games with a winner, average place in Showdown, the last games]."""
+    places = [g[3] for g in games if isinstance(g[3], int)]
+    results = [g[3] for g in games if isinstance(g[3], str)]
+    form = "".join("w" if g[2] > 0 else "l" if g[2] < 0 else "0" for g in games[-FORM_GAMES:])
+    average = round(sum(places) / len(places), 2) if places else None
+    return [sum(g[2] for g in games), len(games), results.count("w"), len(results), average, form]
+
+
+def add_brawlers(sums: dict, tag: str, games: list) -> None:
+    for game in games:
+        for brawler, trophies, change in game[4]:
+            s = sums[brawler]
+            s["change"] += change
+            s["games"] += 1
+            s["wins"] += game[3] == "w"
+            s["decided"] += isinstance(game[3], str)
+            s["players"].add(tag)
+            s["highest"] = max(s["highest"], (trophies or 0) + change)
+
+
+def write_json(path: Path, payload: dict) -> bool:
+    """Write the file in one step. An unchanged file is left alone, so browsers can keep their copy."""
+    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+    if path.exists() and path.read_bytes() == data:
+        return False
+    temporary = path.with_suffix(".tmp")
+    temporary.write_bytes(data)
+    os.chmod(temporary, 0o644)
+    os.replace(temporary, path)
+    return True
+
+
+def build(conn, now: datetime) -> tuple[dict, dict]:
+    """(data.json, {tag: the player's file})."""
+    conn.execute(PREPARE)
+    today = now.astimezone(OSLO).date()
+    first = {name: (today - timedelta(days=days - 1)).isoformat() for name, days in PERIODS.items()}
+
+    players = [
+        {"tag": tag, "name": name, "ingame": ingame if ingame != name else None, "icon": icon, "ranked": ranked,
+         "trophies": trophies, "last": last and last.isoformat(), "stats": {}}
+        for tag, name, ingame, icon, ranked, trophies, last in conn.execute("""
+            select tag, name, ingame_name, icon_id, on_ranked,
+                   (select trophies from trophy_days where player_tag = tag order by day desc limit 1),
+                   (select max(day) from days where player_tag = tag)
+              from ladder_players where active order by tag""")
+    ]
+    by_tag = {player["tag"]: player for player in players}
+    names = dict(conn.execute("select brawler_id, max(brawler_name) from played group by 1"))
+
+    sums = {name: defaultdict(lambda: dict(change=0, games=0, wins=0, decided=0, players=set(), highest=0)) for name in PERIODS}
+    files = {tag: {"maps": [], "games": []} for tag in by_tag}
+    rows = conn.execute("""
+        select player_tag, day, mode, map, trophy_change, result, place,
+               brawler_id, brawler_trophies, duel_brawlers
+          from games where day >= %s order by player_tag, battle_time""", (first["month"],))
+    for tag, group in groupby(rows, key=lambda row: row[0]):
+        maps, games = {}, []
+        for _, day, mode, map_name, change, result, place, *brawler in group:
+            number = maps.setdefault((mode, map_name), len(maps))
+            games.append([day.isoformat(), number, change, outcome(result, place),
+                          brawlers_of(*brawler[:2], change, brawler[2])])
+        files[tag] = {"maps": list(maps), "games": games}
+        for name in PERIODS:
+            chosen = [g for g in games if g[0] >= first[name]]
+            if chosen:
+                by_tag[tag]["stats"][name] = player_stats(chosen)
+                add_brawlers(sums[name], tag, chosen)
+
+    brawlers = {str(b): {"name": name, "stats": {}} for b, name in sorted(names.items())}
+    for name, by_brawler in sums.items():
+        for brawler, s in by_brawler.items():
+            brawlers[str(brawler)]["stats"][name] = [
+                s["change"], s["games"], s["wins"], s["decided"], len(s["players"]), s["highest"]]
+
+    since = conn.execute("select min(started_at) from ladder_runs").fetchone()[0]
+    since = since.astimezone(OSLO).date() if since else today
+    # A longer period says nothing new until the games from before the tracking are out of the one before.
+    periods = ["day", "week"] + (["month"] if since <= today - timedelta(days=PERIODS["week"]) else [])
+    data = {
+        "generated": int(now.timestamp()), "today": today.isoformat(), "since": since.isoformat(),
+        "periods": {name: first[name] for name in periods},
+        "players": players, "brawlers": brawlers, "records": records(conn),
+    }
+    return data, files
+
+
+def main() -> int:
+    started = time.monotonic()
+    with connect() as conn:
+        # One view of the database for all the queries, also while collect.py is saving.
+        conn.execute("set transaction isolation level repeatable read")
+        data, files = build(conn, datetime.now(OSLO))
+    if not data["players"]:
+        print("ERROR: no players; keeping the old files")
+        return 1
+
+    folder = OUT_DIR / "players"
+    folder.mkdir(parents=True, exist_ok=True)
+    wanted = {}
+    for tag, payload in files.items():
+        if not re.fullmatch(r"#[0-9A-Z]+", tag):
+            raise ValueError(f"unexpected tag {tag!r}")
+        wanted[f"{tag[1:]}.json"] = payload
+    # Player files first, so data.json never points to one that isn't there.
+    changed = sum(write_json(folder / name, payload) for name, payload in wanted.items())
+    for old in folder.glob("*.json"):
+        if old.name not in wanted:
+            old.unlink()
+    write_json(OUT_DIR / "data.json", data)
+    games = sum(len(payload["games"]) for payload in files.values())
+    print(f"OK: {len(files)} players ({changed} changed), {games} games, {time.monotonic() - started:.1f} s")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

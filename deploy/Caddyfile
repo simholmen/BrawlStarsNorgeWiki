@@ -9,9 +9,9 @@
 (wiki) {
 	encode zstd gzip
 
-	# Landing page, images, ranked-stats page and the shared script: served from docs/ as-is.
+	# Landing page, images, Ranked Stats, Ladder and the shared script: served from docs/ as-is.
 	@static {
-		path / /index.html /script.js /analytics.js /images/* /rankedstats/*
+		path / /index.html /script.js /analytics.js /images/* /rankedstats/* /ladder /ladder/*
 	}
 	handle @static {
 		root * __REPO_DIR__/docs
