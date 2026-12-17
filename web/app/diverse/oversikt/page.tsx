@@ -73,7 +73,7 @@ export default async function Oversikt() {
         Skriv inn taggen fra Brawl Stars-profilen og navnet spilleren skal vises med. Du trenger ikke logge inn. En
         admin ser på forespørselen, og når den er godkjent kommer spilleren på Topplister og får sin egen side.
       </p>
-      <RequestPlayer />
+      <RequestPlayer via="sideoversikt" />
     </>
   );
 }

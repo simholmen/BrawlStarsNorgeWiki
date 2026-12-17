@@ -729,7 +729,7 @@ function search() {
     .sort((a, b) => (b.p.elo.at(-1)?.[1] || 0) - (a.p.elo.at(-1)?.[1] || 0));
   hit = Math.max(0, Math.min(hit, found.length - 1));
   box.hidden = false;
-  box.innerHTML = found.map(({ p, i }, n) => `<a href="${playerHref(i)}" class="${n === hit ? "on" : ""}">${playerIcon(i, "ico s")}<span class="trunc">${esc(p.name)} <small>${esc(p.alias && p.alias !== p.name ? p.alias : "")}${p.main != null ? " (mini)" : ""}</small></span></a>`).join("") || `<p class="note">Ingen treff</p>`;
+  box.innerHTML = found.map(({ p, i }, n) => `<a href="${playerHref(i)}" class="${n === hit ? "on" : ""}">${playerIcon(i, "ico s")}<span class="trunc">${esc(p.name)} <small>${esc(p.alias && p.alias !== p.name ? p.alias : "")}${p.main != null ? " (mini)" : ""}</small></span></a>`).join("") || `<p class="note">Ingen treff. <a class="link" href="/hvem-er-med/">Hvem er med?</a></p>`;
   box.querySelector(".on")?.scrollIntoView({ block: "nearest" });
 }
 $("search").addEventListener("input", () => { hit = 0; if (D) search(); });

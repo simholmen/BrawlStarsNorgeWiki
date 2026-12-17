@@ -24,6 +24,7 @@ const OTHER: PageEntry[] = [
   { name: "Ladder", href: "/ladder/", kind: "side" },
   { name: "Brawler-trofeer", href: "/diverse/brawler-trofeer/", kind: "side" },
   { name: "MZ Turneringer", href: "/diverse/mz-turneringer/", kind: "side" },
+  { name: "Hvem er med?", href: "/hvem-er-med/", kind: "side" },
   { name: "Topplister", href: "/topplister/", kind: "side" },
   { name: "Topplister-arkiv", href: "/topplister/arkiv/", kind: "side" },
 ];

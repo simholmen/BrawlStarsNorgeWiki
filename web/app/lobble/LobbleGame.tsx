@@ -279,7 +279,7 @@ function Intro({ today, onStart, busy, loggedIn }: { today: Today; onStart: () =
         {started ? "Fortsett" : "Start"}
       </button>
       <p className="lb-small">
-        <Link href="/lobble/om/">Hvordan funker det?</Link>
+        <Link href="/lobble/om/">Hvordan funker det?</Link> · <a href="/hvem-er-med/">Hvem er med?</a>
       </p>
     </div>
   );

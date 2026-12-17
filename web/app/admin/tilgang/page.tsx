@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser, getRole, type AccessRequest, type PlayerRequest } from "@/lib/auth";
+import { getSitePlayers } from "@/lib/sitePlayers";
 import { createClient } from "@/lib/supabase/server";
 import { SITE_TITLE } from "@/lib/slug";
 import { Avatar, formatDate } from "@/components/AuthBits";
@@ -44,6 +45,7 @@ async function AccessAdmin() {
     supabase.from("player_requests").select("*").eq("status", "pending").order("created_at"),
   ]);
   const players = (playersRes.data ?? []) as PlayerRequest[];
+  const onSite = new Map((await getSitePlayers()).map((p) => [p.tag, p.name]));
   const pending = (pendingRes.data ?? []) as AccessRequest[];
   const recent = (recentRes.data ?? []) as AccessRequest[];
   const editors = (editorsRes.data ?? []) as Editor[];
@@ -74,7 +76,7 @@ async function AccessAdmin() {
 
       <h3 id="spillere">Spillere som vil bli lagt til ({players.length})</h3>
       <p className="auth-small">
-        Fra «Mangler du?» på <Link href="/diverse/oversikt/#mangler">Sideoversikt</Link>. Godkjent kommer spilleren på Topplister og får en spillerside.
+        Fra <Link href="/hvem-er-med/">Hvem er med?</Link> og <Link href="/diverse/oversikt/#mangler">Sideoversikt</Link>. Godkjent kommer spilleren på Topplister og får en spillerside, og følges på Ranked Stats hvis det er bedt om.
       </p>
       {players.length === 0 && <p className="auth-small">Ingen forespørsler venter.</p>}
       <ul className="auth-list">
@@ -85,6 +87,14 @@ async function AccessAdmin() {
               <a className="auth-small" href={`https://brawlace.com/players/%23${r.tag.slice(1)}`}>
                 {r.tag}
               </a>
+              {r.main_tag ? (
+                <strong className="auth-small">
+                  {" "}
+                  · mini-konto av {onSite.get(r.main_tag) ?? "ukjent"} ({r.main_tag})
+                </strong>
+              ) : (
+                r.ranked && <strong className="auth-small"> · vil følges på Ranked Stats</strong>
+              )}
             </div>
             <div className="auth-small">
               Spurt av {r.display_name ?? "Ukjent"}
@@ -92,7 +102,10 @@ async function AccessAdmin() {
             </div>
             {r.message && <p className="auth-message">{r.message}</p>}
             <div className="auth-actions">
-              <ActionButton action={approvePlayerRequest} fields={{ id: r.id }} label="Godkjenn" />
+              <ActionButton action={approvePlayerRequest} fields={{ id: r.id }} label={r.main_tag ? "Godkjenn som mini" : r.ranked ? "Godkjenn med ranked" : "Godkjenn"} />
+              {r.ranked && !r.main_tag && !onSite.has(r.tag) && (
+                <ActionButton action={approvePlayerRequest} fields={{ id: r.id, ranked: "false" }} label="Uten ranked" variant="secondary" />
+              )}
               <ActionButton action={denyPlayerRequest} fields={{ id: r.id }} label="Avslå" variant="secondary" />
             </div>
           </li>

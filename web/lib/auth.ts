@@ -15,8 +15,15 @@ export type CurrentUser = {
 
 export type Role = "admin" | "editor" | null;
 
-/** "Mangler du?" on /spiller/ (migration 049). */
-export type PlayerRequest = Omit<AccessRequest, "message"> & { tag: string; name: string; message: string | null };
+/** From "Hvem er med?" and the Sideoversikt (migrations 049 and 053). `ranked`: asks for Ranked Stats too. */
+export type PlayerRequest = Omit<AccessRequest, "message"> & {
+  tag: string;
+  name: string;
+  message: string | null;
+  ranked: boolean;
+  /** For a mini account: the main's tag. */
+  main_tag: string | null;
+};
 
 export type AccessRequest = {
   id: string;

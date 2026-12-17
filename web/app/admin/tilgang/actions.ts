@@ -31,10 +31,20 @@ export async function denyRequest(_prev: AdminState, formData: FormData) {
   return call("deny_access_request", { request_id: id(formData, "id") }, "Avslått.");
 }
 
-/** Adds the player to the toplists (migration 049), so the lists and player pages need refreshing. */
+/**
+ * Adds the player to the toplists, or to Ranked Stats if the request asks for it and `ranked` isn't "false"
+ * (migration 053), so the lists and player pages need refreshing.
+ */
 export async function approvePlayerRequest(_prev: AdminState, formData: FormData) {
-  const result = await call("approve_player_request", { request_id: id(formData, "id") }, "Godkjent. Spilleren er lagt til.");
-  if (result?.ok) updateTag("toplists");
+  const result = await call(
+    "approve_player_request",
+    { request_id: id(formData, "id"), with_ranked: formData.get("ranked") === "false" ? "false" : "true" },
+    "Godkjent. Spilleren er lagt til.",
+  );
+  if (result?.ok) {
+    updateTag("toplists");
+    updateTag("ranked_profiles");
+  }
   return result;
 }
 

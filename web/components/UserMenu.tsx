@@ -150,6 +150,14 @@ export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburg
             >
               Topplister
             </Link>
+            <Link
+              href="/hvem-er-med/"
+              onClick={close}
+              className="site-menu-sub"
+              aria-current={pathname === "/hvem-er-med/" ? "page" : undefined}
+            >
+              Hvem er med?
+            </Link>
             {/* Static pages (served from docs/ by Caddy), so plain links, not next/link. */}
             <a href="/rankedstats/stats.html">Ranked stats</a>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- static page, see above */}
@@ -163,14 +171,11 @@ export default function UserMenu({ variant = "hamburger" }: { variant?: "hamburg
           {/* Editor tools aren't relevant inside Lobble (variant "avatar"). */}
           {isEditor(viewer) && variant !== "avatar" && (
             <div className="site-menu-section">
-              <Link href="/spillere/?ny=wiki&vis=wiki" onClick={close}>
-                Ny side
+              <Link href="/spillere/" onClick={close}>
+                Legg til spillere
               </Link>
               <Link href="/historikk/" onClick={close}>
                 Historikk
-              </Link>
-              <Link href="/spillere/" onClick={close}>
-                Spillere
               </Link>
               {isAdmin && (
                 <a href="/admin/tilgang/">

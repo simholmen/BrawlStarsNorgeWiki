@@ -34,6 +34,8 @@ export default function LobbleLayout({ children }: { children: ReactNode }) {
       <footer className="lb-footer">
         <a href="/wiki/">brawlstarsnorge.com</a>
         <span aria-hidden> · </span>
+        <a href="/hvem-er-med/">Hvem er med?</a>
+        <span aria-hidden> · </span>
         <a href="/personvern/">Personvern</a>
       </footer>
     </div>

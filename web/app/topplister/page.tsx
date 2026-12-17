@@ -33,7 +33,7 @@ export default async function ToplistsPage() {
       <p className="toplist-meta">
         De beste norske spillerne i hver kategori. {data.accounts} spillere · Oppdatert{" "}
         {data.updatedAt ? formatDate(data.updatedAt) : "ikke ennå"} · <Link href="/topplister/arkiv/">Tidligere år</Link> ·{" "}
-        <Link href="/topplister/historie/">Leaderboard-historie</Link>
+        <Link href="/topplister/historie/">Leaderboard-historie</Link> · <Link href="/hvem-er-med/">Hvem er med?</Link>
       </p>
 
       <ToplistsView

@@ -12,7 +12,7 @@
 <link rel="icon" href="../images/bsnorge.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="stats.css?v=4">
+<link rel="stylesheet" href="stats.css?v=5">
 <link rel="stylesheet" href="site-menu.css?v=1">
 <script src="/analytics.js" async></script>
 </head>
@@ -20,6 +20,7 @@
 <header class="top">
   <a class="brand" href="#/spillere"><img src="../images/bsnorge.svg" alt="" width="28" height="28"><span>Ranked Stats</span></a>
   <nav class="tabs" id="tabs" aria-label="Ranked Stats"></nav>
+  <a class="who-is-in" href="/hvem-er-med/">Hvem er med?</a>
   <div class="search">
     <input id="search" type="search" placeholder="Finn spiller" aria-label="Finn spiller" autocomplete="off">
     <div id="search-results" class="search-results" hidden></div>
@@ -35,13 +36,13 @@
         <a href="/wiki/">Wiki</a>
         <a href="/diverse/oversikt/" class="rmenu-sub">Sideoversikt</a>
         <a href="/topplister/" class="rmenu-sub">Topplister</a>
+        <a href="/hvem-er-med/" class="rmenu-sub">Hvem er med?</a>
         <a href="stats.html" aria-current="page">Ranked stats</a>
         <a href="/ladder/">Ladder</a>
         <a href="/lobble/">Lobble</a>
       </div>
       <div class="rmenu-section" id="rmenu-editor" hidden>
-        <a href="/spillere/?ny=ranked&amp;vis=ranked">+ Legg til spiller</a>
-        <a href="/spillere/">Spillere</a>
+        <a href="/spillere/?ny=ranked">Legg til spillere</a>
         <a href="/historikk/">Historikk</a>
       </div>
       <div class="rmenu-section">
@@ -59,12 +60,12 @@
 <main id="main"><p class="note">Laster kamper …</p></main>
 <footer class="foot">
   <p id="updated"></p>
-  <p>Ta kontakt med @Zimma2832 på Discord om du vil bli lagt til.</p>
+  <p><a class="link" href="/hvem-er-med/">Se hvem som er med, eller be om å bli fulgt på Ranked Stats</a>.</p>
 </footer>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <div id="tip" class="tip" hidden></div>
 <script src="brawler_classes.js?v=3"></script>
-<script src="stats.js?v=4"></script>
+<script src="stats.js?v=5"></script>
 <script src="site-menu.js"></script>
 </body>
 </html>

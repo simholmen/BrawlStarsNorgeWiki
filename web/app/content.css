@@ -1651,6 +1651,15 @@ a.pm-name {
   font-weight: 600;
 }
 
+/* "Be om ranked" / "Legg til mini" under a search hit (Hvem er med?). */
+.pd-list li:has(.pd-ask) a {
+  height: auto;
+}
+
+.pd-ask {
+  margin-top: 4px;
+}
+
 .pd-text {
   display: flex;
   flex-direction: column;

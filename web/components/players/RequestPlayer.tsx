@@ -7,13 +7,30 @@ import { track } from "@/lib/analytics";
 import { useViewer } from "@/lib/useViewer";
 
 /**
- * "Mangler du?" on the Sideoversikt: anyone can ask for a player to be added, no login needed; an admin
+ * The request form on the Sideoversikt and "Hvem er med?": anyone can ask for a player to be added, no login needed; an admin
  * approves it on /admin/tilgang/. Logged in, the admin also sees who asked.
  */
-export default function RequestPlayer() {
+export default function RequestPlayer({
+  via,
+  initialTag = "",
+  initialName = "",
+  initialRanked = false,
+  initialMainTag,
+}: {
+  /** Which page it's on, for analytics. */
+  via: "sideoversikt" | "hvem-er-med";
+  initialTag?: string;
+  initialName?: string;
+  initialRanked?: boolean;
+  /** Set: the request is for a mini account of this player. */
+  initialMainTag?: string;
+}) {
   const viewer = useViewer();
-  const [tag, setTag] = useState("");
-  const [name, setName] = useState("");
+  const [tag, setTag] = useState(initialTag);
+  const [name, setName] = useState(initialName);
+  const [ranked, setRanked] = useState(initialRanked);
+  const [mini, setMini] = useState(initialMainTag !== undefined);
+  const [mainTag, setMainTag] = useState(initialMainTag ?? "");
   const [message, setMessage] = useState("");
   const [trap, setTrap] = useState("");
   const [result, setResult] = useState<PlayerRequestResult | null>(null);
@@ -25,12 +42,15 @@ export default function RequestPlayer() {
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const r = await sendPlayerRequest(tag, name, message, trap);
+          const r = await sendPlayerRequest(tag, name, message, ranked, mini ? mainTag : null, trap);
           setResult(r);
           if (r.ok) {
-            track("player_requested", { via: "sideoversikt", logged_in: viewer.status === "in" });
+            track("player_requested", { via, ranked: ranked || mini, mini, logged_in: viewer.status === "in" });
             setTag("");
             setName("");
+            setRanked(false);
+            setMini(false);
+            setMainTag("");
             setMessage("");
           }
         });
@@ -53,6 +73,25 @@ export default function RequestPlayer() {
           />
         </label>
       </div>
+      <div className="player-add-options">
+        {/* A mini is always followed on Ranked Stats, under its main. */}
+        {!mini && (
+          <label>
+            <input type="checkbox" checked={ranked} onChange={(e) => setRanked(e.target.checked)} />
+            Følg på Ranked Stats også
+          </label>
+        )}
+        <label>
+          <input type="checkbox" checked={mini} onChange={(e) => setMini(e.target.checked)} />
+          Dette er en mini-konto
+        </label>
+      </div>
+      {mini && (
+        <label>
+          Taggen til hovedkontoen (må være med på Ranked Stats)
+          <TagInput value={mainTag} onChange={setMainTag} required />
+        </label>
+      )}
       <label>
         Melding til admin (valgfritt)
         <textarea
