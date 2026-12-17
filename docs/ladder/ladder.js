@@ -138,13 +138,16 @@ function table(kind) {
 
 /* ---------- Rekorder ---------- */
 
+// `face`: show the player, not the brawler.
+
 const inGame = (r) => `${modeMap(r.mode, r.map)}, ${shortDay(r.day)}`;
 const withBrawler = (r) => `${r.brawler ? brawlerName(r.brawler) : "Duels"}, ${shortDay(r.day)}`;
 const NO_ARENA = "Uten Brawl Arena, der tallene er mye høyere.";
 const RECORDS = [
   ["Klatring", {
     dayClimb: { title: "Mest klatret på én dag", icon: TROPHY, value: (r) => signed(r.value), sub: (r) => `${games(r.n)}, ${shortDay(r.day)}` },
-    winStreak: { title: "Lengste seiersrekke", icon: STREAK, note: "I Showdown teller bare 1. plass.", sub: withBrawler },
+    winStreak: { title: "Lengste winstreak (totalt)", icon: STREAK, note: "Seiere på rad, også når du bytter brawler. I Showdown teller bare 1. plass.", face: true, sub: (r) => shortDay(r.day) },
+    brawlerWinStreak: { title: "Lengste winstreak (en brawler)", icon: STREAK, note: "Seiere på rad med samme brawler, uten Duels. I Showdown teller bare 1. plass.", sub: withBrawler },
     topBrawler: { title: "Høyeste brawler", icon: PRESTIGE, sub: withBrawler },
     dayGames: { title: "Flest kamper på én dag", sub: (r) => `${signed(r.change)} trofeer, ${shortDay(r.day)}` },
     dayBrawlers: { title: "Flest brawlere på én dag", sub: (r) => `${games(r.n)}, ${shortDay(r.day)}` },
@@ -166,7 +169,7 @@ function recordCard(key, c) {
     ${c.note ? `<p class="note">${c.note}</p>` : ""}
     ${list.length ? `<ol>${list.map((r, i) => {
       const p = byTag[r.tag], size = i ? "" : "l";
-      return `<li><span class="pic">${r.brawler ? brawlerIcon(r.brawler, size) : playerIcon(p, size)}</span>
+      return `<li><span class="pic">${r.brawler && !c.face ? brawlerIcon(r.brawler, size) : playerIcon(p, size)}</span>
         <div class="text"><a class="trunc" href="${playerHref(p)}">${esc(p.name)}</a><small class="trunc">${esc(c.sub(r))}</small></div>
         <strong>${c.value ? c.value(r) : num(r.value)}</strong></li>`;
     }).join("")}</ol>` : `<p class="note">Ingen ennå.</p>`}</section>`;
@@ -264,7 +267,7 @@ function kpis(list) {
   const items = [["Kamper", num(list.length)]];
   if (decided.length) items.push(["Seiere", `${num(decided.filter((g) => g[3] === "w").length)} av ${num(decided.length)}`]);
   if (places.length) items.push(["Snittplass i Showdown", dec(sum(places, (g) => g[3]) / places.length)]);
-  items.push(["Lengste seiersrekke", num(best)]);
+  items.push(["Lengste winstreak", num(best)]);
   return `<dl class="kpis">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
 }
 
@@ -372,7 +375,7 @@ function search() {
     .sort((a, b) => (b.trophies ?? 0) - (a.trophies ?? 0));
   hit = Math.max(0, Math.min(hit, found.length - 1));
   box.hidden = false;
-  box.innerHTML = found.slice(0, 50).map((p, i) => `<a href="${playerHref(p)}" class="${i === hit ? "on" : ""}">${playerIcon(p)}<span class="trunc">${esc(p.name)} <small>${esc(p.ingame)}</small></span></a>`).join("") || `<p class="note">Ingen treff</p>`;
+  box.innerHTML = found.slice(0, 50).map((p, i) => `<a href="${playerHref(p)}" class="${i === hit ? "on" : ""}">${playerIcon(p)}<span class="trunc">${esc(p.name)} <small>${esc(p.ingame)}</small></span></a>`).join("") || `<p class="note">Ingen treff. <a class="link" href="/hvem-er-med/">Hvem er med?</a></p>`;
   box.querySelector(".on")?.scrollIntoView({ block: "nearest" });
 }
 $("search").addEventListener("input", () => { hit = 0; if (D) search(); });

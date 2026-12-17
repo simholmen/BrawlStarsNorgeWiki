@@ -60,17 +60,20 @@ analyze games; analyze played; analyze days;
 """
 
 
-def streak(hit: str, among: str) -> str:
-    """Rows of games in a row where `hit` is true, looking only at the games in `among`."""
+def streak(hit: str, among: str, per: str = "player_tag") -> str:
+    """Rows of games in a row where `hit` is true, looking only at the games in `among`.
+
+    `per` "player_tag, brawler_id" counts each brawler for itself: games with others in between don't break it.
+    """
     return f"""
     with marked as (
       select player_tag, battle_time, day, brawler_id, ({hit}) as hit from games where {among}
     ), grouped as (
-      select *, count(*) filter (where not hit) over (partition by player_tag order by battle_time) as run from marked
+      select *, count(*) filter (where not hit) over (partition by {per} order by battle_time) as run from marked
     ), runs as (
       select player_tag, count(*)::int as value, max(day) as day, max(battle_time) as battle_time,
              (array_agg(brawler_id order by battle_time desc))[1] as brawler
-        from grouped where hit group by player_tag, run
+        from grouped where hit group by {per}, run
     )
     select player_tag as tag, value, day, brawler, battle_time as at from runs"""
 
@@ -81,12 +84,15 @@ def single_game(column: str, where: str = "true") -> str:
       from games where {column} is not null and brawler_id is not null and {where}"""
 
 
+WIN = "result is not distinct from 'win' or place is not distinct from 1"
 # Brawl Arena has far higher damage and healing than every other mode.
 NORMAL = "mode <> 'brawlArena'"
 # name: (query giving tag, value, day and what else the page shows, best first)
 RECORDS = {
     "dayClimb": ("select player_tag as tag, change as value, day, n, day as at from days where change > 0", "value desc"),
-    "winStreak": (streak("result is not distinct from 'win' or place is not distinct from 1", "true"), "value desc"),
+    "winStreak": (streak(WIN, "true"), "value desc"),
+    # Duels is left out: it's played with three brawlers.
+    "brawlerWinStreak": (streak(WIN, "brawler_id is not null", "player_tag, brawler_id"), "value desc"),
     "topBrawler": ("select player_tag as tag, trophies as value, day, brawler_id as brawler, battle_time as at from played", "value desc"),
     "dayGames": ("select player_tag as tag, n as value, day, change, day as at from days", "value desc"),
     "dayBrawlers": (
