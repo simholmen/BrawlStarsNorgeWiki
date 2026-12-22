@@ -68,8 +68,11 @@ CATEGORY_COOLDOWN_DAYS = 14  # two brawlers a day, out of about 40 with enough p
 SUBJECT_COOLDOWN_DAYS = 7
 BRAWLER_COOLDOWN_DAYS = 30
 PLAYER_COOLDOWN_DAYS = 2    # players shown in Gjett brawleren
+TARGET_COOLDOWN_DAYS = 21   # Nærmest: keep away from this stat's recent targets
+TARGET_GAP = 1.3            # ... by at least this factor (soft: the farthest try wins otherwise)
+TARGET_RANGE = (0.25, 0.95)  # Nærmest targets are log-uniform between these percentiles; the bottom quarter is left out, low targets score worst
 
-HISTORY_DAYS = max(CATEGORY_COOLDOWN_DAYS, SUBJECT_COOLDOWN_DAYS, BRAWLER_COOLDOWN_DAYS)
+HISTORY_DAYS = max(CATEGORY_COOLDOWN_DAYS, SUBJECT_COOLDOWN_DAYS, BRAWLER_COOLDOWN_DAYS, TARGET_COOLDOWN_DAYS)
 
 TAG_RE = re.compile(r"^#[0289PYLQGRJCUV]{3,14}$")
 
@@ -381,25 +384,46 @@ def stat_values(stats: list, accounts: dict, stat: str) -> dict:
     return out
 
 
-def build_closest_round(rng, stat, values, accounts, hrefs, taken_subjects, avoid_subjects):
-    """A target between p20 and p90 of the pool, rounded to two significant digits. Tries a few
-    targets to get a best answer that isn't already a subject today (or, softly, this week)."""
+def log_gap(a, b) -> float:
+    return abs(math.log((a + 1) / (b + 1)))
+
+
+def recent_targets(puzzles: list) -> dict:
+    """{stat: [target, ...]} from the Nærmest rounds of `puzzles`."""
+    out = defaultdict(list)
+    for h in puzzles:
+        for r in h.get("rounds") or []:
+            if r.get("type") == "closest" and r.get("target") is not None:
+                out[r["stat"]].append(r["target"])
+    return out
+
+
+def build_closest_round(rng, stat, values, accounts, hrefs, taken_subjects, avoid_subjects, avoid_targets=()):
+    """A target picked evenly on a log scale between p25 and p95 of the pool, so low, middle and
+    high numbers come up about as often (picking by percentile kept landing where most players
+    are). Rounded to two significant digits. Tries a few targets for one whose best answer isn't
+    already a subject today (or, softly, this week) and that is at least TARGET_GAP from this
+    stat's recent targets; failing that, the try farthest from them."""
     pool = list(values.values())
     if len(pool) < 10:
         return None
     k = tolerance_k(pool)
-    best = None
+    lo = math.log(max(0.0, percentile(pool, TARGET_RANGE[0])) + 1)
+    hi = math.log(max(0.0, percentile(pool, TARGET_RANGE[1])) + 1)
+    want_gap = math.log(TARGET_GAP)
+    best, best_key = None, None
     for attempt in range(30):
-        target = nice_round(percentile(pool, rng.uniform(0.20, 0.90)))
-        ranked = sorted(values, key=lambda t: (abs(math.log((values[t] + 1) / (target + 1))), accounts[t].lower()))
+        target = nice_round(math.exp(rng.uniform(lo, hi)) - 1)
+        ranked = sorted(values, key=lambda t: (log_gap(values[t], target), accounts[t].lower()))
         subject = ranked[0]
         if subject in taken_subjects:
             continue
-        candidate = (target, ranked)
-        if subject not in avoid_subjects or attempt >= 20:
-            best = candidate
+        gap = min((log_gap(target, t) for t in avoid_targets), default=want_gap)
+        key = (subject not in avoid_subjects, min(gap, want_gap))
+        if best_key is None or key > best_key:
+            best, best_key = (target, ranked), key
+        if key == (True, want_gap):
             break
-        best = best or candidate
     if best is None:
         return None
     target, ranked = best
@@ -527,6 +551,7 @@ def build_puzzle(day: date, data: dict, history: list, seed: str | None = None) 
     avoid_categories = used_values(month, "category_id")
     avoid_brawlers = used_values(recent(history, day, BRAWLER_COOLDOWN_DAYS), "brawler_id")
     avoid_stats = used_values(recent(history, day, 1), "stat")
+    old_targets = recent_targets(recent(history, day, TARGET_COOLDOWN_DAYS))
 
     ranked = data["ranked_players"]
     hrefs = data["hrefs"]
@@ -569,7 +594,8 @@ def build_puzzle(day: date, data: dict, history: list, seed: str | None = None) 
         if len(made["closest"]) == ROUND_TYPES.count("closest"):
             break
         values = stat_values(data["toplist_stats"], accounts, stat)
-        c = build_closest_round(rng, stat, values, accounts, hrefs, taken_subjects, avoid_subjects)
+        c = build_closest_round(rng, stat, values, accounts, hrefs, taken_subjects, avoid_subjects,
+                                old_targets[stat])
         if c is None:
             continue
         c[1]["stat"] = stat
@@ -684,7 +710,7 @@ def load_history(before: date) -> tuple:
     """(puzzles in the HISTORY_DAYS days before `before`, the first puzzle's date or None)."""
     since = before - timedelta(days=HISTORY_DAYS)
     history = supa.select("lobble_puzzles", {
-        "select": "puzzle_date,answers",
+        "select": "puzzle_date,rounds,answers",
         "puzzle_date": f"gte.{since.isoformat()}",
         "order": "puzzle_date",
     })
@@ -742,7 +768,7 @@ def main(argv: list) -> int:
                 "rounds": rounds,
                 "answers": answers,
             }], on_conflict="puzzle_date", ignore_duplicates=True)
-        history.append({"puzzle_date": day.isoformat(), "answers": answers})
+        history.append({"puzzle_date": day.isoformat(), "rounds": rounds, "answers": answers})
     return 0
 
 

@@ -261,3 +261,23 @@ if __name__ == "__main__":
             fn()
             print("ok", name)
     print("all ok")
+
+
+def test_closest_target_spread_and_gap():
+    from lobble_generate import build_closest_round, log_gap, recent_targets
+    import random
+    accounts = {f"#T{i}": f"P{i}" for i in range(100)}
+    # Bunched like duo wins: most players low, a long tail.
+    values = {t: int(100 * 1.05 ** i) for i, t in enumerate(accounts)}
+    targets = [build_closest_round(random.Random(s), "wins_duo", values, accounts, {}, set(), set())[0]["target"]
+               for s in range(300)]
+    low = sum(t < 600 for t in targets)
+    high = sum(t > 3000 for t in targets)
+    assert low > 30 and high > 40  # both ends come up, not just the middle
+    assert min(targets) >= 330  # nothing from the bottom quarter (p25 is about 338)
+    # Recent targets for the stat are kept at a distance.
+    for s in range(50):
+        rnd, _ = build_closest_round(random.Random(s), "wins_duo", values, accounts, {}, set(), set(), [1000])
+        assert log_gap(rnd["target"], 1000) >= __import__("math").log(1.3) - 0.05
+    hist = [{"rounds": [{"type": "closest", "stat": "wins_duo", "target": 1800}, {"type": "best"}]}]
+    assert recent_targets(hist) == {"wins_duo": [1800]}
