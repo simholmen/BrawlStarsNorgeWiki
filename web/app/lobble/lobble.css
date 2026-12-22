@@ -530,6 +530,25 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
   font-size: 20px;
 }
 
+.lb-target-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 18px;
+}
+
+.lb-recap .lb-target-rank {
+  margin-top: 0;
+  font-size: inherit;
+  vertical-align: middle;
+}
+
+.lb-recap .lb-target-rank img {
+  width: 20px;
+  height: 20px;
+}
+
 /* ---------------------------------------------------------------- picker */
 
 .lb-picker {

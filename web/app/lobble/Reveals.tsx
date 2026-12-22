@@ -17,7 +17,7 @@ import {
   type RoundView,
 } from "@/lib/lobble";
 import BrawlerPlayers from "./BrawlerPlayers";
-import { SkippedGuess } from "./Rounds";
+import { EloRank, SkippedGuess } from "./Rounds";
 
 // What's shown after a round: the score popping in, the answer counting up, and every player
 // linked to their wiki / ranked / Topplister page.
@@ -138,7 +138,14 @@ function ClosestReveal({ prompt, r, player }: { prompt: ClosestPrompt; r: Closes
   return (
     <>
       <p className="lb-recap">
-        Så nær <strong>{formatNumber(prompt.target)}</strong> {prompt.label} som mulig.
+        Så nær <strong>{formatNumber(prompt.target)}</strong> {prompt.label}
+        {prompt.stat === "ranked_elo" && (
+          <>
+            {" "}
+            <EloRank elo={prompt.target} />
+          </>
+        )}{" "}
+        som mulig.
       </p>
       {r.your ? (
         <div className="lb-pick">

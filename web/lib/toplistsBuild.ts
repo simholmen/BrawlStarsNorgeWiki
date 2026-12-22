@@ -3,6 +3,7 @@
 // with a valid tag, active main ranked profiles, and active extra players. Minis (ranked profiles
 // with a main_tag) only count in the second set of lists, `listsWithMinis` ("Ta med minis").
 
+import { RANK_FLOOR } from "./rankFloors";
 import { tagOf } from "./rankedTag";
 
 export type StatsRow = {
@@ -263,26 +264,6 @@ export function prettyName(s: string | null | undefined): string | null {
 export function prettyBrawler(s: string | null | undefined): string | null {
   return s ? s.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (m) => m.toUpperCase()) : null;
 }
-
-/**
- * Elo where each rank from Diamond up starts (rank_tiers.value): Diamond and Mythic are 500 apart
- * from 3000, Legendary 750 apart from 6000, Masters and Pro 1000 apart from 8250.
- */
-const RANK_FLOOR: Record<number, number> = {
-  10: 3000, // Diamond I
-  11: 3500, // Diamond II
-  12: 4000, // Diamond III
-  13: 4500, // Mythic I
-  14: 5000, // Mythic II
-  15: 5500, // Mythic III
-  16: 6000, // Legendary I
-  17: 6750, // Legendary II
-  18: 7500, // Legendary III
-  19: 8250, // Masters I
-  20: 9250, // Masters II
-  21: 10250, // Masters III
-  22: 11250, // Pro
-};
 
 /**
  * Manual corrections, by tag: the elo an adjusted account starts from, where an editor knows the real

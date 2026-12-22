@@ -15,6 +15,7 @@ import {
   type PlayerOption,
   type RoundView,
 } from "@/lib/lobble";
+import { rankForElo } from "@/lib/rankFloors";
 import BrawlerPlayers from "./BrawlerPlayers";
 
 // The three round types while they're being played: the prompt, the drain-bar timer and the
@@ -485,6 +486,7 @@ export function ClosestRound({ view, receivedAt, busy, error, onGuess }: RoundPr
         <div className="lb-target">
           <span className="lb-target-num">{formatNumber(p.target)}</span>
           <span className="lb-target-label">{p.label}</span>
+          {p.stat === "ranked_elo" && <EloRank elo={p.target} />}
         </div>
         <p>som mulig.</p>
         {p.hint && <p className="lb-hint">{p.hint}</p>}
@@ -494,6 +496,19 @@ export function ClosestRound({ view, receivedAt, busy, error, onGuess }: RoundPr
       {error && <p className="lb-error">{error}</p>}
       <GiveUp onGuess={onGuess} busy={busy} />
     </>
+  );
+}
+
+/** For an elo target: the rank it's in, "Legendary II" with its sticker. Nothing below Diamond. */
+export function EloRank({ elo }: { elo: number }) {
+  const rank = rankForElo(elo);
+  if (!rank) return null;
+  return (
+    <span className="lb-target-rank">
+      {/* eslint-disable-next-line @next/next/no-img-element -- static file served by Caddy */}
+      <img src={`/rankedstats/images/ranks/icon_rank_sticker_${rank.icon}.png`} alt="" width={26} height={26} />
+      {rank.label}
+    </span>
   );
 }
 
