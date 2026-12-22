@@ -703,6 +703,13 @@ body:has(.lobble-root:not([style*="display"])) #content > .page-nav {
   cursor: not-allowed;
 }
 
+/* Doesn't fit the hints so far: still pickable, just faded. */
+.lb-brawler-grid button[data-ruled-out],
+.lb-picker-list [data-ruled-out] {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
 .lb-brawler-grid button:disabled:not([data-guessed]) {
   cursor: wait;
 }

@@ -8,7 +8,9 @@ import {
   searchByName,
   type BestPrompt,
   type BrawlerOption,
+  type BrawlerGuess,
   type BrawlerPrompt,
+  type Clue,
   type ClosestPrompt,
   type PlayerOption,
   type RoundView,
@@ -209,17 +211,20 @@ function PlayerPicker({
 function BrawlerPicker({
   options,
   exclude,
+  fits,
   onPick,
   disabled,
 }: {
   options: BrawlerOption[];
   exclude: Set<number>;
+  fits: (o: BrawlerOption) => boolean;
   onPick: (id: number) => void;
   disabled: boolean;
 }) {
   return (
     <Picker
-      items={options.filter((o) => !exclude.has(o.id))}
+      // Brawlers that fit the hints first (the sort is stable, so name order otherwise holds).
+      items={options.filter((o) => !exclude.has(o.id)).sort((a, b) => Number(fits(b)) - Number(fits(a)))}
       keyOf={(o) => String(o.id)}
       onPick={(o) => onPick(o.id)}
       disabled={disabled}
@@ -227,8 +232,15 @@ function BrawlerPicker({
       renderItem={(o) => (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- Brawlify CDN */}
-          <img src={brawlerIcon(o.id)} alt="" width={28} height={28} loading="lazy" />
-          <span>{o.name}</span>
+          <img
+            src={brawlerIcon(o.id)}
+            alt=""
+            width={28}
+            height={28}
+            loading="lazy"
+            data-ruled-out={fits(o) ? undefined : ""}
+          />
+          <span data-ruled-out={fits(o) ? undefined : ""}>{o.name}</span>
         </>
       )}
     />
@@ -277,11 +289,13 @@ function groupBrawlers(options: BrawlerOption[], sort: GridSort): { label: strin
 function BrawlerGrid({
   options,
   exclude,
+  fits,
   onPick,
   disabled,
 }: {
   options: BrawlerOption[];
   exclude: Set<number>;
+  fits: (o: BrawlerOption) => boolean;
   onPick: (id: number) => void;
   disabled: boolean;
 }) {
@@ -332,13 +346,17 @@ function BrawlerGrid({
               ),
               ...g.items.map((o) => {
                 const guessed = exclude.has(o.id);
+                const ruledOut = !guessed && !fits(o);
                 return (
                   <li key={o.id}>
                     <button
                       type="button"
                       disabled={disabled || guessed}
                       data-guessed={guessed ? "" : undefined}
-                      title={guessed ? `${o.name} (allerede gjettet)` : o.name}
+                      data-ruled-out={ruledOut ? "" : undefined}
+                      title={
+                        guessed ? `${o.name} (allerede gjettet)` : ruledOut ? `${o.name} (passer ikke med hintene)` : o.name
+                      }
                       onClick={() => {
                         setOpen(false);
                         onPick(o.id);
@@ -481,13 +499,33 @@ export function ClosestRound({ view, receivedAt, busy, error, onGuess }: RoundPr
 
 // ---------------------------------------------------------------- Gjett brawleren
 
-const CLUE_LABELS = ["Mest spilte mode", "Mest spilte map", "Class", "Rarity"];
+// The order the database opens them in (lobble_brawler_clues): the first is open from the start.
+const CLUE_LABELS = ["Mest spilte mode", "Class", "Rarity", "Mest spilte map"];
+
+/** Whether a brawler still fits what's known: the class and rarity hints, and wrong guesses whose
+ *  class matched or didn't. Brawlers without a rarity aren't ruled out by it. */
+function brawlerFits(clues: Clue[], guesses: BrawlerGuess[]): (o: BrawlerOption) => boolean {
+  const cls = clues.find((c) => c.kind === "class")?.value;
+  const rarity = clues.find((c) => c.kind === "rarity")?.value;
+  const classIs = new Set<string>();
+  const classNot = new Set<string>();
+  for (const g of guesses) {
+    if (g.skipped) continue;
+    (g.class_match ? classIs : classNot).add(g.class);
+  }
+  return (o) =>
+    (!cls || o.class === cls) &&
+    (!rarity || !o.rarity || o.rarity === rarity) &&
+    [...classIs].every((c) => o.class === c) &&
+    !classNot.has(o.class);
+}
 
 export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundProps) {
   const p = view.prompt as BrawlerPrompt;
   const guesses = view.guesses ?? [];
   const clues = view.clues ?? [];
   const exclude = new Set(guesses.flatMap((g) => (g.skipped ? [] : [g.id])));
+  const fits = brawlerFits(clues, guesses);
   return (
     <>
       <RoundTimer view={view} receivedAt={receivedAt} onGuess={onGuess} onExpire={() => onGuess("skip")} />
@@ -543,8 +581,20 @@ export function BrawlerRound({ view, receivedAt, busy, error, onGuess }: RoundPr
       <p className="lb-small">
         Gjetning {guesses.length + 1} av {p.max_guesses} · {100 - 20 * guesses.length} poeng hvis du har rett nå
       </p>
-      <BrawlerPicker options={p.options} exclude={exclude} onPick={(id) => onGuess(String(id))} disabled={busy} />
-      <BrawlerGrid options={p.options} exclude={exclude} onPick={(id) => onGuess(String(id))} disabled={busy} />
+      <BrawlerPicker
+        options={p.options}
+        exclude={exclude}
+        fits={fits}
+        onPick={(id) => onGuess(String(id))}
+        disabled={busy}
+      />
+      <BrawlerGrid
+        options={p.options}
+        exclude={exclude}
+        fits={fits}
+        onPick={(id) => onGuess(String(id))}
+        disabled={busy}
+      />
       {error && <p className="lb-error">{error}</p>}
       <GiveUp onGuess={onGuess} busy={busy} />
     </>

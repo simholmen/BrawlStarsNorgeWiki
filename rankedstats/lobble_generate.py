@@ -25,7 +25,8 @@ database once round i is over):
     brawler  round:  {type, players: [{tag, name, icon, sets, winrate}] x3, max_guesses,
                       options: [{id, name, class}]}
              answer: {brawler: {id, name, class}, clues: [{kind, label, value}] x4 (most played
-                      mode and map for the brawler, class, rarity), shown: [tag], brawler_id}
+                      mode, class, rarity, most played map: the order they open in), shown: [tag],
+                      brawler_id}
 
 Scoring lives in the database (lobble_guess); closest_score / rank_score below mirror it for the
 generator's own choices and the tests.
@@ -464,8 +465,8 @@ def brawler_player_counts(rows: list, players: dict) -> dict:
     return {b: len(t) for b, t in seen.items()}
 
 
-def fourth_clue(bid, rarities: dict, player_counts: dict) -> dict:
-    """The 4th clue: the brawler's rarity (BrawlAPI); if BrawlAPI was down when the puzzle was
+def rarity_clue(bid, rarities: dict, player_counts: dict) -> dict:
+    """The 3rd clue: the brawler's rarity (BrawlAPI); if BrawlAPI was down when the puzzle was
     made, how many of the followed players have played it. Both say something about the brawler,
     unlike the player's own total (which the round already gives away)."""
     if rarities.get(bid):
@@ -504,9 +505,9 @@ def build_brawler_round(rng, groups, rows, players, icons, options, avoid_player
         "brawler": {"id": bid, "name": opt["name"], "class": opt["class"], "icon": brawler_icon(bid)},
         "clues": [
             {"kind": "mode", "label": "Mest spilte mode", "value": pretty_mode(top_mode), "icon": mode_icon(top_mode)},
-            {"kind": "map", "label": "Mest spilte map", "value": top_place(rows, bid, "map")},
             {"kind": "class", "label": "Class", "value": opt["class"]},
-            fourth_clue(bid, rarities or {}, player_counts or {}),
+            rarity_clue(bid, rarities or {}, player_counts or {}),
+            {"kind": "map", "label": "Mest spilte map", "value": top_place(rows, bid, "map")},
         ],
         "shown": shown,
         "brawler_id": str(bid),
@@ -617,7 +618,7 @@ def describe(rounds: list, answers: list) -> str:
 def fetch_brawlapi() -> tuple:
     """({brawler_id: rarity name}, {brawler_id: class}) from BrawlAPI (keyless). Classes it
     doesn't know yet ("Unknown") are left out, so brawler_classes.js fills them in. Both empty
-    when it can't be reached: the brawler round then uses the fallback 4th clue."""
+    when it can't be reached: the brawler round then uses the fallback rarity clue."""
     try:
         resp = requests.get(BRAWLAPI_URL, timeout=15)
         resp.raise_for_status()

@@ -18,7 +18,7 @@ from rankedstats.lobble_generate import (  # noqa: E402
     best_categories,
     top_place,
     brawler_groups,
-    fourth_clue,
+    rarity_clue,
     build_puzzle,
     closest_score,
     nice_round,
@@ -169,8 +169,9 @@ def test_build_puzzle():
             assert any(o["id"] == a["brawler"]["id"] for o in r["options"])
             assert len(a["clues"]) == 4
             assert len({p["tag"] for p in r["players"]}) == 3 and all(p["sets"] >= 15 for p in r["players"])
-            assert [c["kind"] for c in a["clues"]][:3] == ["mode", "map", "class"]
-            assert a["clues"][3]["kind"] in ("rarity", "players")
+            kinds = [c["kind"] for c in a["clues"]]
+            assert kinds[:2] == ["mode", "class"] and kinds[3] == "map"
+            assert kinds[2] in ("rarity", "players")
         # Answers never leak into the public round.
         assert "ranking" not in r and "values" not in r and "brawler" not in r
 
@@ -182,11 +183,11 @@ def test_build_puzzle():
     assert not (cats1 & cats2)
 
 
-def test_fourth_clue_is_about_the_brawler():
-    assert fourth_clue(1, {1: "Mythic"}, {1: 4}) == {"kind": "rarity", "label": "Rarity", "value": "Mythic"}
+def test_rarity_clue_is_about_the_brawler():
+    assert rarity_clue(1, {1: "Mythic"}, {1: 4}) == {"kind": "rarity", "label": "Rarity", "value": "Mythic"}
     # BrawlAPI down: how many followed players have played it.
-    assert fourth_clue(1, {}, {1: 4})["value"] == "4 spillere her"
-    assert fourth_clue(1, {}, {1: 1})["value"] == "1 spiller her"
+    assert rarity_clue(1, {}, {1: 4})["value"] == "4 spillere her"
+    assert rarity_clue(1, {}, {1: 1})["value"] == "1 spiller her"
 
 
 def test_brawler_groups_min_sets_and_players():

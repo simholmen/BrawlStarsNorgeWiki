@@ -55,9 +55,10 @@ export default function LobbleAboutPage() {
         <h2>Gjett brawleren</h2>
         <p>
           Du får tre spillere som har spilt den samme brawleren i ranked, med antall sett og win rate for hver.
-          Hvilken brawler er det? Du har fem forsøk og 45 sekunder på hvert. For hvert feil svar, eller hver gang
-          tiden går ut, får du et nytt hint: brawlerens mest spilte mode og mest spilte map (flest sett for alle spillerne samlet), class og
-          rarity. Riktig på første forsøk gir 100 poeng, så 80, 60, 40 og 20.
+          Hvilken brawler er det? Du har fem forsøk og 45 sekunder på hvert. Du ser brawlerens mest spilte mode
+          fra start (flest sett for alle spillerne samlet). For hvert feil svar, eller hver gang tiden går ut, får
+          du et nytt hint: class, så rarity og til slutt mest spilte map. Brawlere som ikke passer med det du vet,
+          blir grået ut. Riktig på første forsøk gir 100 poeng, så 80, 60, 40 og 20.
         </p>
 
         <h2>Topplista og streak</h2>
