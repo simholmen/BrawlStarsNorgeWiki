@@ -5,7 +5,7 @@
 Writes to docs/ladder/ (gitignored), or to the folder in LADDER_PAGE_DIR:
 
     data.json            all players, brawlers and modes, added up per period, and the records
-    players/<TAG>.json   one player's games from the last 30 days; loaded when their page is opened
+    players/<TAG>.json   one player's games from the last 30 days (or this month, if longer); loaded when their page is opened
 
 Run by cron in the droplet's site clone, a minute after each collect.py. Changes nothing in the database.
 
@@ -33,9 +33,10 @@ OUT_DIR = Path(os.environ.get("LADDER_PAGE_DIR", Path(__file__).resolve().parent
 OSLO = ZoneInfo("Europe/Oslo")
 # Norwegian calendar days, today included.
 PERIODS = {"day": 1, "week": 7, "month": 30}
+# Plus "thisMonth": from the 1st of the month in Norway.
 FORM_GAMES = 10
 TOP = 5
-# Rekorder can also be shown for games played at these brawler trophies or more.
+# Every page can also be shown for games played at these brawler trophies or more.
 LEVELS = (1000, 2000)
 
 DAY = "(battle_time at time zone 'Europe/Oslo')::date"
@@ -213,6 +214,33 @@ def mode_stats(s: dict) -> list:
     return [s["change"], s["games"], s["wins"], s["decided"], len(s["players"]), average, len(s["maps"])]
 
 
+def game_level(game: list) -> int | None:
+    """The brawler's trophies before the game; in Duels, the highest of the three."""
+    known = [trophies for _, trophies, _ in game[4] if trophies is not None]
+    return max(known) if known else None
+
+
+def stats_key(period: str, level: int) -> str:
+    """The key in every "stats": "week" for all games, "week@1000" for those at 1000+."""
+    return f"{period}@{level}" if level else period
+
+
+def add_player(tag: str, player: dict, games: list, maps: list, first: dict, sums: dict, mode_sums: dict) -> None:
+    """Adds one player's games to their own stats and to the brawler and mode sums, for every
+    period and trophy level that has games."""
+    for period, start in first.items():
+        chosen = [g for g in games if g[0] >= start]
+        for level in (0, *LEVELS):
+            if level:
+                chosen = [g for g in chosen if (game_level(g) or 0) >= level]
+            if not chosen:
+                break
+            key = stats_key(period, level)
+            player["stats"][key] = player_stats(chosen)
+            add_brawlers(sums[key], tag, chosen)
+            add_modes(mode_sums[key], tag, chosen, maps)
+
+
 def write_json(path: Path, payload: dict) -> bool:
     """Write the file in one step. An unchanged file is left alone, so browsers can keep their copy."""
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
@@ -231,6 +259,7 @@ def build(conn, now: datetime) -> tuple[dict, dict]:
     conn.execute(PREPARE_LEVEL.format(level=0))
     today = now.astimezone(OSLO).date()
     first = {name: (today - timedelta(days=days - 1)).isoformat() for name, days in PERIODS.items()}
+    first["thisMonth"] = today.replace(day=1).isoformat()
 
     players = [
         {"tag": tag, "name": name, "ingame": ingame if ingame != name else None, "icon": icon, "ranked": ranked,
@@ -244,14 +273,14 @@ def build(conn, now: datetime) -> tuple[dict, dict]:
     by_tag = {player["tag"]: player for player in players}
     names = dict(conn.execute("select brawler_id, max(brawler_name) from played group by 1"))
 
-    sums = {name: defaultdict(lambda: dict(change=0, games=0, wins=0, decided=0, players=set(), highest=0)) for name in PERIODS}
-    mode_sums = {name: defaultdict(lambda: dict(change=0, games=0, wins=0, decided=0, players=set(), places=[], maps=set()))
-                 for name in PERIODS}
+    sums = defaultdict(lambda: defaultdict(lambda: dict(change=0, games=0, wins=0, decided=0, players=set(), highest=0)))
+    mode_sums = defaultdict(lambda: defaultdict(
+        lambda: dict(change=0, games=0, wins=0, decided=0, players=set(), places=[], maps=set())))
     files = {tag: {"maps": [], "games": []} for tag in by_tag}
     rows = conn.execute("""
         select player_tag, day, mode, map, trophy_change, result, place,
                brawler_id, brawler_trophies, duel_brawlers
-          from games where day >= %s order by player_tag, battle_time""", (first["month"],))
+          from games where day >= %s order by player_tag, battle_time""", (min(first.values()),))
     for tag, group in groupby(rows, key=lambda row: row[0]):
         maps, games = {}, []
         for _, day, mode, map_name, change, result, place, *brawler in group:
@@ -259,12 +288,7 @@ def build(conn, now: datetime) -> tuple[dict, dict]:
             games.append([day.isoformat(), number, change, outcome(result, place),
                           brawlers_of(*brawler[:2], change, brawler[2])])
         files[tag] = {"maps": list(maps), "games": games}
-        for name in PERIODS:
-            chosen = [g for g in games if g[0] >= first[name]]
-            if chosen:
-                by_tag[tag]["stats"][name] = player_stats(chosen)
-                add_brawlers(sums[name], tag, chosen)
-                add_modes(mode_sums[name], tag, chosen, list(maps))
+        add_player(tag, by_tag[tag], games, list(maps), first, sums, mode_sums)
 
     brawlers = {str(b): {"name": name, "stats": {}} for b, name in sorted(names.items())}
     for name, by_brawler in sums.items():
@@ -280,7 +304,7 @@ def build(conn, now: datetime) -> tuple[dict, dict]:
     since = conn.execute("select min(started_at) from ladder_runs").fetchone()[0]
     since = since.astimezone(OSLO).date() if since else today
     # A longer period says nothing new until the games from before the tracking are out of the one before.
-    periods = ["day", "week"] + (["month"] if since <= today - timedelta(days=PERIODS["week"]) else [])
+    periods = ["day", "week", "thisMonth"] + (["month"] if since <= today - timedelta(days=PERIODS["week"]) else [])
     data = {
         "generated": int(now.timestamp()), "today": today.isoformat(), "since": since.isoformat(),
         "periods": {name: first[name] for name in periods},

@@ -2,6 +2,8 @@
 // players/<TAG>.json (one player's games from the last 30 days); both are built by
 // ladder/page_data.py. No build step and no libraries.
 //
+// Every "stats" has a key per period ("week") and per period and trophy level ("week@1000": only
+// games where the brawler had 1000 trophies or more), when there were games.
 // player.stats[period]:  [climbed, games, wins, games with a winner, average Showdown place, last 10]
 // brawler.stats[period]: [climbed, games, wins, games with a winner, players, highest trophies]
 // mode.stats[period]:    [climbed, games, wins, games with a winner, players, average Showdown place, maps]
@@ -50,7 +52,7 @@ const modeIcon = (m) => {
 };
 const modeMap = (m, map) => modeName(m) + (map ? `, ${map}` : "");
 
-const PERIOD = { day: "I dag", week: "Siste 7 dager", month: "Siste 30 dager" };
+const PERIOD = { day: "I dag", week: "Siste 7 dager", thisMonth: "Denne måneden", month: "Siste 30 dager" };
 const FEW = 10; // games before a win rate says much
 const ROWS = 30, DAYS = 7;
 
@@ -70,6 +72,14 @@ const brawlerIcon = (b, cls = "") => ico(`https://cdn.brawlify.com/brawlers/bord
 const brawlerName = (b) => (D.brawlers[b]?.name ?? "Ukjent").toLowerCase().replace(/(^|[^\p{L}])(\p{L})/gu, (_, before, c) => before + c.toUpperCase());
 const playerHref = (p) => `#/spiller/${p.tag.slice(1)}`;
 const seg = (periods) => `<div class="seg" role="group" aria-label="Periode">${periods.map((p) => `<button data-act="period" data-v="${p}" aria-pressed="${p === S.period}">${PERIOD[p]}</button>`).join("")}</div>`;
+// The stats key for the chosen period and trophy level.
+const statsKey = () => (S.level ? `${S.period}@${S.level}` : S.period);
+// A game's level: the brawler's trophies before it; in Duels, the highest of the three.
+const gameLevel = (g) => Math.max(-1, ...g[4].map(([, before]) => before ?? -1));
+// All games, or only those at 1000 or 2000 brawler trophies or more: on every page, kept when changing page.
+const levelSeg = () => (D.levels?.length ? `<div class="seg" role="group" aria-label="Trofeer">${[0, ...D.levels].map((l) =>
+  `<button data-act="level" data-v="${l}" aria-pressed="${l === S.level}">${l ? `${num(l)}+` : "Alle"}</button>`).join("")}</div>` : "");
+const levelNote = () => (S.level ? ` Bare kamper der brawleren hadde minst ${num(S.level)} trofeer før kampen (i Duels: den høyeste av de tre).` : "");
 const partly = () => `Kamper fra før ${date(D.since, { day: "numeric", month: "long", year: "numeric" })} er bare delvis med.`;
 
 /* ---------- Spillere and Brawlere ---------- */
@@ -122,8 +132,8 @@ const FILTERED = { brawlere: "brawlers", modes: "modes" };
 
 function table(kind) {
   const t = TABLES[kind], [key, ascending] = S.sort[kind], sorted = t.cols[key], keys = Object.keys(t.cols);
-  const few = (r) => (r.stats[S.period]?.[3] ?? 0) < FEW;
-  const rows = t.rows().map((r) => ({ ...r, value: sorted.get(r.stats[S.period], r) ?? null }))
+  const few = (r) => (r.stats[statsKey()]?.[3] ?? 0) < FEW;
+  const rows = t.rows().map((r) => ({ ...r, value: sorted.get(r.stats[statsKey()], r) ?? null }))
     .sort((a, b) => (a.value === null) - (b.value === null)
       || (key === "winrate" ? few(a) - few(b) : 0)
       || (ascending ? a.value - b.value : b.value - a.value)
@@ -141,22 +151,22 @@ function table(kind) {
     return `<th scope="col" class="${hide(k)}"${on ? ` aria-sort="${ascending ? "ascending" : "descending"}"` : ""}><button data-act="sort" data-v="${k}">${c.icon ? img(c.icon, 20) : ""}<span>${c.label}${on ? (ascending ? " ↑" : " ↓") : ""}</span></button></th>`;
   }).join("");
   const cell = (r, k) => {
-    const c = t.cols[k], v = c.get(r.stats[S.period], r) ?? null, on = k === key;
+    const c = t.cols[k], v = c.get(r.stats[statsKey()], r) ?? null, on = k === key;
     const dim = v === null || (k === "winrate" && few(r));
     const bar = on && v !== null ? `<span class="mag" style="width:${Math.max(2, (Math.abs(v) / most) * 60)}px"></span>` : "";
     return `<td class="${hide(k)}${on ? " sorted" : ""}${dim ? " dim" : ""}">${v === null ? "–" : c.show(v)}${bar}</td>`;
   };
-  const form = (r) => `<td class="x formcol"><span class="form" aria-hidden="true">${[...(r.stats[S.period]?.[5] ?? "")].map((x) => `<i class="${x}"></i>`).join("")}</span></td>`;
+  const form = (r) => `<td class="x formcol"><span class="form" aria-hidden="true">${[...(r.stats[statsKey()]?.[5] ?? "")].map((x) => `<i class="${x}"></i>`).join("")}</span></td>`;
   const name = (r) => (r.href ? `<a class="trunc" href="${r.href}">${esc(r.name)}</a>` : `<span class="trunc">${esc(r.name)}</span>`);
 
   return `<div class="bar"><h1>${t.title}</h1>
     <label class="sortby">Sorter etter<select data-act="sort">${keys.map((k) => `<option value="${k}"${k === key ? " selected" : ""}>${t.cols[k].label}</option>`).join("")}</select></label>
-    ${seg(Object.keys(D.periods))}</div>
+    ${seg(Object.keys(D.periods))}${levelSeg()}</div>
   ${shown.length ? `<div class="panel scroll"><table class="list"><thead><tr><th scope="col" class="who">${t.one}</th>${head}${t.form ? `<th scope="col" class="x formcol">Siste ${FEW}</th>` : ""}</tr></thead>
     <tbody>${shown.map((r) => `<tr><th scope="row" class="who"><div><span class="n">${r.n}</span>${r.icon()}${name(r)}</div></th>${keys.map((k) => cell(r, k)).join("")}${t.form ? form(r) : ""}</tr>`).join("")}</tbody></table></div>`
     : `<p class="note">Fant ingen ${t.find ?? "brawler"} med det navnet.</p>`}
   ${found.length > shown.length ? `<button class="more" data-act="all">Vis alle ${found.length}</button>` : ""}
-  <p class="note">${t.note()}</p>`;
+  <p class="note">${t.note()}${levelNote()}</p>`;
 }
 
 /* ---------- Rekorder ---------- */
@@ -188,8 +198,6 @@ const RECORDS = [
 
 // The records for the chosen trophy level: all games, or only those at 1000 or 2000 brawler trophies or more.
 const levelRecords = () => (S.level && D.recordsAt?.[S.level]) || D.records;
-const levelSeg = () => (D.levels?.length ? `<div class="seg" role="group" aria-label="Trofeer">${[0, ...D.levels].map((l) =>
-  `<button data-act="level" data-v="${l}" aria-pressed="${l === S.level}">${l ? `${num(l)}+ trofeer` : "Alle kamper"}</button>`).join("")}</div>` : "");
 
 function recordCard(key, c) {
   const list = (levelRecords()[key] || []).filter((r) => byTag[r.tag]);
@@ -204,7 +212,7 @@ function recordCard(key, c) {
 }
 
 const recordsPage = () => `<div class="bar"><h1>Rekorder</h1>${levelSeg()}</div>
-  <p class="note">De fem beste resultatene, og samme spiller kan ha flere av dem.${S.level ? ` Bare kamper der brawleren hadde minst ${num(S.level)} trofeer før kampen (i Duels: den høyeste av de tre).` : ""} ${partly()}</p>
+  <p class="note">Ladder startet ${date(D.since, { day: "numeric", month: "long", year: "numeric" })}, så kamper fra før det er bare delvis med.${levelNote()} <a class="link" href="/hvem-er-med/">Se om du er med, eller be om å bli lagt til</a>.</p>
   ${RECORDS.map(([title, cards]) => `<section class="group"><h2>${title}</h2><div class="cards">${Object.entries(cards).map(([key, c]) => recordCard(key, c)).join("")}</div></section>`).join("")}`;
 
 /* ---------- One player ---------- */
@@ -305,15 +313,15 @@ function playerPage(tag) {
   if (!p) return `<h1>Fant ikke spilleren</h1><p class="note">Ladder følger alle på <a class="link" href="/topplister/">Topplister</a>.</p>`;
   loadPlayer(tag);
   const file = files[tag], ready = typeof file === "object", from = D.periods[S.period];
-  const list = ready ? file.games.filter((g) => g[0] >= from) : [];
+  const list = ready ? file.games.filter((g) => g[0] >= from && (!S.level || gameLevel(g) >= S.level)) : [];
   const hero = `<div class="hero"><div class="id">${playerIcon(p, "xl")}<div><h1>${esc(p.name)}</h1>
       ${p.trophies === null ? "" : `<p>${img(TROPHY, 22)}<span>${num(p.trophies)} trofeer totalt</span></p>`}
       <p class="links"><a class="link" href="/spiller/${tag.slice(1)}/">Spillerside</a>${p.ranked ? `<a class="link" href="/rankedstats/stats.html?player=${encodeURIComponent(tag)}">Ranked</a>` : ""}</p></div></div>
     ${list.length ? `<div class="sum"><strong>${signed(sum(list, (g) => g[2]))}</strong><p>${PERIOD[S.period].toLowerCase()}</p></div>` : ""}</div>`;
-  const periods = `<div class="bar">${seg(Object.keys(D.periods))}</div>`;
+  const periods = `<div class="bar">${seg(Object.keys(D.periods))}${levelSeg()}</div>`;
   if (!list.length) {
     const text = file === "failed" ? "Kampene er ikke tilgjengelige akkurat nå. Prøv igjen om noen minutter." : !ready ? "Laster kamper …"
-      : `Ingen trofékamper ${PERIOD[S.period].toLowerCase()}.${p.last ? ` Den siste vi har er fra ${date(p.last, { day: "numeric", month: "long", year: "numeric" })}.` : ""}`;
+      : `Ingen trofékamper ${PERIOD[S.period].toLowerCase()}${S.level ? ` på ${num(S.level)}+ trofeer` : ""}.${p.last ? ` Den siste vi har er fra ${date(p.last, { day: "numeric", month: "long", year: "numeric" })}.` : ""}`;
     return `<div class="player">${hero}${periods}<p class="panel note">${text}</p></div>`;
   }
   const s = stairs(list);
@@ -325,7 +333,7 @@ function playerPage(tag) {
       ${kpis(list)}</section>
     <div class="split"><section class="panel games"><h2>Kamper</h2>${gameDays(list, file.maps)}</section>
       <section class="panel brawlers"><h2>Brawlere</h2>${brawlerTable(list)}</section></div>
-    <p class="note">${partly()}</p></div>`;
+    <p class="note">${partly()}${levelNote()}</p></div>`;
 }
 
 /* ---------- Pages ---------- */
@@ -367,7 +375,7 @@ $("main").addEventListener("click", (e) => {
   if (!button) return;
   const { act, v } = button.dataset;
   if (act === "period") { S.period = v; S.game = null; S.days = DAYS; }
-  if (act === "level") S.level = Number(v);
+  if (act === "level") { S.level = Number(v); S.game = null; S.days = DAYS; }
   if (act === "sort") sortBy(v);
   if (act === "all") S.all = true;
   if (act === "days") S.days += DAYS;
