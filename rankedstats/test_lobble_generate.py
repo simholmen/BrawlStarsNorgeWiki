@@ -281,3 +281,21 @@ def test_closest_target_spread_and_gap():
         assert log_gap(rnd["target"], 1000) >= __import__("math").log(1.3) - 0.05
     hist = [{"rounds": [{"type": "closest", "stat": "wins_duo", "target": 1800}, {"type": "best"}]}]
     assert recent_targets(hist) == {"wins_duo": [1800]}
+
+
+def test_closest_target_ranges_and_nearest_guard():
+    from lobble_generate import build_closest_round, log_gap
+    import math
+    import random
+    accounts = {f"#T{i}": f"P{i}" for i in range(60)}
+    # A dense bunch and a thin top with a big gap: 1000..1590, then 5000 and 20000.
+    values = {t: 1000 + 10 * i for i, t in enumerate(accounts)}
+    values["#T58"], values["#T59"] = 5000, 20000
+    for s in range(100):
+        rnd, ans = build_closest_round(random.Random(s), "wins_duo", values, accounts, {}, set(), set())
+        assert log_gap(ans["closest"][0]["value"], rnd["target"]) <= math.log(1.1) + 1e-9
+    # Elo starts at the median.
+    elo = {t: 100 * (i + 1) for i, t in enumerate(accounts)}
+    targets = [build_closest_round(random.Random(s), "ranked_elo", elo, accounts, {}, set(), set())[0]["target"]
+               for s in range(100)]
+    assert min(targets) >= 3000 and max(targets) > 5000

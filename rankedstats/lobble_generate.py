@@ -70,7 +70,12 @@ BRAWLER_COOLDOWN_DAYS = 30
 PLAYER_COOLDOWN_DAYS = 2    # players shown in Gjett brawleren
 TARGET_COOLDOWN_DAYS = 21   # Nærmest: keep away from this stat's recent targets
 TARGET_GAP = 1.3            # ... by at least this factor (soft: the farthest try wins otherwise)
-TARGET_RANGE = (0.25, 0.95)  # Nærmest targets are log-uniform between these percentiles; the bottom quarter is left out, low targets score worst
+# Nærmest targets are log-uniform between these percentiles. The bottom quarter scores worst in
+# play data, so it's left out, except trophies, where people know both ends. Elo starts at the
+# median: not everyone plays ranked, and guessing players who haven't is no fun.
+TARGET_RANGE = (0.25, 1.0)
+TARGET_RANGES = {"trophies": (0.10, 1.0), "ranked_elo": (0.50, 1.0)}
+TARGET_NEAREST = 1.1        # the closest player must be within this factor of the target
 
 HISTORY_DAYS = max(CATEGORY_COOLDOWN_DAYS, SUBJECT_COOLDOWN_DAYS, BRAWLER_COOLDOWN_DAYS, TARGET_COOLDOWN_DAYS)
 
@@ -399,30 +404,33 @@ def recent_targets(puzzles: list) -> dict:
 
 
 def build_closest_round(rng, stat, values, accounts, hrefs, taken_subjects, avoid_subjects, avoid_targets=()):
-    """A target picked evenly on a log scale between p25 and p95 of the pool, so low, middle and
+    """A target picked evenly on a log scale within the stat's TARGET_RANGES, so low, middle and
     high numbers come up about as often (picking by percentile kept landing where most players
-    are). Rounded to two significant digits. Tries a few targets for one whose best answer isn't
-    already a subject today (or, softly, this week) and that is at least TARGET_GAP from this
-    stat's recent targets; failing that, the try farthest from them."""
+    are). Rounded to two significant digits. Tries a few targets for one with a player within
+    TARGET_NEAREST of it (the thin top has gaps), whose best answer isn't already a subject today
+    (or, softly, this week) and that is at least TARGET_GAP from this stat's recent targets;
+    failing that, the best try in that order."""
     pool = list(values.values())
     if len(pool) < 10:
         return None
     k = tolerance_k(pool)
-    lo = math.log(max(0.0, percentile(pool, TARGET_RANGE[0])) + 1)
-    hi = math.log(max(0.0, percentile(pool, TARGET_RANGE[1])) + 1)
+    p_lo, p_hi = TARGET_RANGES.get(stat, TARGET_RANGE)
+    lo = math.log(max(0.0, percentile(pool, p_lo)) + 1)
+    hi = math.log(max(0.0, percentile(pool, p_hi)) + 1)
     want_gap = math.log(TARGET_GAP)
+    near = math.log(TARGET_NEAREST)
     best, best_key = None, None
-    for attempt in range(30):
+    for attempt in range(60):
         target = nice_round(math.exp(rng.uniform(lo, hi)) - 1)
         ranked = sorted(values, key=lambda t: (log_gap(values[t], target), accounts[t].lower()))
         subject = ranked[0]
         if subject in taken_subjects:
             continue
         gap = min((log_gap(target, t) for t in avoid_targets), default=want_gap)
-        key = (subject not in avoid_subjects, min(gap, want_gap))
+        key = (log_gap(values[subject], target) <= near, subject not in avoid_subjects, min(gap, want_gap))
         if best_key is None or key > best_key:
             best, best_key = (target, ranked), key
-        if key == (True, want_gap):
+        if key == (True, True, want_gap):
             break
     if best is None:
         return None
