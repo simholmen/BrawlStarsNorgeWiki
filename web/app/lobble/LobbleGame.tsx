@@ -25,6 +25,8 @@ import {
 import { BestRound, BrawlerRound, ClosestRound } from "./Rounds";
 import { Reveal } from "./Reveals";
 import LobbleLogin from "./LobbleLogin";
+import { SEASON_EMOJI, SEASON_ICON, seasonGreeting } from "@/lib/lobbleSeason";
+import { useSeason } from "./useSeason";
 
 // Today's Lobble, start to finish. Everything goes through the database functions in migration
 // 026 (lobble_today / lobble_open_round / lobble_guess / lobble_claim): the browser never sees an
@@ -254,10 +256,16 @@ function Intro({ today, onStart, busy, loggedIn }: { today: Today; onStart: () =
   const rounds = today.rounds ?? [];
   const started = rounds.some((r) => r.status !== "new");
   const secs = Math.round((today.limit_ms ?? 45000) / 1000);
+  const season = useSeason();
   return (
     <div className="lb-card lb-center">
       {/* eslint-disable-next-line @next/next/no-img-element -- static file served by Caddy */}
-      <img className="lb-intro-icon" src="/images/lobble.svg" alt="" width={88} height={88} />
+      <img className="lb-intro-icon" src={season ? SEASON_ICON[season] : "/images/lobble.svg"} alt="" width={88} height={88} />
+      {season && (
+        <p className="lb-greeting">
+          {SEASON_EMOJI[season][0]} {seasonGreeting(season, new Date())} {SEASON_EMOJI[season][1]}
+        </p>
+      )}
       <p className="lb-kicker">{formatDate(today.date)}</p>
       <h1 className="lb-h1">Lobble #{today.number}</h1>
       <p>Dagens Brawl Stars-quiz på norske spillere. Fem runder, opptil 100 poeng hver.</p>

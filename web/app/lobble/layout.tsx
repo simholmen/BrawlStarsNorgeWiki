@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import { Lilita_One } from "next/font/google";
 import LobbleNav from "./LobbleNav";
+import LobbleSeason from "./LobbleSeason";
 import "./lobble.css";
 
 // Lobble has its own look (Brawl Stars-flavoured, one big card), not the wiki's. It still sits
@@ -29,6 +30,7 @@ export const viewport: Viewport = { themeColor: "#1d1a4f" };
 export default function LobbleLayout({ children }: { children: ReactNode }) {
   return (
     <div className={`lobble-root ${display.variable}`}>
+      <LobbleSeason />
       <LobbleNav />
       <main className="lb-main">{children}</main>
       <footer className="lb-footer">
