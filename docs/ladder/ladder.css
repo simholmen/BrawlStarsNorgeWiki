@@ -58,6 +58,8 @@ main { max-width: 1400px; margin: 0 auto; padding: 22px 24px 24px; }
 .ico.xl { width: 84px; height: 84px; border-radius: 12px; }
 .ico.l { width: 44px; height: 44px; }
 .ico.m { width: 40px; height: 40px; }
+/* Mode icons aren't square (Brawl Ball is wide, Showdown tall): show all of them, not a square crop. */
+.ico.mode, .run .name small img { object-fit: contain; background: none; border-radius: 0; }
 
 /* Heading with the period buttons */
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 14px; }

@@ -4,7 +4,7 @@
 
 Writes to docs/ladder/ (gitignored), or to the folder in LADDER_PAGE_DIR:
 
-    data.json            all players and brawlers, added up per period, and the records
+    data.json            all players, brawlers and modes, added up per period, and the records
     players/<TAG>.json   one player's games from the last 30 days; loaded when their page is opened
 
 Run by cron in the droplet's site clone, a minute after each collect.py. Changes nothing in the database.
@@ -35,18 +35,31 @@ OSLO = ZoneInfo("Europe/Oslo")
 PERIODS = {"day": 1, "week": 7, "month": 30}
 FORM_GAMES = 10
 TOP = 5
+# Rekorder can also be shown for games played at these brawler trophies or more.
+LEVELS = (1000, 2000)
 
 DAY = "(battle_time at time zone 'Europe/Oslo')::date"
 
 # Read once into temporary tables, which is far quicker than going through all games for every record.
-PREPARE = f"""
-create temp table games on commit drop as
+# all_games.level: the brawler's trophies before the game; in Duels, the highest of the three.
+PREPARE_ALL = f"""
+create temp table all_games on commit drop as
   select g.player_tag, g.battle_time, {DAY} as day, g.mode, g.map, g.trophy_change, g.result, g.place,
          g.is_star_player, g.brawler_id, g.brawler_name, g.brawler_trophies, g.duel_brawlers,
-         g.kills, g.deaths, g.damage_dealt, g.healing
+         g.kills, g.deaths, g.damage_dealt, g.healing,
+         coalesce(g.brawler_trophies,
+                  (select max((b->>'trophies')::int) from jsonb_array_elements(g.duel_brawlers) b)) as level
     from ladder_games g join ladder_players p on p.tag = g.player_tag
    where p.active and g.kind <> 'none'
    order by g.player_tag, g.battle_time;
+"""
+
+# games, played and days: all games (level 0), or those at `level` trophies or more. The record
+# queries only read these three, so the same queries give the records at every level.
+PREPARE_LEVEL = """
+drop table if exists games, played, days;
+create temp table games on commit drop as
+  select * from all_games where {level} = 0 or level >= {level} order by player_tag, battle_time;
 create temp table played on commit drop as  -- one row per brawler: three for a Duels game
   select player_tag, battle_time, day, brawler_id, brawler_name, brawler_trophies + trophy_change as trophies
     from games where brawler_id is not null
@@ -88,6 +101,7 @@ WIN = "result is not distinct from 'win' or place is not distinct from 1"
 # Brawl Arena has far higher damage and healing than every other mode.
 NORMAL = "mode <> 'brawlArena'"
 # name: (query giving tag, value, day and what else the page shows, best first)
+# The same player can hold several places: every result counts, not just each player's best.
 RECORDS = {
     "dayClimb": ("select player_tag as tag, change as value, day, n, day as at from days where change > 0", "value desc"),
     "winStreak": (streak(WIN, "true"), "value desc"),
@@ -111,13 +125,19 @@ RECORDS = {
 }
 
 
+# Records where one result per group is kept, so they aren't filled by the same thing over and over:
+# Høyeste brawler would otherwise be one brawler's last few games.
+ONE_PER = {"topBrawler": "tag, brawler"}
+
+
 def records(conn) -> dict:
-    """The best five players per record, each with their best result. Equal results: the first one wins."""
+    """The five best results per record; one player can have several. Equal results: the first one wins."""
     out = {}
     for name, (query, order) in RECORDS.items():
+        per = ONE_PER.get(name)
+        best = f"select distinct on ({per}) * from found order by {per}, {order}, at" if per else "select * from found"
         cursor = conn.execute(
-            f"with found as ({query}), best as "
-            f"(select distinct on (tag) * from found order by tag, {order}, at) "
+            f"with found as ({query}), best as ({best}) "
             f"select * from best order by {order}, at, tag limit {TOP}"
         )
         names = [column.name for column in cursor.description]
@@ -126,6 +146,17 @@ def records(conn) -> dict:
             del row["at"]
             row["day"] = row["day"].isoformat()
         out[name] = rows
+    return out
+
+
+def records_at_levels(conn) -> dict:
+    """{level: the records counting only games at that many trophies or more}. Leaves games, played and
+    days at the last level: call it after everything else that reads them."""
+    out = {}
+    for level in LEVELS:
+        # Several statements in one go can't take parameters; level is always one of LEVELS.
+        conn.execute(PREPARE_LEVEL.format(level=int(level)))
+        out[str(level)] = records(conn)
     return out
 
 
@@ -162,6 +193,26 @@ def add_brawlers(sums: dict, tag: str, games: list) -> None:
             s["highest"] = max(s["highest"], (trophies or 0) + change)
 
 
+def add_modes(sums: dict, tag: str, games: list, maps: list) -> None:
+    """Per mode: one count per game, also in Duels (three brawlers, one game)."""
+    for game in games:
+        s = sums[maps[game[1]][0] or "unknown"]
+        s["change"] += game[2]
+        s["games"] += 1
+        s["wins"] += game[3] == "w"
+        s["decided"] += isinstance(game[3], str)
+        s["players"].add(tag)
+        if isinstance(game[3], int):
+            s["places"].append(game[3])
+        s["maps"].add(maps[game[1]][1])
+
+
+def mode_stats(s: dict) -> list:
+    """[climbed, games, wins, games with a winner, players, average Showdown place, maps]."""
+    average = round(sum(s["places"]) / len(s["places"]), 2) if s["places"] else None
+    return [s["change"], s["games"], s["wins"], s["decided"], len(s["players"]), average, len(s["maps"])]
+
+
 def write_json(path: Path, payload: dict) -> bool:
     """Write the file in one step. An unchanged file is left alone, so browsers can keep their copy."""
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
@@ -176,7 +227,8 @@ def write_json(path: Path, payload: dict) -> bool:
 
 def build(conn, now: datetime) -> tuple[dict, dict]:
     """(data.json, {tag: the player's file})."""
-    conn.execute(PREPARE)
+    conn.execute(PREPARE_ALL)
+    conn.execute(PREPARE_LEVEL.format(level=0))
     today = now.astimezone(OSLO).date()
     first = {name: (today - timedelta(days=days - 1)).isoformat() for name, days in PERIODS.items()}
 
@@ -193,6 +245,8 @@ def build(conn, now: datetime) -> tuple[dict, dict]:
     names = dict(conn.execute("select brawler_id, max(brawler_name) from played group by 1"))
 
     sums = {name: defaultdict(lambda: dict(change=0, games=0, wins=0, decided=0, players=set(), highest=0)) for name in PERIODS}
+    mode_sums = {name: defaultdict(lambda: dict(change=0, games=0, wins=0, decided=0, players=set(), places=[], maps=set()))
+                 for name in PERIODS}
     files = {tag: {"maps": [], "games": []} for tag in by_tag}
     rows = conn.execute("""
         select player_tag, day, mode, map, trophy_change, result, place,
@@ -210,12 +264,18 @@ def build(conn, now: datetime) -> tuple[dict, dict]:
             if chosen:
                 by_tag[tag]["stats"][name] = player_stats(chosen)
                 add_brawlers(sums[name], tag, chosen)
+                add_modes(mode_sums[name], tag, chosen, list(maps))
 
     brawlers = {str(b): {"name": name, "stats": {}} for b, name in sorted(names.items())}
     for name, by_brawler in sums.items():
         for brawler, s in by_brawler.items():
             brawlers[str(brawler)]["stats"][name] = [
                 s["change"], s["games"], s["wins"], s["decided"], len(s["players"]), s["highest"]]
+
+    modes = defaultdict(lambda: {"stats": {}})
+    for name, by_mode in mode_sums.items():
+        for mode, s in by_mode.items():
+            modes[mode]["stats"][name] = mode_stats(s)
 
     since = conn.execute("select min(started_at) from ladder_runs").fetchone()[0]
     since = since.astimezone(OSLO).date() if since else today
@@ -224,7 +284,8 @@ def build(conn, now: datetime) -> tuple[dict, dict]:
     data = {
         "generated": int(now.timestamp()), "today": today.isoformat(), "since": since.isoformat(),
         "periods": {name: first[name] for name in periods},
-        "players": players, "brawlers": brawlers, "records": records(conn),
+        "players": players, "brawlers": brawlers, "modes": dict(sorted(modes.items())),
+        "records": records(conn), "levels": list(LEVELS), "recordsAt": records_at_levels(conn),
     }
     return data, files
 
