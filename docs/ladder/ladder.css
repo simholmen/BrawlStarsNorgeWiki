@@ -129,6 +129,7 @@ table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-
 .hero h1, .hero .sum strong { display: block; font: 700 60px/0.95 var(--display); overflow-wrap: anywhere; }
 .hero p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0 0; font-size: 16px; color: #e3eeff; }
 .hero .ingame { margin-top: 2px; font-size: 14px; }
+.hero .since { margin-top: 4px; font-size: 13px; color: #c9dbf7; }
 .hero .tag { padding: 1px 8px; border-radius: 99px; background: #ffffff22; font-size: 13px; font-variant-numeric: tabular-nums; }
 .hero .links { gap: 6px 8px; margin-top: 12px; font-size: 14px; }
 .hero .links a { padding: 5px 12px; border-radius: 99px; background: #fff; color: var(--accent); font-weight: 700; }

@@ -80,7 +80,9 @@ const gameLevel = (g) => Math.max(-1, ...g[4].map(([, before]) => before ?? -1))
 const levelSeg = () => (D.levels?.length ? `<div class="seg" role="group" aria-label="Trofeer">${[0, ...D.levels].map((l) =>
   `<button data-act="level" data-v="${l}" aria-pressed="${l === S.level}">${l ? `${num(l)}+` : "Alle"}</button>`).join("")}</div>` : "");
 const levelNote = () => (S.level ? ` Bare kamper der brawleren hadde minst ${num(S.level)} trofeer før kampen (i Duels: den høyeste av de tre).` : "");
-const partly = () => `Kamper fra før ${date(D.since, { day: "numeric", month: "long", year: "numeric" })} er bare delvis med.`;
+const longDate = (day) => date(day, { day: "numeric", month: "long", year: "numeric" });
+// `since`: a player's first day in Ladder, or Ladder's own first day.
+const partly = (since = D.since) => `Kamper fra før ${longDate(since)} er bare delvis med.`;
 
 /* ---------- Spillere and Brawlere ---------- */
 
@@ -396,6 +398,7 @@ function playerPage(tag) {
   const hero = `<div class="hero"><div class="id">${playerIcon(p, "xl")}<div><p class="eyebrow">Ladder-profil</p><h1>${esc(p.name)}</h1>
       ${p.ingame ? `<p class="ingame">${esc(p.ingame)} i spillet</p>` : ""}
       <p>${p.trophies === null ? "" : `${img(TROPHY, 22)}<span>${num(p.trophies)} trofeer totalt</span>`}<span class="tag">${esc(tag)}</span></p>
+      ${p.since ? `<p class="since">Ladder har fulgt kampene siden ${longDate(p.since)}</p>` : ""}
       <p class="links"><a href="/spiller/${tag.slice(1)}/">Spillerside</a>${p.ranked ? `<a href="/rankedstats/stats.html?player=${encodeURIComponent(tag)}">Ranked</a>` : ""}</p></div></div>
     ${list.length ? `<div class="sum"><strong class="${climbed < 0 ? "neg" : ""}">${signed(climbed)}</strong><p>${PERIOD[S.period].toLowerCase()}</p></div>` : ""}</div>`;
   const periods = `<div class="bar">${seg(Object.keys(D.periods))}${levelSeg()}</div>`;
@@ -417,7 +420,7 @@ function playerPage(tag) {
     <div class="split"><section class="panel games"><h2>Kamper</h2>${gameDays(list, file.maps)}</section>
       <div class="side"><section class="panel tablebox"><h2>Brawlere <span>${num(t.brawlers.length)}</span></h2>${brawlerTable(t.brawlers)}</section>
       <section class="panel tablebox"><h2>Modes <span>${num(t.modes.length)}</span></h2>${modeTable(t.modes)}</section></div></div>
-    <p class="note">Winrate teller ikke Showdown, og tall i grått er fra under ${FEW} kamper. ${partly()}${levelNote()}</p></div>`;
+    <p class="note">Winrate teller ikke Showdown, og tall i grått er fra under ${FEW} kamper. ${partly(p.since)}${levelNote()}</p></div>`;
 }
 
 /* ---------- Pages ---------- */

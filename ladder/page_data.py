@@ -297,14 +297,16 @@ def build(conn, now: datetime) -> tuple[dict, dict]:
 
     players = [
         {"tag": tag, "name": name, "ingame": ingame if ingame != name else None, "icon": icon, "ranked": ranked,
-         "trophies": trophies, "last": last and last.isoformat(), "stats": {}}
-        for tag, name, ingame, icon, ranked, trophies, last in conn.execute("""
+         "trophies": trophies, "last": last and last.isoformat(), "since": since.isoformat(), "stats": {}}
+        for tag, name, ingame, icon, ranked, trophies, last, since in conn.execute("""
             select tag, name, ingame_name, icon_id, on_ranked,
                    -- The last count copied from Supabase (up to 1.5 hours old), plus the games since.
                    (select t.trophies + coalesce((select sum(trophy_change) from all_games g
                                                    where g.player_tag = tag and g.battle_time > t.fetched_at), 0)::int
                       from trophy_days t where t.player_tag = tag order by t.day desc limit 1),
-                   (select max(day) from days where player_tag = tag)
+                   (select max(day) from days where player_tag = tag),
+                   -- When Ladder started following them: the first sync that had them.
+                   (created_at at time zone 'Europe/Oslo')::date
               from ladder_players where active order by tag""")
     ]
     by_tag = {player["tag"]: player for player in players}
