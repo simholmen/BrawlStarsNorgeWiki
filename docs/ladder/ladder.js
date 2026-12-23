@@ -179,8 +179,8 @@ const NO_ARENA = "Uten Brawl Arena, der tallene er mye høyere.";
 const RECORDS = [
   ["Klatring", {
     dayClimb: { title: "Mest klatret på én dag", icon: TROPHY, value: (r) => signed(r.value), sub: (r) => `${games(r.n)}, ${shortDay(r.day)}` },
-    winStreak: { title: "Lengste winstreak (totalt)", icon: STREAK, note: "Seiere på rad, også når du bytter brawler. I Showdown teller bare 1. plass.", face: true, sub: (r) => shortDay(r.day) },
-    brawlerWinStreak: { title: "Lengste winstreak (en brawler)", icon: STREAK, note: "Seiere på rad med samme brawler, uten Duels. I Showdown teller bare 1. plass.", sub: withBrawler },
+    winStreak: { title: "Lengste winstreak (totalt)", icon: STREAK, note: "Seiere på rad, også når du bytter brawler. Uavgjort bryter den ikke, som i spillet. I Showdown teller bare 1. plass.", face: true, sub: (r) => shortDay(r.day) },
+    brawlerWinStreak: { title: "Lengste winstreak (en brawler)", icon: STREAK, note: "Seiere på rad med samme brawler, uten Duels. Uavgjort bryter den ikke. I Showdown teller bare 1. plass.", sub: withBrawler },
     topBrawler: { title: "Høyeste brawler", icon: PRESTIGE, sub: withBrawler },
     dayGames: { title: "Flest kamper på én dag", sub: (r) => `${signed(r.change)} trofeer, ${shortDay(r.day)}` },
     dayBrawlers: { title: "Flest brawlere på én dag", sub: (r) => `${games(r.n)}, ${shortDay(r.day)}` },

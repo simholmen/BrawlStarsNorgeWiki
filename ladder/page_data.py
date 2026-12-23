@@ -100,15 +100,17 @@ def single_game(column: str, where: str = "true") -> str:
 
 
 WIN = "result is not distinct from 'win' or place is not distinct from 1"
+# A draw doesn't end a win streak in the game: the next win still gets the streak bonus.
+NO_DRAW = "result is distinct from 'draw'"
 # Brawl Arena has far higher damage and healing than every other mode.
 NORMAL = "mode <> 'brawlArena'"
 # name: (query giving tag, value, day and what else the page shows, best first)
 # The same player can hold several places: every result counts, not just each player's best.
 RECORDS = {
     "dayClimb": ("select player_tag as tag, change as value, day, n, day as at from days where change > 0", "value desc"),
-    "winStreak": (streak(WIN, "true"), "value desc"),
+    "winStreak": (streak(WIN, NO_DRAW), "value desc"),
     # Duels is left out: it's played with three brawlers.
-    "brawlerWinStreak": (streak(WIN, "brawler_id is not null", "player_tag, brawler_id"), "value desc"),
+    "brawlerWinStreak": (streak(WIN, f"brawler_id is not null and {NO_DRAW}", "player_tag, brawler_id"), "value desc"),
     "topBrawler": ("select player_tag as tag, trophies as value, day, brawler_id as brawler, battle_time as at from played", "value desc"),
     "dayGames": ("select player_tag as tag, n as value, day, change, day as at from days", "value desc"),
     "dayBrawlers": (
@@ -297,7 +299,10 @@ def build(conn, now: datetime) -> tuple[dict, dict]:
          "trophies": trophies, "last": last and last.isoformat(), "stats": {}}
         for tag, name, ingame, icon, ranked, trophies, last in conn.execute("""
             select tag, name, ingame_name, icon_id, on_ranked,
-                   (select trophies from trophy_days where player_tag = tag order by day desc limit 1),
+                   -- The last count copied from Supabase (up to 1.5 hours old), plus the games since.
+                   (select t.trophies + coalesce((select sum(trophy_change) from all_games g
+                                                   where g.player_tag = tag and g.battle_time > t.fetched_at), 0)::int
+                      from trophy_days t where t.player_tag = tag order by t.day desc limit 1),
                    (select max(day) from days where player_tag = tag)
               from ladder_players where active order by tag""")
     ]
