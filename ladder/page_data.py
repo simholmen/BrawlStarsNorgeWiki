@@ -5,7 +5,8 @@
 Writes to docs/ladder/ (gitignored), or to the folder in LADDER_PAGE_DIR:
 
     data.json            all players, brawlers and modes, added up per period, and the records
-    players/<TAG>.json   one player's games from the last 30 days (or this month, if longer); loaded when their page is opened
+    players/<TAG>.json   one player's games from the last 30 days (or this month, if longer), and their best in
+                         each record since Ladder started; loaded when their page is opened
 
 Run by cron in the droplet's site clone, a minute after each collect.py. Changes nothing in the database.
 
@@ -147,6 +148,36 @@ def records(conn) -> dict:
             del row["at"]
             row["day"] = row["day"].isoformat()
         out[name] = rows
+    return out
+
+
+def personal_sql(query: str, order: str) -> str:
+    """Each player's best result in one record, its place among all players (equal results share it)
+    and how many players have one."""
+    return (
+        f"with found as ({query}), "
+        f"best as (select distinct on (tag) * from found order by tag, {order}, at) "
+        f"select *, rank() over (order by {order})::int as rank, count(*) over ()::int as of from best"
+    )
+
+
+def personal_records(conn) -> dict:
+    """{tag: {record: the player's best, with rank and of}}, over all games (level 0). In a savepoint,
+    so a failure here leaves the rest of the page as it was, without them."""
+    out = defaultdict(dict)
+    try:
+        with conn.transaction():
+            for name, (query, order) in RECORDS.items():
+                cursor = conn.execute(personal_sql(query, order))
+                names = [column.name for column in cursor.description]
+                for row in cursor:
+                    row = dict(zip(names, row))
+                    del row["at"]
+                    row["day"] = row["day"].isoformat()
+                    out[row.pop("tag")][name] = row
+    except Exception as error:  # noqa: BLE001 - the records are extra; the page must still be built
+        print(f"WARNING: personal records failed: {error}")
+        return {}
     return out
 
 
@@ -300,6 +331,11 @@ def build(conn, now: datetime) -> tuple[dict, dict]:
     for name, by_mode in mode_sums.items():
         for mode, s in by_mode.items():
             modes[mode]["stats"][name] = mode_stats(s)
+
+    # Before records_at_levels, which leaves games, played and days at the last level.
+    personal = personal_records(conn)
+    for tag, payload in files.items():
+        payload["records"] = personal.get(tag, {})
 
     since = conn.execute("select min(started_at) from ladder_runs").fetchone()[0]
     since = since.astimezone(OSLO).date() if since else today

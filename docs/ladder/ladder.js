@@ -163,7 +163,7 @@ function table(kind) {
     <label class="sortby">Sorter etter<select data-act="sort">${keys.map((k) => `<option value="${k}"${k === key ? " selected" : ""}>${t.cols[k].label}</option>`).join("")}</select></label>
     ${seg(Object.keys(D.periods))}${levelSeg()}</div>
   ${shown.length ? `<div class="panel scroll"><table class="list"><thead><tr><th scope="col" class="who">${t.one}</th>${head}${t.form ? `<th scope="col" class="x formcol">Siste ${FEW}</th>` : ""}</tr></thead>
-    <tbody>${shown.map((r) => `<tr><th scope="row" class="who"><div><span class="n">${r.n}</span>${r.icon()}${name(r)}</div></th>${keys.map((k) => cell(r, k)).join("")}${t.form ? form(r) : ""}</tr>`).join("")}</tbody></table></div>`
+    <tbody>${shown.map((r) => `<tr${r.href ? ` data-href="${r.href}"` : ""}><th scope="row" class="who"><div><span class="n">${r.n}</span>${r.icon()}${name(r)}</div></th>${keys.map((k) => cell(r, k)).join("")}${t.form ? form(r) : ""}</tr>`).join("")}</tbody></table></div>`
     : `<p class="note">Fant ingen ${t.find ?? "brawler"} med det navnet.</p>`}
   ${found.length > shown.length ? `<button class="more" data-act="all">Vis alle ${found.length}</button>` : ""}
   <p class="note">${t.note()}${levelNote()}</p>`;
@@ -205,7 +205,7 @@ function recordCard(key, c) {
     ${c.note ? `<p class="note">${c.note}</p>` : ""}
     ${list.length ? `<ol>${list.map((r, i) => {
       const p = byTag[r.tag], size = i ? "" : "l";
-      return `<li><span class="pic">${r.brawler && !c.face ? brawlerIcon(r.brawler, size) : playerIcon(p, size)}</span>
+      return `<li data-href="${playerHref(p)}"><span class="pic">${r.brawler && !c.face ? brawlerIcon(r.brawler, size) : playerIcon(p, size)}</span>
         <div class="text"><a class="trunc" href="${playerHref(p)}">${esc(p.name)}</a><small class="trunc">${esc(c.sub(r))}</small></div>
         <strong>${c.value ? c.value(r) : num(r.value)}</strong></li>`;
     }).join("")}</ol>` : `<p class="note">Ingen ennå.</p>`}</section>`;
@@ -283,29 +283,107 @@ function gameDays(list, maps) {
     + (days.length > S.days ? `<button class="more" data-act="days">Vis eldre dager</button>` : "");
 }
 
-function brawlerTable(list) {
-  const by = new Map();
+// Per brawler and per mode in `list`: games, climbed, wins of the games with a winner, Showdown places,
+// and (brawlers) the trophies after the last game. Most played first. A Duels game counts for all three brawlers.
+function tally(list, maps) {
+  const brawlers = new Map(), modes = new Map();
+  const add = (into, key, change, g) => {
+    const r = into.get(key) ?? { key, n: 0, change: 0, wins: 0, decided: 0, places: [], now: null };
+    r.n++; r.change += change; r.wins += g[3] === "w"; r.decided += typeof g[3] === "string";
+    if (typeof g[3] === "number") r.places.push(g[3]);
+    into.set(key, r);
+    return r;
+  };
   for (const g of list) {
     for (const [b, before, change] of g[4]) {
-      const r = by.get(b) ?? { b, n: 0, change: 0 };
-      r.n++; r.change += change; r.now = before === null ? null : before + change;
-      by.set(b, r);
+      const r = add(brawlers, b, change, g);
+      if (before !== null) r.now = before + change;
     }
+    add(modes, maps[g[1]][0] || "unknown", g[2], g);
   }
-  return `<table><thead><tr><th scope="col">Brawler</th><th scope="col">Kamper</th><th scope="col">Trofeer</th><th scope="col">Klatret</th></tr></thead><tbody>
-    ${[...by.values()].sort((a, b) => b.change - a.change || b.n - a.n).map((r) => `<tr><th scope="row"><div>${brawlerIcon(r.b)}<span>${esc(brawlerName(r.b))}</span></div></th><td>${r.n}</td><td>${r.now === null ? "–" : num(r.now)}</td><td>${signed(r.change)}</td></tr>`).join("")}
+  const order = (a, b) => b.n - a.n || b.change - a.change;
+  return { brawlers: [...brawlers.values()].sort(order), modes: [...modes.values()].sort(order) };
+}
+const rateOf = (r) => (r.decided ? r.wins / r.decided : null);
+const placeOf = (r) => (r.places.length ? sum(r.places, (x) => x) / r.places.length : null);
+
+// Win rate as a ring; Showdown only: the average place.
+function ring(r) {
+  const rate = rateOf(r), place = placeOf(r);
+  if (rate === null && place === null) return "";
+  if (rate === null) return `<div class="ring sd"><b>${dec(place)}</b><small>snittplass</small></div>`;
+  return `<div class="ring${r.decided < FEW ? " few" : ""}" style="--p:${Math.round(rate * 100)}"><b>${pct(rate)}</b><small>winrate</small></div>`;
+}
+
+function favourite(kind, r, total) {
+  if (!r) return "";
+  const brawler = kind === "brawler";
+  const icon = brawler ? brawlerIcon(r.key, "xl") : ico(modeIcon(r.key) ?? TEAM, "xl mode");
+  const facts = [`${games(r.n)} <span>(${pct(r.n / total)})</span>`, `${signed(r.change)} trofeer`];
+  if (brawler && r.now !== null) facts.push(`${num(r.now)} nå`);
+  if (rateOf(r) !== null && placeOf(r) !== null) facts.push(`${dec(placeOf(r))}. plass i snitt i Showdown`);
+  return `<section class="panel fav"><div class="fav-pic">${icon}</div><div class="fav-text">
+      <p class="eyebrow">Mest spilte ${brawler ? "brawler" : "mode"}</p><h2>${esc(brawler ? brawlerName(r.key) : modeName(r.key))}</h2>
+      <p class="facts">${facts.map((f) => `<span>${f}</span>`).join("")}</p></div>${ring(r)}</section>`;
+}
+
+// Win rate, or for Showdown the average place; grey from under FEW games.
+const resultCell = (r) => {
+  const rate = rateOf(r), place = placeOf(r);
+  if (rate === null && place === null) return `<td class="dim">–</td>`;
+  const main = rate === null ? `${dec(place)}.` : pct(rate);
+  const extra = rate !== null && place !== null ? `<small>SD ${dec(place)}.</small>` : "";
+  const bar = rate === null ? "" : `<span class="rate"><i style="width:${Math.round(rate * 100)}%"></i></span>`;
+  return `<td class="${(rate === null ? r.places.length : r.decided) < FEW ? "dim" : ""}">${main}${bar}${extra}</td>`;
+};
+
+function brawlerTable(rows) {
+  return `<table class="mini"><thead><tr><th scope="col">Brawler</th><th scope="col">Kamper</th><th scope="col">Winrate</th><th scope="col">Klatret</th><th scope="col">Trofeer</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><th scope="row"><div>${brawlerIcon(r.key)}<span>${esc(brawlerName(r.key))}</span></div></th><td>${num(r.n)}</td>${resultCell(r)}<td class="${r.change < 0 ? "neg" : ""}">${signed(r.change)}</td><td>${r.now === null ? "–" : num(r.now)}</td></tr>`).join("")}
   </tbody></table>`;
 }
 
-function kpis(list) {
+function modeTable(rows) {
+  return `<table class="mini"><thead><tr><th scope="col">Mode</th><th scope="col">Kamper</th><th scope="col">Winrate</th><th scope="col">Klatret</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><th scope="row"><div>${ico(modeIcon(r.key) ?? TEAM, "mode")}<span>${esc(modeName(r.key))}</span></div></th><td>${num(r.n)}</td>${resultCell(r)}<td class="${r.change < 0 ? "neg" : ""}">${signed(r.change)}</td></tr>`).join("")}
+  </tbody></table>`;
+}
+
+// The numbers at the top: for the chosen period and trophy level.
+function tiles(list) {
   const decided = list.filter((g) => typeof g[3] === "string"), places = list.filter((g) => typeof g[3] === "number");
   let streak = 0, best = 0;
   for (const g of list) { streak = g[3] === "w" || g[3] === 1 ? streak + 1 : 0; best = Math.max(best, streak); }
-  const items = [["Kamper", num(list.length)]];
-  if (decided.length) items.push(["Seiere", `${num(decided.filter((g) => g[3] === "w").length)} av ${num(decided.length)}`]);
-  if (places.length) items.push(["Snittplass i Showdown", dec(sum(places, (g) => g[3]) / places.length)]);
-  items.push(["Lengste winstreak", num(best)]);
-  return `<dl class="kpis">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+  const days = new Map();
+  for (const g of list) days.set(g[0], (days.get(g[0]) ?? 0) + g[2]);
+  const [bestDay, bestChange] = [...days].sort((a, b) => b[1] - a[1])[0];
+  const climbed = sum(list, (g) => g[2]);
+  const items = [
+    ["Klatret", signed(climbed), TROPHY, climbed < 0 ? "neg" : "pos"],
+    ["Kamper", num(list.length), null, "", `${num(days.size)} ${days.size === 1 ? "dag" : "dager"}`],
+  ];
+  if (decided.length) items.push(["Winrate", pct(decided.filter((g) => g[3] === "w").length / decided.length), TEAM, "", `${num(decided.filter((g) => g[3] === "w").length)} av ${num(decided.length)} seiere`]);
+  if (places.length) items.push(["Snittplass i Showdown", dec(sum(places, (g) => g[3]) / places.length), SHOWDOWN, "", games(places.length)]);
+  items.push(["Lengste winstreak", num(best), STREAK, ""]);
+  if (days.size > 1) items.push(["Beste dag", signed(bestChange), null, bestChange < 0 ? "neg" : "pos", shortDay(bestDay)]);
+  return `<div class="tiles">${items.map(([k, v, icon, cls, sub]) => `<div class="panel tile"><p>${icon ? img(icon, 18) : ""}${k}</p><strong class="${cls}">${v}</strong>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`).join("")}</div>`;
+}
+
+// The player's own best in each record, over all their games since Ladder started, and where that
+// puts them among all players.
+const RECORD = Object.assign({}, ...RECORDS.map(([, cards]) => cards));
+const PERSONAL = ["dayClimb", "winStreak", "brawlerWinStreak", "topBrawler", "dayGames", "dayBrawlers", "kills", "kd", "starStreak", "damage", "healing", "dayFall"];
+function personalRecords(records) {
+  const shown = PERSONAL.filter((k) => records?.[k]);
+  if (!shown.length) return "";
+  return `<section class="panel records"><header><h2>Personlige rekorder</h2><p class="note">Det beste fra alle kampene siden Ladder startet ${date(D.since, { day: "numeric", month: "long" })}, og plassen blant alle spillerne.</p></header>
+    <div class="precs">${shown.map((k) => {
+      const c = RECORD[k], r = records[k];
+      const pic = r.brawler ? brawlerIcon(r.brawler) : c.icon ? `<span class="ico plain">${img(c.icon, 26)}</span>` : "";
+      const top = r.rank <= 3 ? ` top${r.rank}` : "";
+      return `<div class="prec${top}"><span class="place" title="Plass ${r.rank} av ${r.of} spillere">#${r.rank}<small> av ${r.of}</small></span>
+        ${pic}<div><p>${c.title}</p><strong>${c.value ? c.value(r) : num(r.value)}</strong><small>${esc(c.sub(r))}</small></div></div>`;
+    }).join("")}</div></section>`;
 }
 
 function playerPage(tag) {
@@ -314,26 +392,32 @@ function playerPage(tag) {
   loadPlayer(tag);
   const file = files[tag], ready = typeof file === "object", from = D.periods[S.period];
   const list = ready ? file.games.filter((g) => g[0] >= from && (!S.level || gameLevel(g) >= S.level)) : [];
-  const hero = `<div class="hero"><div class="id">${playerIcon(p, "xl")}<div><h1>${esc(p.name)}</h1>
-      ${p.trophies === null ? "" : `<p>${img(TROPHY, 22)}<span>${num(p.trophies)} trofeer totalt</span></p>`}
-      <p class="links"><a class="link" href="/spiller/${tag.slice(1)}/">Spillerside</a>${p.ranked ? `<a class="link" href="/rankedstats/stats.html?player=${encodeURIComponent(tag)}">Ranked</a>` : ""}</p></div></div>
-    ${list.length ? `<div class="sum"><strong>${signed(sum(list, (g) => g[2]))}</strong><p>${PERIOD[S.period].toLowerCase()}</p></div>` : ""}</div>`;
+  const climbed = sum(list, (g) => g[2]);
+  const hero = `<div class="hero"><div class="id">${playerIcon(p, "xl")}<div><p class="eyebrow">Ladder-profil</p><h1>${esc(p.name)}</h1>
+      ${p.ingame ? `<p class="ingame">${esc(p.ingame)} i spillet</p>` : ""}
+      <p>${p.trophies === null ? "" : `${img(TROPHY, 22)}<span>${num(p.trophies)} trofeer totalt</span>`}<span class="tag">${esc(tag)}</span></p>
+      <p class="links"><a href="/spiller/${tag.slice(1)}/">Spillerside</a>${p.ranked ? `<a href="/rankedstats/stats.html?player=${encodeURIComponent(tag)}">Ranked</a>` : ""}</p></div></div>
+    ${list.length ? `<div class="sum"><strong class="${climbed < 0 ? "neg" : ""}">${signed(climbed)}</strong><p>${PERIOD[S.period].toLowerCase()}</p></div>` : ""}</div>`;
   const periods = `<div class="bar">${seg(Object.keys(D.periods))}${levelSeg()}</div>`;
+  const records = ready ? personalRecords(file.records) : "";
   if (!list.length) {
     const text = file === "failed" ? "Kampene er ikke tilgjengelige akkurat nå. Prøv igjen om noen minutter." : !ready ? "Laster kamper …"
       : `Ingen trofékamper ${PERIOD[S.period].toLowerCase()}${S.level ? ` på ${num(S.level)}+ trofeer` : ""}.${p.last ? ` Den siste vi har er fra ${date(p.last, { day: "numeric", month: "long", year: "numeric" })}.` : ""}`;
-    return `<div class="player">${hero}${periods}<p class="panel note">${text}</p></div>`;
+    return `<div class="player">${hero}${periods}<p class="panel note">${text}</p>${records}</div>`;
   }
-  const s = stairs(list);
+  const s = stairs(list), t = tally(list, file.maps);
   chart = { list, maps: file.maps, ...s };
   return `<div class="player">${hero}${periods}
+    ${tiles(list)}
+    <div class="favs">${favourite("brawler", t.brawlers[0], list.length)}${favourite("mode", t.modes[0], list.length)}</div>
     <section class="panel" aria-label="Trofeer, kamp for kamp"><div class="now" id="now"></div>
       <div class="chart" id="chart" tabindex="0" role="slider" aria-label="Velg kamp" aria-valuemin="1" aria-valuemax="${list.length}">${s.ticks}
-        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="${s.line}"/><path class="drop" d="${s.drops || "M0 0"}"/></svg><div class="dot" id="dot"></div></div>
-      ${kpis(list)}</section>
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="${s.line}"/><path class="drop" d="${s.drops || "M0 0"}"/></svg><div class="dot" id="dot"></div></div></section>
+    ${records}
     <div class="split"><section class="panel games"><h2>Kamper</h2>${gameDays(list, file.maps)}</section>
-      <section class="panel brawlers"><h2>Brawlere</h2>${brawlerTable(list)}</section></div>
-    <p class="note">${partly()}${levelNote()}</p></div>`;
+      <div class="side"><section class="panel tablebox"><h2>Brawlere <span>${num(t.brawlers.length)}</span></h2>${brawlerTable(t.brawlers)}</section>
+      <section class="panel tablebox"><h2>Modes <span>${num(t.modes.length)}</span></h2>${modeTable(t.modes)}</section></div></div>
+    <p class="note">Winrate teller ikke Showdown, og tall i grått er fra under ${FEW} kamper. ${partly()}${levelNote()}</p></div>`;
 }
 
 /* ---------- Pages ---------- */
@@ -371,6 +455,9 @@ function sortBy(key) {
 }
 
 $("main").addEventListener("click", (e) => {
+  // A whole player row or record opens the player, not just the name (its link handles itself).
+  const row = e.target.closest("[data-href]");
+  if (row && !e.target.closest("a, button") && !getSelection().toString()) location.href = row.dataset.href;
   const button = e.target.closest("button[data-act]");
   if (!button) return;
   const { act, v } = button.dataset;
