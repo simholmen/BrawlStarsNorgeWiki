@@ -82,15 +82,16 @@ def streak(hit: str, among: str, per: str = "player_tag") -> str:
     """
     return f"""
     with marked as (
-      select player_tag, battle_time, day, brawler_id, ({hit}) as hit from games where {among}
+      select player_tag, battle_time, day, brawler_id, mode, ({hit}) as hit from games where {among}
     ), grouped as (
       select *, count(*) filter (where not hit) over (partition by {per} order by battle_time) as run from marked
     ), runs as (
       select player_tag, count(*)::int as value, max(day) as day, max(battle_time) as battle_time,
-             (array_agg(brawler_id order by battle_time desc))[1] as brawler
+             (array_agg(brawler_id order by battle_time desc))[1] as brawler,
+             mode() within group (order by mode) as mode  -- the mode most of the games were in
         from grouped where hit group by {per}, run
     )
-    select player_tag as tag, value, day, brawler, battle_time as at from runs"""
+    select player_tag as tag, value, day, brawler, mode, battle_time as at from runs"""
 
 
 def single_game(column: str, where: str = "true") -> str:
